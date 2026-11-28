@@ -70,7 +70,7 @@
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.1.1"></script>
-  <script defer src="admin.js?v=4-20261128"></script>
+  <script defer src="admin.js?v=6-20261128"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -271,10 +271,10 @@
         </div>
       </section>
       <section id="tab-posts" class="tab-page hidden">
-        <div class="panel"><h2>Write an article</h2><p class="hint">Write plain text. Financial-literacy posts should discuss costs and risks fairly and avoid promising that a loan will be approved.</p>
+        <div class="panel"><h2>Articles and Facebook imports</h2><p class="hint">Facebook imports are saved as private drafts for review. Select Edit on a saved draft, verify the text and original post, then select Published and Save article to approve website publication. Use Loan updates for promotional or loan-specific Facebook posts; keep Financial literacy balanced and educational.</p><p id="zb-facebook-source" class="hint" hidden></p>
           <form id="post-form"><input type="hidden" name="id"><div class="fields">
             <label class="wide">Article title<input name="title" maxlength="180" required></label>
-            <label>Category<select name="category"><option>Education</option><option>Financial literacy</option><option>Academy news</option></select></label>
+            <label>Category<select name="category"><option>Education</option><option>Financial literacy</option><option>Academy news</option><option>Loan updates</option></select></label>
             <label>Publishing status<select name="status"><option value="draft">Draft</option><option value="published">Published</option></select></label>
             <label class="wide">Article text<textarea name="body" rows="9" required placeholder="Write your article here."></textarea></label>
           </div><div class="buttons"><button class="button gold" type="submit">Save article</button><button class="button secondary" type="button" id="post-clear">Clear / new article</button></div></form>

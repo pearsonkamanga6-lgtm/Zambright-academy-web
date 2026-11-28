@@ -219,6 +219,11 @@
       card.append(el("span","catalogue-tag",item.category),el("h3","",item.title));
       const body=el("p","post-body",item.body);
       card.append(body);
+      if(item.facebook_permalink){try{const u=new URL(item.facebook_permalink);if(u.protocol==="https:"&&u.hostname==="www.facebook.com"){
+        const action=el("div","zb-social-actions");const a=el("a","btn gold","View original on Facebook ↗");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";action.append(a);
+        if(/\/(reel|videos)\//.test(u.pathname)){const watch=el("button","btn","Load Facebook video");watch.type="button";watch.addEventListener("click",()=>{const frame=document.createElement("iframe");frame.className="zb-social-frame";frame.title="Facebook video: "+item.title;frame.src="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(u.href)+"&show_text=false";frame.allow="encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.loading="lazy";card.append(frame);watch.disabled=true;});action.append(watch);}
+        card.append(action);card.append(el("p","catalogue-meta","Originally posted on ZamBright Academy Facebook Page. Video playback depends on Facebook availability."));
+      }}catch(_){} }
       holder.append(card);
     });
   }
@@ -513,8 +518,9 @@
     revealOwnerToolbar();
     const route=document.documentElement.dataset.zbRoute||"home";
     if(onLibrary())drawMaterials();
-    if(["articles","loans","partners"].includes(route)){
-      try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);const b=await q.order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;renderPosts(b.data||[],financial?"finance-post-list":"post-list");}catch(e){console.warn("Articles",e);}
+    if(["home","articles","loans","partners"].includes(route)){
+      try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);if(route==="home")q=q.is("facebook_post_id",null);const b=await q.order("created_at",{ascending:false}).limit(route==="home"?6:30);if(b.error)throw b.error;if(route!=="home"||(b.data||[]).length)renderPosts(b.data||[],route==="home"?"home-finance-post-list":financial?"finance-post-list":"post-list");}catch(e){console.warn("Articles",e);}
+      if(["loans","partners"].includes(route)){try{const b=await client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published").eq("category","Loan updates").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;if((b.data||[]).length)renderPosts(b.data||[],"loan-social-post-list");}catch(e){console.warn("Loan updates",e);}}
     }
     if(["loans","partners","education-opportunities"].includes(route)){
       const area=route==="education-opportunities"?"education":"loans";

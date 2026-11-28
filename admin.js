@@ -63,7 +63,7 @@
  function safe(s){return s == null ? "" : String(s);}
  function field(form, name){return form.elements.namedItem(name);}
  function val(form,name){return safe(field(form,name).value).trim();}
- function clean(form){form.reset();if(field(form,"id"))field(form,"id").value="";if(field(form,"storage_path"))field(form,"storage_path").value="";if(form.id==="material-form" && $("chosen-pdf")){$("chosen-pdf").textContent="No PDF selected yet. Tap Choose File to select your PDF.";yearFeedback("Choose a PDF to look for its examination year, or enter the year manually.",false);}}
+ function clean(form){form.reset();if(form.id==="post-form"&&$("zb-facebook-source")){$("zb-facebook-source").hidden=true;$("zb-facebook-source").replaceChildren();}if(field(form,"id"))field(form,"id").value="";if(field(form,"storage_path"))field(form,"storage_path").value="";if(form.id==="material-form" && $("chosen-pdf")){$("chosen-pdf").textContent="No PDF selected yet. Tap Choose File to select your PDF.";yearFeedback("Choose a PDF to look for its examination year, or enter the year manually.",false);}}
  function renderTag(name,content,cls){const e=document.createElement(name);if(content!==undefined)e.textContent=safe(content);if(cls)e.className=cls;return e;}
  function setBusy(form,busy){const b=form.querySelector('[type="submit"]');b.disabled=busy;b.textContent=busy?"Saving…":b.dataset.originalLabel||"Save";}
  function setBusyName(form){const b=form.querySelector('[type="submit"]');b.dataset.originalLabel=b.textContent;}
@@ -279,6 +279,7 @@
      yearFeedback(row.exam_year?"Saved examination year: "+row.exam_year+". You may correct it by editing the year field.":"No examination year is saved for this paper. Please enter the correct year from its cover.",!row.exam_year);
    }
    if(kind==="links")field(form,"is_affiliate").value=row.is_affiliate?"yes":"no";
+   if(kind==="posts"){const source=$("zb-facebook-source");if(source){source.replaceChildren();source.hidden=!row.facebook_permalink;if(row.facebook_permalink){try{const u=new URL(row.facebook_permalink);if(u.protocol==="https:"&&u.hostname==="www.facebook.com"){const a=renderTag("a","Review original Facebook post ↗");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";source.append(a);}}catch(_){}}}}
    form.scrollIntoView({behavior:"smooth",block:"start"});
    notify("Editing: "+(row.title||row.name)+(kind==="materials"&&row.status!=="published" ? ". This paper is PRIVATE. Select Published, finish the four review checks, then Save or Publish PDF to make it appear on the website." : ". Save changes when ready."));
  }
