@@ -180,11 +180,28 @@
       #browse-paper-results,#browse-general-results,#material-results{grid-template-columns:minmax(0,1fr);gap:20px}
     }
 
-  </style>
+   
+    #affiliate-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+    #affiliate-list .zb-loan-card{display:flex;flex-direction:column;gap:10px;overflow:hidden}
+    .zb-loan-hero{height:196px;position:relative;isolation:isolate;overflow:hidden;border-radius:12px;display:flex;align-items:center;padding:18px;background:#f5f7fb;color:#102044}
+    .zb-loan-heading{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;width:56%}
+    .zb-loan-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+    .zb-loan-name{font-size:clamp(22px,3.4vw,39px);line-height:1.05;font-weight:850}
+    .zb-loan-subtitle{font-size:14px;font-weight:650}
+    .zb-loan-photo{position:absolute;right:0;top:0;height:100%;width:44%;object-fit:cover;object-position:center 46%;z-index:0}
+    .zb-loan-zamloan{background:#fff1ec;color:#b43c24}.zb-loan-zamloan .zb-loan-photo{object-position:center bottom}
+    .zb-loan-zamcash{background:linear-gradient(120deg,#ecf8e5,#b5dc9b);color:#236a22}
+    .zb-loan-biumoney{background:linear-gradient(120deg,#fff8e8,#ffd6a0);color:#9b4d0d}
+    .zb-loan-zeedloans{background:linear-gradient(120deg,#e6f1ff,#c1dafe);color:#075bc2}
+    .zb-loan-image-note{font-size:12px!important;line-height:1.45;color:#586476!important;margin:0}
+    .zb-loan-cost{font-size:14px;padding:12px;background:#f5f7fa;border-left:3px solid #e5ad32;border-radius:5px}
+    .zb-loan-card>a.btn{margin-top:auto;text-align:center}
+    @media(max-width:700px){#affiliate-list{grid-template-columns:minmax(0,1fr)}.zb-loan-hero{height:175px}}
+</style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="traffic.js?v=4.2-20261128"></script>
-  <script defer src="public.js?v=8.0-20261128"></script>
+  <script defer src="public.js?v=8.1-20261128"></script>
   <script defer src="practice.js?v=4-20261128"></script>
 </head>
 <body>

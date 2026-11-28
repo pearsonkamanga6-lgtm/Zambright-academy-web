@@ -236,6 +236,7 @@
     if(/\b(education|educational|university|scholarship|college|training|study|learning)\b/.test(category))return "education";
     return "";
   }
+  const loanCardInfo={"zamloan":{"name":"ZamLoan","tag":"Payroll loans","headline":"Plan your borrowing around your salary","summary":"Explore ZamLoan's payroll lending option for eligible salaried applicants. Its application page advertises K5,000–K100,000 and a mobile application process. Your actual eligibility, amount, documentation, interest, fees and repayment schedule depend on the lender's assessment.","cost":"Compare the total repayment and monthly payroll deductions with your essential living expenses.","official":"https://www.zamloan.com/","label":"zamloan.com"},"zamcash":{"name":"Zamcash","tag":"Short-term mobile loans","headline":"Understand the cost before you borrow","summary":"Zamcash offers an online application process for eligible Zambian adults with an NRC and their own supported mobile-money account. Its public example shows borrowing K500 and repaying K600 in 14 days: a K100 cost, or 20% over that period, not an annual rate. Your actual offer may differ.","cost":"Check eligibility, the full repayment amount and late charges before accepting.","official":"https://www.zamcash.co.zm/","label":"zamcash.co.zm"},"biumoney":{"name":"BIU Money","tag":"Mobile salary advances","headline":"A salary-linked option to compare carefully","summary":"BIU Money is described by its provider as a short-term salary advance for eligible civil servants and service members. The public calculator screenshot shows K1,000 borrowed with K1,200 total repayment after 14 days, an illustrative K200 cost. Confirm the product and your eligibility with BIU Money.","cost":"Check origination fees, the amount actually received, rollover fees and repayment date.","official":"https://www.biumoney.co.zm/","label":"biumoney.co.zm"},"zeedloans":{"name":"ZeedLoans","tag":"Online personal loans","headline":"Compare a mobile loan with your budget","summary":"ZeedLoans is a mobile lending product of Chibanje Capital. Its public referral page shows an illustrative K500 loan with K600 repayment in 15 days. Other published product descriptions show different terms, so confirm the specific amount, charges and duration offered to you.","cost":"Verify licensing, interest, service charges, repayment date and late-payment consequences.","official":"https://www.chibanjecapital.com/products/ZeedLoans/","label":"Provider product information"}};
   function renderLinks(links,area){
     const holder=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(!holder)return;
     clear(holder);
@@ -248,12 +249,21 @@
       let target;
       try {target=new URL(item.url);if(target.protocol!=="https:")return;} catch(_){return;}
       const card=el("article","catalogue-card");
-      card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
+      const key=String(item.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const details=area==="loans"?loanCardInfo[key]:null;
+      if(details){
+        card.classList.add("zb-loan-card");
+        const hero=el("div","zb-loan-hero zb-loan-"+key);
+        const heading=el("div","zb-loan-heading");heading.append(el("span","zb-loan-label","Independent referral"),el("strong","zb-loan-name",details.name),el("span","zb-loan-subtitle",details.tag));
+        const photo=el("img","zb-loan-photo");photo.src="images/loan-referrals/"+key+".jpg";photo.alt="Original illustrative promotional portrait for "+details.name;photo.loading="lazy";photo.decoding="async";hero.append(heading,photo);card.append(hero,el("p","zb-loan-image-note","ZamBright Academy illustration · not an official lender advertisement"),el("h3","",details.headline),el("p","",details.summary),el("p","zb-loan-cost",details.cost));
+        const official=el("a","zb-inline-link","Read provider information: "+details.label+" ↗");official.href=details.official;official.target="_blank";official.rel="noopener noreferrer";card.append(official);
+      }else card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
       if(item.is_affiliate)card.append(el("p","disclosure",area==="loans"?"Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans.":"Affiliate link: ZamBright Academy may earn a referral commission. The institution determines admission and eligibility."));
       const eduBridge=area==="education"&&/^edubridge/i.test(item.name||"");
       const unicaf=area==="education"&&/^unicaf/i.test(item.name||"");
-      const link=el("a","btn gold",area==="loans"?"Apply online ↗":eduBridge?"Register interest on WhatsApp ↗":unicaf?"Apply here — Unicaf referral ↗":"Visit provider ↗");
+      const link=el("a","btn gold",area==="loans"?"Apply on "+(details?details.name:item.name)+" ↗":eduBridge?"Register interest on WhatsApp ↗":unicaf?"Apply here — Unicaf referral ↗":"Visit provider ↗");
       link.href=target.href;link.dataset.zbProvider=item.id;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
+      if(details)card.append(el("p","zb-loan-image-note","Application opens "+target.hostname+". Eligibility, fees and terms apply; approval is not guaranteed."));
       card.append(link);holder.append(card);
       if(unicaf&&unicafSlot&&!unicafSlot.querySelector("a")){clear(unicafSlot);unicafSlot.append(link.cloneNode(true));if(item.is_affiliate)unicafSlot.append(el("p","disclosure","ZamBright Academy may earn a referral commission. Unicaf determines admission and eligibility."));}
     });
