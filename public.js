@@ -216,6 +216,7 @@
     if(!posts.length){holder.append(el("p","desc","Our first articles are coming soon."));return;}
     posts.forEach(function(item){
       const card=el("article","catalogue-card");
+      card.id="post-"+item.id;
       card.append(el("span","catalogue-tag",item.category),el("h3","",item.title));
       if(item.id==="31e33e8a-6db9-4b2c-bb80-49e94f774aac"){
         card.id="research-guide";
@@ -556,6 +557,10 @@
     const request=++subjectRequest;loadedSubject=subjectName;browseLoadError=false;
     try{const r=await fetchPublishedMaterials(subjectName);if(request!==subjectRequest)return;materials=r.data||[];papersLoaded=true;displayBrowse();}catch(err){if(request!==subjectRequest)return;papersLoaded=true;browseLoadError=true;loadedSubject="";displayBrowse();console.warn("Subject library",err);}
   }
+  async function loadLatestEducationArticles(){
+    const holder=document.getElementById("zb-home-article-links");if(!holder)return;
+    try{const r=await client.from("zambright_posts").select("id,title,category,body").eq("status","published").in("category",["Education","Academy news"]).order("created_at",{ascending:false}).limit(3);if(r.error)throw r.error;if(!r.data?.length)return;clear(holder);for(const item of r.data){const research=item.id==="31e33e8a-6db9-4b2c-bb80-49e94f774aac";const a=el("a","zb-featured-article");a.href="?service=articles#"+(research?"research-guide":"post-"+item.id);a.append(el("strong","",item.title),el("span","",research?"Learn how to choose a research title, develop objectives and write a report.":(item.body||"").replace(/\s+/g," ").slice(0,130)+((item.body||"").length>130?"…":"")),el("b","","Read the article →"));holder.append(a);}}catch(e){console.warn("Latest education articles",e);}
+  }
   async function init(){
     bindFilters();
     bindPreview();
@@ -567,8 +572,9 @@
     revealOwnerToolbar();
     const route=document.documentElement.dataset.zbRoute||"home";
     if(onLibrary())drawMaterials();
+    if(route==="home")loadLatestEducationArticles();
     if(["home","articles","loans","partners"].includes(route)){
-      try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);if(route==="home")q=q.is("facebook_post_id",null);const b=await q.order("created_at",{ascending:false}).limit(route==="home"?6:30);if(b.error)throw b.error;if(route!=="home"||(b.data||[]).length)renderPosts(b.data||[],route==="home"?"home-finance-post-list":financial?"finance-post-list":"post-list");}catch(e){console.warn("Articles",e);}
+      try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);if(route==="home")q=q.is("facebook_post_id",null);const b=await q.order("created_at",{ascending:false}).limit(route==="home"?6:30);if(b.error)throw b.error;if(route!=="home"||(b.data||[]).length)renderPosts(b.data||[],route==="home"?"home-finance-post-list":financial?"finance-post-list":"post-list");if(route==="articles"&&/^#(?:research-guide|post-[0-9a-f-]{36})$/.test(location.hash)){document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start"});}}catch(e){console.warn("Articles",e);}
       if(["loans","partners"].includes(route)){try{const b=await client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published").eq("category","Loan updates").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;if((b.data||[]).length)renderPosts(b.data||[],"loan-social-post-list");}catch(e){console.warn("Loan updates",e);}}
     }
     if(route==="education-opportunities"){
