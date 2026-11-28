@@ -281,7 +281,7 @@
   }
   function publishedPapers(subjectName,paperNumber){
     return materials.filter(function(m){
-      return m.subject===subjectName&&m.content_type==="Past paper"&&paperIndex(m)===paperNumber&&m.topic!=="Physics — Additional GCE";
+      return m.subject===subjectName&&m.content_type==="Past paper"&&paperIndex(m)===paperNumber;
     });
   }
   function otherSubjectMaterials(subjectName){
@@ -289,7 +289,7 @@
       return m.subject===subjectName&&m.topic!=="Physics — Additional GCE"&&m.content_type!=="Answer booklet"&&(m.content_type!=="Past paper"||!paperIndex(m));
     });
   }
-  function scienceAnswers(){return materials.filter(m=>m.subject==="Science"&&m.content_type==="Answer booklet"&&paperIndex(m)===1&&m.topic!=="Physics — Additional GCE");}
+  function scienceAnswers(){return materials.filter(m=>m.subject==="Science"&&m.content_type==="Answer booklet"&&paperIndex(m)===1);}
   function extraGce(kind){return materials.filter(m=>m.subject==="Science"&&m.topic==="Physics — Additional GCE"&&m.content_type===kind);}
   function matchesBrowseSearch(item,term){
     if(!term)return true;
@@ -310,10 +310,15 @@
     if(!rows.length){
       browseEmpty(holder,"No published resources found",emptyDescription);return;
     }
+    const sessionRank=m=>/\binternal\b/i.test(m.title||"")?0:/\bgce\b/i.test(m.title||"")?2:1;
     const ordered=rows.slice().sort(function(a,b){
-      return (Number(b.exam_year)||0)-(Number(a.exam_year)||0)||
+      return (Number(b.exam_year)||0)-(Number(a.exam_year)||0)||sessionRank(a)-sessionRank(b)||
         String(a.title||"").localeCompare(String(b.title||""),undefined,{numeric:true});
     });
+    if(browse.subject==="Science"&&(browse.paper===1||browse.section==="answers")){
+      ordered.forEach(m=>holder.append(renderMaterial(m)));
+      return;
+    }
     const years=new Map();
     ordered.forEach(function(m){
       const key=m.exam_year?String(m.exam_year):"Year not recorded";
@@ -331,7 +336,7 @@
   function buildPaperChoice(subjectName,paperNumber,count){
     const button=el("button","browse-choice");button.type="button";
     button.append(el("strong","",subjectName+" Paper "+paperNumber));
-    button.append(el("span","browse-choice-note","Browse approved Paper "+paperNumber+" PDFs, arranged by examination year."));
+    button.append(el("span","browse-choice-note","Browse approved Paper "+paperNumber+" PDFs, arranged by examination year and session."));
     const detail=el("em","browse-choice-count",
       (papersLoaded?count+" published paper"+(count===1?"":"s"):"Loading papers…")+" · Open Paper "+paperNumber+" →");
     button.append(detail);
@@ -353,15 +358,8 @@
     if(browse.subject==="Physics"){const link=el("a","browse-choice");link.href="?view=science&paper=1";link.append(el("strong","","Science Physics (5124) — Yearly Collections"),el("span","browse-choice-note","Open the Science Physics question-paper collection; answers are listed separately under Science."),el("em","browse-choice-count","Browse Science Physics →"));holder.append(link);}
     if(browse.subject==="Science"){
       const button=el("button","browse-choice");button.type="button";
-      button.append(el("strong","","Science Paper 1 Answers"),el("span","browse-choice-note","Separate worked answers and revision notes, organised by year."),el("em","browse-choice-count",(papersLoaded?scienceAnswers().length+" answer booklet"+(scienceAnswers().length===1?"":"s"):"Loading answers…")+" · Open answers →"));
+      button.append(el("strong","","Science Paper 1 Answers"),el("span","browse-choice-note","Internal and GCE answer booklets in descending year order."),el("em","browse-choice-count",(papersLoaded?scienceAnswers().length+" answer booklet"+(scienceAnswers().length===1?"":"s"):"Loading answers…")+" · Open answers →"));
       button.addEventListener("click",()=>{const input=element("browse-general-search");if(input)input.value="";openBrowse("science","Science",0,true,"answers");});holder.append(button);
-    }
-    if(browse.subject==="Science"){
-      for(const [section,label,kind] of [["gce-questions","Additional GCE Question Papers","Past paper"],["gce-answers","Additional GCE Answers","Answer booklet"]]){
-        const button=el("button","browse-choice");button.type="button";
-        button.append(el("strong","",label),el("span","browse-choice-note","Separate examination sessions, one PDF per exam."),el("em","browse-choice-count",(papersLoaded?extraGce(kind).length+" resources":"Loading…")+" · Open →"));
-        button.addEventListener("click",()=>{const input=element("browse-general-search");if(input)input.value="";openBrowse("science","Science",0,true,section);});holder.append(button);
-      }
     }
     const extras=otherSubjectMaterials(browse.subject);
     if(extras.length || browse.subject!=="Science"){
@@ -396,8 +394,8 @@
     element(browsingIds.title).textContent=pageTitle;
     element(browsingIds.current).textContent=showingPaper?"Paper "+browse.paper:showingGceQ?"GCE questions":showingGceA?"GCE answers":showingAnswers?"Paper 1 Answers":showingOther?"Other materials":browse.subject;
     element(browsingIds.description).textContent=showingPaper?
-      "Browse all published "+pageTitle+" documents by examination year. Preview a PDF or download it for offline study.":
-      (showingGceQ||showingGceA)?"Additional GCE sessions, separated into individual examination PDFs. Original paper codes are in the titles.":showingAnswers?"Browse the separate Science Physics answer booklets and revision notes by examination year.":showingOther?"Browse "+browse.subject+" yearly past-paper collections, revision notes and other materials.":
+      (browse.subject==="Science"&&browse.paper===1?"One examination per PDF, newest year first, Internal before GCE. Preview or download each paper.":"Browse all published "+pageTitle+" documents by examination year. Preview a PDF or download it for offline study."):
+      (showingGceQ||showingGceA)?"Additional GCE sessions, separated into individual examination PDFs. Original paper codes are in the titles.":showingAnswers?"Browse individual Science Physics answer booklets, newest year first, Internal before GCE.":showingOther?"Browse "+browse.subject+" yearly past-paper collections, revision notes and other materials.":
       "Choose a paper number to see its complete collection immediately. All papers stay inside the ZamBright Academy website.";
     if(!showingPaper&&!showingOther){
       buildBrowseChoices();
@@ -434,6 +432,8 @@
   }
   function openBrowse(kind,subjectName,paper,addHistory,section){
     if(!subjectNames.includes(subjectName)){goHome(false);return;}
+    if(subjectName==="Science"&&section==="gce-questions"){paper=1;section="";}
+    if(subjectName==="Science"&&section==="gce-answers"){paper=0;section="answers";}
     browse={kind:subjectName==="Science"?"science":"subject",subject:subjectName,
       paper:[1,2,3].includes(paper)?paper:0,section:["answers","gce-questions","gce-answers"].includes(section)&&subjectName==="Science"?section:section==="other"?"other":""};
     if(browse.paper)browse.section="";
