@@ -348,7 +348,7 @@
     paperNumbers.forEach(function(n){
       holder.append(buildPaperChoice(browse.subject,n,publishedPapers(browse.subject,n).length));
     });
-    if(browse.subject==="Physics"){const link=el("a","browse-choice");link.href="?view=science&material=other";link.append(el("strong","","Science Physics (5124) — Yearly Collections"),el("span","browse-choice-note","Open the separate combined Science Physics examination collections, with questions and answers."),el("em","browse-choice-count","Browse Science Physics →"));holder.append(link);}
+    if(browse.subject==="Physics"){const link=el("a","browse-choice");link.href="?view=science&paper=1";link.append(el("strong","","Science Physics (5124) — Yearly Collections"),el("span","browse-choice-note","Open the separate combined Science Physics examination collections, with questions and answers."),el("em","browse-choice-count","Browse Science Physics →"));holder.append(link);}
     const extras=otherSubjectMaterials(browse.subject);
     if(extras.length || browse.subject!=="Science"){
       const button=el("button","browse-choice");button.type="button";
