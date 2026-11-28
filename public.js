@@ -210,8 +210,8 @@
     const reset=document.getElementById("reset");if(reset)reset.addEventListener("click",function(){if(year)year.value="";if(paper)paper.value="";libraryPage=0;drawMaterials();});
     [["pupil","pupil"],["teacher","teacher"]].forEach(function(pair){const tab=document.getElementById(pair[0]);if(tab)tab.addEventListener("click",function(){audience=pair[1];libraryPage=0;drawMaterials();});});
   }
-  function renderPosts(posts){
-    const holder=document.getElementById("post-list");if(!holder)return;
+  function renderPosts(posts,holderId="post-list"){
+    const holder=document.getElementById(holderId);if(!holder)return;
     clear(holder);
     if(!posts.length){holder.append(el("p","desc","Our first articles are coming soon."));return;}
     posts.forEach(function(item){
@@ -222,16 +222,26 @@
       holder.append(card);
     });
   }
-  function renderLinks(links){
-    const holder=document.getElementById("affiliate-list");if(!holder)return;
+  function classifyPartner(item){
+    const name=String(item.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const category=String(item.category||"").toLowerCase();
+    if(/^(zamloan|zamcash|biumoney|zedloans)/.test(name))return "loans";
+    if(/^(unicaf|edubridge)/.test(name))return "education";
+    if(/\b(loan|loans|lending|credit|finance|financial|microfinance)\b/.test(category))return "loans";
+    if(/\b(education|educational|university|scholarship|college|training|study|learning)\b/.test(category))return "education";
+    return "";
+  }
+  function renderLinks(links,area){
+    const holder=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(!holder)return;
     clear(holder);
-    if(!links.length){holder.append(el("p","desc","No partner recommendations have been published yet."));return;}
+    links=links.filter(item=>classifyPartner(item)===area);
+    if(!links.length){holder.append(el("p","desc",area==="education"?"No education application links have been published yet.":"No loan application links have been published yet."));return;}
     links.forEach(function(item){
       let target;
       try {target=new URL(item.url);if(target.protocol!=="https:")return;} catch(_){return;}
       const card=el("article","catalogue-card");
       card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
-      if(item.is_affiliate)card.append(el("p","disclosure","Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans."));
+      if(item.is_affiliate)card.append(el("p","disclosure",area==="loans"?"Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans.":"Affiliate link: ZamBright Academy may earn a referral commission. The institution determines admission and eligibility."));
       const link=el("a","btn gold","Visit provider ↗");
       link.href=target.href;link.dataset.zbProvider=item.id;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
       card.append(link);holder.append(card);
@@ -503,11 +513,12 @@
     revealOwnerToolbar();
     const route=document.documentElement.dataset.zbRoute||"home";
     if(onLibrary())drawMaterials();
-    if(route==="articles"){
-      try{const b=await client.from("zambright_posts").select("id,title,category,body").eq("status","published").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;renderPosts(b.data||[]);}catch(e){console.warn("Articles",e);}
+    if(["articles","loans","partners"].includes(route)){
+      try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);const b=await q.order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;renderPosts(b.data||[],financial?"finance-post-list":"post-list");}catch(e){console.warn("Articles",e);}
     }
-    if(["loans","partners"].includes(route)){
-      try{const c=await client.from("zambright_links").select("id,name,url,description,category,is_affiliate").eq("status","published").order("created_at",{ascending:false}).limit(100);if(c.error)throw c.error;renderLinks(c.data||[]);}catch(e){const h=document.getElementById("affiliate-list");if(h)h.textContent="Partner links temporarily unavailable. Please refresh.";console.warn("Partner links",e);}
+    if(["loans","partners","education-opportunities"].includes(route)){
+      const area=route==="education-opportunities"?"education":"loans";
+      try{const c=await client.from("zambright_links").select("id,name,url,description,category,is_affiliate").eq("status","published").order("created_at",{ascending:false}).limit(100);if(c.error)throw c.error;renderLinks(c.data||[],area);}catch(e){const h=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(h)h.textContent="Partner links temporarily unavailable. Please refresh.";console.warn("Partner links",e);}
     }
   }
   init();
