@@ -240,6 +240,8 @@
     const holder=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(!holder)return;
     clear(holder);
     links=links.filter(item=>classifyPartner(item)===area);
+    const unicafSlot=area==="education"?document.getElementById("unicaf-apply"):null;
+    if(unicafSlot){clear(unicafSlot);unicafSlot.append(el("p","desc","Application link unavailable. Enquire on WhatsApp below."));}
     if(area==="loans"){const order=["Zamloan","Zamcash","BIU Money","ZeedLoans"];const rank=x=>{const n=order.indexOf(x.name);return n<0?order.length:n;};links.sort((a,b)=>rank(a)-rank(b));}
     if(!links.length){holder.append(el("p","desc",area==="education"?"No education application links have been published yet.":"No loan application links have been published yet."));return;}
     links.forEach(function(item){
@@ -249,9 +251,11 @@
       card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
       if(item.is_affiliate)card.append(el("p","disclosure",area==="loans"?"Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans.":"Affiliate link: ZamBright Academy may earn a referral commission. The institution determines admission and eligibility."));
       const eduBridge=area==="education"&&/^edubridge/i.test(item.name||"");
-      const link=el("a","btn gold",area==="loans"?"Apply online ↗":eduBridge?"Register interest on WhatsApp ↗":"Visit provider ↗");
+      const unicaf=area==="education"&&/^unicaf/i.test(item.name||"");
+      const link=el("a","btn gold",area==="loans"?"Apply online ↗":eduBridge?"Register interest on WhatsApp ↗":unicaf?"Apply here — Unicaf referral ↗":"Visit provider ↗");
       link.href=target.href;link.dataset.zbProvider=item.id;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
       card.append(link);holder.append(card);
+      if(unicaf&&unicafSlot&&!unicafSlot.querySelector("a")){clear(unicafSlot);unicafSlot.append(link.cloneNode(true));if(item.is_affiliate)unicafSlot.append(el("p","disclosure","ZamBright Academy may earn a referral commission. Unicaf determines admission and eligibility."));}
     });
   }
 
