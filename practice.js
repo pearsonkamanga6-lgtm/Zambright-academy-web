@@ -214,6 +214,7 @@ function launchPractice(event){
  updateView();
 }
 function returnHome(){
+ window.location.assign("./");return;
  const url=new URL(window.location.href);
  url.searchParams.delete("view");url.searchParams.delete("paper");url.searchParams.delete("subject");url.searchParams.delete("material");
  url.hash="";
@@ -238,6 +239,7 @@ async function fetchQuestions(){
  return found;
 }
 async function init(){
+ if(new URLSearchParams(location.search).get("view")!=="practice")return;
  $("practice-home").addEventListener("click",returnHome);
  $("practice-subject").addEventListener("change",()=>refreshOptions("subject"));
  $("practice-grade").addEventListener("change",()=>refreshOptions("grade"));

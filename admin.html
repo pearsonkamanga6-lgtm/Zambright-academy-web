@@ -63,13 +63,14 @@
     .upload-step .file-hint{font-size:13px;color:#4f6685;margin:9px 0 0}
     .form-subhead{font-size:17px;color:var(--navy);margin:18px 0 12px}
     @media(max-width:680px){.fields{grid-template-columns:1fr}.top{min-height:77px}.logo{width:100px}.intro h1{font-size:24px}.panel{padding:18px}.toolbar{align-items:flex-start;flex-direction:column}.site-nav{gap:8px;font-size:12px}.site-nav .secondary-site-link{display:none}.dashboard-hero{padding:20px}.preview-iframe{height:580px}.top{gap:10px}}
+    .zb-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}.zb-stat{border:1px solid var(--border);border-radius:12px;padding:16px;background:#f8faff}.zb-stat small{display:block;color:#53647d}.zb-stat strong{display:block;font-size:26px;color:var(--navy)}.zb-report-table{border-collapse:collapse;width:100%;font-size:14px}.zb-report-table th,.zb-report-table td{text-align:left;border-bottom:1px solid var(--border);padding:8px;overflow-wrap:anywhere}.zb-report-scroll{overflow-x:auto;margin-bottom:20px}.zb-report-table th{color:var(--navy)}
   </style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.1.1"></script>
-  <script defer src="admin.js?v=2.1.1"></script>
+  <script defer src="admin.js?v=4-20261128"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -104,7 +105,14 @@
         <button type="button" class="tab" data-tab="questions" aria-selected="false">📘 Question Bank</button>
         <button type="button" class="tab" data-tab="posts" aria-selected="false">✍️ Articles & blog</button>
         <button type="button" class="tab" data-tab="links" aria-selected="false">🔗 Affiliate links</button>
+        <button type="button" class="tab" data-tab="analytics" aria-selected="false">📊 Visitor analytics</button>
       </div>
+      <section id="tab-analytics" class="tab-page hidden">
+        <div class="panel"><h2>Visitor &amp; Referral Analytics</h2><p class="hint">Approximate activity from this website only, not completed loan applications. Dates use Zambia time. No names, loan details or application outcomes are collected.</p>
+          <div class="fields"><label>Report period<select id="zb-analytics-period"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select></label></div><button class="button gold" id="zb-analytics-refresh" type="button">Refresh analytics</button>
+          <p id="zb-analytics-status" role="status" aria-live="polite">Select this tab to load real website activity.</p><div id="zb-analytics-results"></div>
+          <p class="hint">Page views include repeat visits; sessions are browser-tab estimates, not unique people. Clicks are attempted exits; PDF counts are download starts. Blocked trackers, bots, repeat clicks and network failures can affect counts. Tracking starts after deployment.</p>
+        </div></section>
       <section id="tab-preview" class="tab-page hidden">
         <div class="panel">
           <h2>See your public website while you manage it</h2>

@@ -130,6 +130,7 @@
       a.href=response.data.signedUrl;
       a.download=fileNameFor(item);
       a.rel="noopener noreferrer";
+      if(window.ZamBrightTraffic)window.ZamBrightTraffic.record("pdf_download");
       document.body.appendChild(a);a.click();a.remove();
       const status=document.getElementById("pdf-preview-status");
       if(pdfModal&&!pdfModal.hidden&&status)status.textContent="Download started. Check your browser's Downloads folder when it finishes.";
@@ -166,47 +167,48 @@
     card.append(actions);
     return card;
   }
-  function drawMaterials(){
-    if(!resultHolder) return;
-    clear(resultHolder);
-    const selected=selectedResults().sort(function(a,b){
-      return (Number(b.exam_year)||0)-(Number(a.exam_year)||0)
-        || String(a.subject).localeCompare(String(b.subject))
-        || String(a.title).localeCompare(String(b.title),undefined,{numeric:true});
-    });
-    if(count)count.textContent=selected.length+" published resource"+(selected.length===1?"":"s");
-    if(selected.length===0){
-      const box=el("div","empty");
-      box.append(el("div","empty-symbol","📂"),el("strong","", materials.length ? "No materials match your filters" : "Our online library is being prepared"), el("p","",materials.length ? "Try clearing some search filters." : "No PDF resources have been published yet. Contact ZamBright Academy to ask about currently available materials."));
-      resultHolder.append(box);return;
-    }
-    // Group the published library by the year of the actual examination, newest first.
-    // Papers without a year stay in a clearly labelled group rather than being assigned a guessed year.
-    const years=new Map();
-    selected.forEach(function(item){
-      const key=item.exam_year ? String(item.exam_year) : "Year not recorded";
-      if(!years.has(key))years.set(key,[]);
-      years.get(key).push(item);
-    });
-    years.forEach(function(items,yearLabel){
-      const group=el("section","catalogue-year-group");
-      const head=el("div","catalogue-year-head");
-      head.append(el("h3","",yearLabel==="Year not recorded"?yearLabel:"Examination year "+yearLabel));
-      head.append(el("span","catalogue-year-count",items.length+" paper"+(items.length===1?"":"s")+" / resource"+(items.length===1?"":"s")));
-      group.append(head);
-      const cards=el("div","catalogue-grid");
-      items.forEach(function(item){cards.append(renderMaterial(item));});
-      group.append(cards);
-      resultHolder.append(group);
-    });
+  const libraryPageSize=48;
+  let libraryPage=0, libraryRequest=0, filterTimer;
+  const onLibrary=()=>["library","subjects"].includes(document.documentElement.dataset.zbRoute)&&!new URLSearchParams(location.search).has("view");
+  const catalogueFields="id,title,subject,grade,topic,exam_year,paper_number,content_type,description,access_type,price_zmw,storage_path,status,file_size_bytes,page_count";
+  function scheduleMaterials(){libraryPage=0;clearTimeout(filterTimer);filterTimer=setTimeout(drawMaterials,250);}
+  async function drawMaterials(){
+    if(!resultHolder||!onLibrary())return;
+    const request=++libraryRequest;
+    if(count)count.textContent="Loading published resources…";
+    try{
+      let query=client.from("zambright_materials").select(catalogueFields,{count:"exact"}).eq("status","published");
+      if(subject.value)query=query.eq("subject",subject.value);
+      if(grade.value){const m=grade.value.match(/^Grade\s+(\d+)$/i);query=m?query.or("grade.ilike.Grade "+m[1]+",grade.ilike."+m[1]+",grade.ilike.grade"+m[1]+",grade.ilike.g"+m[1]):query.ilike("grade",grade.value);}
+      if(type.value)query=query.eq("content_type",type.value);
+      if(audience!=="teacher")query=query.not("content_type","in",'("Lesson plan","Weekly forecast","Scheme of work")');
+      if(year&&year.value)query=query.eq("exam_year",Number(year.value));
+      if(paper&&paper.value){const x=paper.value.replace(/[^\p{L}\p{N}\s-]/gu," ").trim();if(x)query=query.ilike("paper_number","%"+x+"%");}
+      const term=search.value.replace(/[^\p{L}\p{N}\s-]/gu," ").trim().slice(0,100);
+      if(term){const pattern="%"+term.split(/\s+/).join("%")+"%";const fields=["title","subject","topic","description","paper_number"];const filters=fields.map(x=>x+".ilike."+pattern);if(/^\d{4}$/.test(term))filters.push("exam_year.eq."+term);query=query.or(filters.join(","));}
+      const offset=libraryPage*libraryPageSize;
+      const r=await query.order("exam_year",{ascending:false,nullsFirst:false}).order("id",{ascending:true}).range(offset,offset+libraryPageSize-1);
+      if(request!==libraryRequest)return;
+      if(r.error)throw r.error;
+      const total=r.count||0,rows=r.data||[];
+      clear(resultHolder);
+      if(count)count.textContent=total.toLocaleString()+" published resources";
+      if(!rows.length){resultHolder.append(el("p","desc","No published resources match your filters. Try clearing filters."));return;}
+      const years=new Map();rows.forEach(m=>{const k=m.exam_year?String(m.exam_year):"Year not recorded";if(!years.has(k))years.set(k,[]);years.get(k).push(m);});
+      years.forEach((items,label)=>{const group=el("section","catalogue-year-group");group.append(el("h3","browse-year-heading",label==="Year not recorded"?label:"Examination year "+label));const cards=el("div","catalogue-grid");items.forEach(m=>cards.append(renderMaterial(m)));group.append(cards);resultHolder.append(group);});
+      const controls=el("div","catalogue-actions");
+      const prev=el("button","btn","← Previous"),next=el("button","btn","Next →");prev.type=next.type="button";prev.disabled=libraryPage===0;next.disabled=offset+rows.length>=total;
+      prev.addEventListener("click",()=>{libraryPage--;drawMaterials();});next.addEventListener("click",()=>{libraryPage++;drawMaterials();});
+      controls.append(prev,el("span","catalogue-meta","Showing "+(offset+1)+"–"+(offset+rows.length)+" of "+total),next);resultHolder.append(controls);
+    }catch(err){if(request!==libraryRequest)return;clear(resultHolder);if(count)count.textContent="Library temporarily unavailable";resultHolder.append(el("p","desc","Unable to load the catalogue. Refresh or try again."));console.warn("ZamBright catalogue",err);}
   }
   function bindFilters(){
-    [subject,grade,type,search,year,paper].filter(Boolean).forEach(function(input){ input.addEventListener("input",drawMaterials);input.addEventListener("change",drawMaterials);});
+    [subject,grade,type,search,year,paper].filter(Boolean).forEach(function(input){ input.addEventListener("input",scheduleMaterials);input.addEventListener("change",scheduleMaterials);});
     document.querySelectorAll("[data-subject]").forEach(function(button){
       button.addEventListener("click",function(){openBrowse("subject",button.getAttribute("data-subject"),0,true);});
     });
-    const reset=document.getElementById("reset");if(reset)reset.addEventListener("click",function(){if(year)year.value="";if(paper)paper.value="";drawMaterials();});
-    [["pupil","pupil"],["teacher","teacher"]].forEach(function(pair){const tab=document.getElementById(pair[0]);if(tab)tab.addEventListener("click",function(){audience=pair[1];drawMaterials();});});
+    const reset=document.getElementById("reset");if(reset)reset.addEventListener("click",function(){if(year)year.value="";if(paper)paper.value="";libraryPage=0;drawMaterials();});
+    [["pupil","pupil"],["teacher","teacher"]].forEach(function(pair){const tab=document.getElementById(pair[0]);if(tab)tab.addEventListener("click",function(){audience=pair[1];libraryPage=0;drawMaterials();});});
   }
   function renderPosts(posts){
     const holder=document.getElementById("post-list");if(!holder)return;
@@ -231,7 +233,7 @@
       card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
       if(item.is_affiliate)card.append(el("p","disclosure","Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans."));
       const link=el("a","btn gold","Visit provider ↗");
-      link.href=target.href;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
+      link.href=target.href;link.dataset.zbProvider=item.id;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
       card.append(link);holder.append(card);
     });
   }
@@ -241,7 +243,7 @@
   // Navigation history and deep links are supported without creating separate websites.
   const browserPanel=document.getElementById("browse-workspace");
   let browse={kind:"home",subject:"",paper:0,section:""};
-  let papersLoaded=false,browseLoadError=false;
+  let papersLoaded=false,browseLoadError=false,loadedSubject="",subjectRequest=0;
   const subjectNames=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
   const browsingIds={
     choices:"browse-choices",papers:"browse-papers",general:"browse-general",
@@ -405,10 +407,13 @@
       paper:[1,2,3].includes(paper)?paper:0,section:section==="other"?"other":""};
     if(browse.paper)browse.section="";
     if(addHistory)window.history.pushState({zbBrowse:true},"",browseUrl(browse.kind,browse.subject,browse.paper,browse.section));
+    if(loadedSubject!==subjectName){papersLoaded=false;materials=[];loadSubjectMaterials(subjectName);}
     displayBrowse();
+    if(addHistory&&window.ZamBrightTraffic)window.ZamBrightTraffic.view();
     window.scrollTo({top:0,behavior:"instant"});
   }
   function goHome(addHistory){
+    if(addHistory){window.location.assign("?service=library");return;}
     browse={kind:"home",subject:"",paper:0,section:""};
     if(addHistory)window.history.pushState({zbBrowse:true},"",browseUrl("home","",0,""));
     displayBrowse();window.scrollTo({top:0,behavior:"instant"});
@@ -467,13 +472,13 @@
     }catch(error){console.warn("Owner toolbar unavailable",error);}
   }
 
-  async function fetchPublishedMaterials(){
+  async function fetchPublishedMaterials(subjectName){
     const batchSize=250,all=[];
     // Fetch every published record, not only the first 300, so old examination years remain discoverable.
     for(let start=0;start<20000;start+=batchSize){
       const result=await client.from("zambright_materials")
         .select("id,title,subject,grade,topic,exam_year,paper_number,content_type,description,access_type,price_zmw,storage_path,status,file_size_bytes,page_count")
-        .eq("status","published")
+        .eq("status","published").eq("subject",subjectName)
         .order("created_at",{ascending:false}).order("id",{ascending:false})
         .range(start,start+batchSize-1);
       if(result.error)throw result.error;
@@ -482,6 +487,10 @@
       if(rows.length<batchSize)return {data:all,error:null};
     }
     throw Error("The public catalogue has exceeded its configured record limit. Please contact ZamBright Academy.");
+  }
+  async function loadSubjectMaterials(subjectName){
+    const request=++subjectRequest;loadedSubject=subjectName;browseLoadError=false;
+    try{const r=await fetchPublishedMaterials(subjectName);if(request!==subjectRequest)return;materials=r.data||[];papersLoaded=true;displayBrowse();}catch(err){if(request!==subjectRequest)return;papersLoaded=true;browseLoadError=true;loadedSubject="";displayBrowse();console.warn("Subject library",err);}
   }
   async function init(){
     bindFilters();
@@ -492,20 +501,13 @@
       subject.value=requestedSubject;
     }
     revealOwnerToolbar();
-    try {
-      const [a,b,c] = await Promise.all([
-        fetchPublishedMaterials(),
-        client.from("zambright_posts").select("id,title,category,body").eq("status","published").order("created_at",{ascending:false}).limit(30),
-        client.from("zambright_links").select("id,name,url,description,category,is_affiliate").eq("status","published").order("created_at",{ascending:false}).limit(30)
-      ]);
-      if(a.error)throw a.error;
-      materials=a.data||[];papersLoaded=true;drawMaterials();displayBrowse();
-      if(!b.error)renderPosts(b.data||[]);
-      if(!c.error)renderLinks(c.data||[]);
-    } catch(e) {
-      console.error("ZamBright library service:",e);
-      papersLoaded=true;browseLoadError=true;displayBrowse();
-      if(count)count.textContent="Library temporarily unavailable";
+    const route=document.documentElement.dataset.zbRoute||"home";
+    if(onLibrary())drawMaterials();
+    if(route==="articles"){
+      try{const b=await client.from("zambright_posts").select("id,title,category,body").eq("status","published").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;renderPosts(b.data||[]);}catch(e){console.warn("Articles",e);}
+    }
+    if(["loans","partners"].includes(route)){
+      try{const c=await client.from("zambright_links").select("id,name,url,description,category,is_affiliate").eq("status","published").order("created_at",{ascending:false}).limit(100);if(c.error)throw c.error;renderLinks(c.data||[]);}catch(e){const h=document.getElementById("affiliate-list");if(h)h.textContent="Partner links temporarily unavailable. Please refresh.";console.warn("Partner links",e);}
     }
   }
   init();

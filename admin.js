@@ -70,9 +70,35 @@
  function showTab(tab){
    document.querySelectorAll("[data-tab]").forEach((b)=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
    document.querySelectorAll(".tab-page").forEach((p)=>p.classList.toggle("hidden",p.id!=="tab-"+tab));
+   if(tab==="analytics")loadAnalytics();
  }
 
 
+ function reportTable(root,title,headers,rows){
+   const section=renderTag("div",undefined,"zb-report-scroll");section.append(renderTag("h3",title));
+   if(!rows.length){section.append(renderTag("p","No recorded activity for this period.","hint"));root.append(section);return;}
+   const table=renderTag("table",undefined,"zb-report-table"),thead=renderTag("thead"),head=renderTag("tr"),body=renderTag("tbody");
+   headers.forEach(h=>{const cell=renderTag("th",h);cell.scope="col";head.append(cell);});thead.append(head);table.append(thead);
+   rows.forEach(row=>{const tr=renderTag("tr");row.forEach(value=>tr.append(renderTag("td",value)));body.append(tr);});table.append(body);section.append(table);root.append(section);
+ }
+ let analyticsRequest=0;
+ async function loadAnalytics(){
+   const root=$("zb-analytics-results"),status=$("zb-analytics-status");if(!root||!client)return;
+   const request=++analyticsRequest;root.replaceChildren();status.textContent="Loading actual activity…";
+   try{
+     const r=await client.rpc("zambright_traffic_report",{p_days:Number($("zb-analytics-period").value)});
+     if(request!==analyticsRequest)return;if(r.error)throw r.error;
+     const d=r.data||{},n=v=>Number(v||0).toLocaleString(),grid=renderTag("div",undefined,"zb-stats-grid");
+     [["Page views",d.views],["Estimated browsing sessions",d.sessions],["Loan page views",d.loan_views],["Loan page sessions",d.loan_sessions],["All provider link clicks",d.referral_clicks],["Clicks from loan page",d.loan_page_clicks],["WhatsApp clicks",d.whatsapp_clicks],["PDF download starts",d.pdf_downloads]].forEach(([name,value])=>{const card=renderTag("div",undefined,"zb-stat");card.append(renderTag("small",name),renderTag("strong",n(value)));grid.append(card);});root.append(grid);
+     reportTable(root,"Provider link clicks",["Provider","Category","Clicks"],(d.providers||[]).map(p=>[p.name,p.category,n(p.clicks)]));
+     reportTable(root,"Traffic sources",["Source","Page views","Referral clicks"],(d.sources||[]).map(p=>[p.source,n(p.views),n(p.clicks)]));
+     reportTable(root,"Campaigns",["Campaign code","Page views","Referral clicks"],(d.campaigns||[]).map(p=>[p.campaign,n(p.views),n(p.clicks)]));
+     reportTable(root,"Page activity",["Service","Views"],(d.pages||[]).map(p=>[p.page_key,n(p.views)]));
+     reportTable(root,"Daily activity — Zambia time",["Date","Page views","Referral clicks"],(d.daily||[]).map(p=>[p.day,n(p.views),n(p.clicks)]));
+     const c=d.catalogue||{};root.append(renderTag("h3","Document catalogue capacity"),renderTag("p",n(c.total)+" total catalogue records • "+n(c.published)+" published • "+(Number(c.bytes||0)/1e6).toFixed(1)+" MB recorded PDF sizes. Actual storage usage and bandwidth may differ."));
+     status.textContent="Updated "+new Date().toLocaleString("en-ZM",{timeZone:"Africa/Lusaka"})+" CAT.";
+   }catch(err){if(request===analyticsRequest)status.textContent="Analytics unavailable: "+(err.message||"Try again.");}
+ }
  function paperNumber(text){
    const v=String(text||"").trim().toLowerCase();
    const m=v.match(/^(?:paper[\s:-]*)?(0?[123]|one|two|three)$/);
@@ -419,9 +445,12 @@
      if(r.error){sayError(r.error);return;}
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.unmount();
      dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");signOut.classList.add("hidden");
+     analyticsRequest++;$("zb-analytics-results").replaceChildren();$("zb-analytics-status").textContent="Sign in to view reports.";
      notify("Signed out.");
    });
    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+   $("zb-analytics-refresh").addEventListener("click",loadAnalytics);
+   $("zb-analytics-period").addEventListener("change",loadAnalytics);
    document.querySelectorAll("[data-go-tab]").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.goTab);window.scrollTo({top:0,behavior:"smooth"});}));
    const pdfInput=$("pdf-file"), uploadedStatus=$("chosen-pdf"), uploadPanel=$("upload-panel");
    let latestSelection=0;
