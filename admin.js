@@ -165,32 +165,31 @@
      showTab("materials");
      notify("Owner access verified. Select your PDF in STEP 1 below, then choose its subject and publishing status.","ok");
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
-     const prepare=$("zb-prepare-separated-batch");
-     if(prepare&&!prepare.dataset.bound){
-       prepare.dataset.bound="yes";
-       prepare.addEventListener("click",async ()=>{
-         prepare.disabled=true;
-         const info=$("zb-prepare-batch-status");
+     const cleanup=$("zb-remove-combined-physics");
+     if(cleanup&&!cleanup.dataset.bound){
+       cleanup.dataset.bound="yes";
+       cleanup.addEventListener("click",async ()=>{
+         cleanup.disabled=true;const info=$("zb-prepare-batch-status");
          try{
            if(!await checkAdmin())throw Error("Owner access required");
-           const files=[];
-           for(let year=2009;year<=2025;year++){
-             const pair=await Promise.all(["Questions","Answers"].map(async kind=>{
-               const name="ZamBright_Physics_"+year+"_"+kind+".pdf";
-               const path="papers/science/physics-separated-20261128/"+name;
-               const r=await client.storage.from(filesBucket).createSignedUploadUrl(path,{upsert:false});
-               if(r.error)throw r.error;
-               if(!r.data?.signedUrl)throw Error("No upload URL returned");
-               return {name,path,url:r.data.signedUrl};
-             }));
-             files.push(...pair);
-             info.textContent="Prepared "+files.length+" of 34 file-specific upload links.";
-           }
-           const blob=new Blob([JSON.stringify({files})],{type:"application/json"});
-           const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ZamBright_Physics_Separated_Upload.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-           info.textContent="34 upload links prepared. Transfer the matching files from your computer. Links expire automatically.";
-         }catch(e){info.textContent="Unable to prepare links: "+(e.message||e);}
-         finally{prepare.disabled=false;}
+           const years=Array.from({length:17},(_,i)=>2009+i);
+           const oldPaths=years.map(y=>"science/physics-by-year-20261128/ZamBright_Physics_"+y+".pdf");
+           const newPaths=years.flatMap(y=>["Questions","Answers"].map(k=>"papers/science/physics-separated-20261128/ZamBright_Physics_"+y+"_"+k+".pdf"));
+           const newer=await client.from("zambright_materials").select("storage_path,status").in("storage_path",newPaths);
+           if(newer.error)throw newer.error;
+           if(newer.data.length!==34||newer.data.some(r=>r.status!=="published")||newPaths.some(p=>!newer.data.some(r=>r.storage_path===p)))throw Error("All 34 replacements must be published before removal");
+           const older=await client.from("zambright_materials").select("id,storage_path,status").in("storage_path",oldPaths);
+           if(older.error)throw older.error;
+           if(older.data.length!==17||older.data.some(r=>r.status!=="review")||oldPaths.some(p=>!older.data.some(r=>r.storage_path===p)))throw Error("Expected 17 unpublished combined records; no files removed");
+           info.textContent="Removing only the 17 old combined PDFs…";
+           const removed=await client.storage.from(filesBucket).remove(oldPaths);
+           if(removed.error)throw removed.error;
+           const deleted=await client.from("zambright_materials").delete().in("id",older.data.map(r=>r.id)).eq("status","review").select("id");
+           if(deleted.error)throw deleted.error;
+           if(deleted.data.length!==17)throw Error("Record deletion incomplete");
+           info.textContent="17 old combined PDFs removed. All 34 published replacements retained.";
+           await loadRecords("materials");
+         }catch(e){info.textContent="Cleanup stopped: "+(e.message||e);cleanup.disabled=false;}
        });
      }
      await Promise.all([loadRecords("materials"),loadRecords("posts"),loadRecords("links")]);
