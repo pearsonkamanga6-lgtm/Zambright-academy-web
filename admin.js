@@ -81,6 +81,16 @@
    headers.forEach(h=>{const cell=renderTag("th",h);cell.scope="col";head.append(cell);});thead.append(head);table.append(thead);
    rows.forEach(row=>{const tr=renderTag("tr");row.forEach(value=>tr.append(renderTag("td",value)));body.append(tr);});table.append(body);section.append(table);root.append(section);
  }
+ let todayRequest=0;
+ function clearToday(){todayRequest++;for(const key of ["sessions","views","facebook","referral_clicks","whatsapp_group_clicks","whatsapp_clicks","pdf_downloads"]){const node=$("zb-today-"+key);if(node)node.textContent="—";}const status=$("zb-today-status");if(status)status.textContent="Sign in to load today's counts.";}
+ async function loadToday(){
+   const status=$("zb-today-status");if(!status||!client||dashboard.classList.contains("hidden"))return;
+   const request=++todayRequest;status.textContent="Updating today's counts…";
+   try{const r=await client.rpc("zambright_traffic_report",{p_days:1});if(request!==todayRequest)return;if(r.error)throw r.error;const d=r.data||{};const values={sessions:d.sessions,views:d.views,facebook:d.facebook_sessions,referral_clicks:d.referral_clicks,whatsapp_group_clicks:d.whatsapp_group_clicks,whatsapp_clicks:d.whatsapp_clicks,pdf_downloads:d.pdf_downloads};
+   for(const [key,value] of Object.entries(values)){const el=$("zb-today-"+key);if(el)el.textContent=value==null?"—":Number(value).toLocaleString("en-ZM");}
+   status.textContent="Updated "+new Date().toLocaleString("en-ZM",{timeZone:"Africa/Lusaka"})+" CAT.";
+   }catch(err){if(request===todayRequest){clearToday();status.textContent="Unable to load today's counts: "+(err.message||"Please refresh.");}}
+ }
  let analyticsRequest=0;
  async function loadAnalytics(){
    const root=$("zb-analytics-results"),status=$("zb-analytics-status");if(!root||!client)return;
@@ -163,8 +173,9 @@
      loginPanel.classList.add("hidden");
      dashboard.classList.remove("hidden");
      signOut.classList.remove("hidden");
-     showTab("materials");
-     notify("Owner access verified. Select your PDF in STEP 1 below, then choose its subject and publishing status.","ok");
+     showTab(window.location.hash==="#upload"?"materials":"analytics");
+     loadToday();
+     notify("Owner access verified. Today’s website activity is shown above.","ok");
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
      const prepare=$("zb-prepare-edubridge");
      if(prepare&&!prepare.dataset.bound){
@@ -447,11 +458,13 @@
      if(r.error){sayError(r.error);return;}
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.unmount();
      dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");signOut.classList.add("hidden");
-     analyticsRequest++;$("zb-analytics-results").replaceChildren();$("zb-analytics-status").textContent="Sign in to view reports.";
+     clearToday();analyticsRequest++;$("zb-analytics-results").replaceChildren();$("zb-analytics-status").textContent="Sign in to view reports.";
      notify("Signed out.");
    });
    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
-   $("zb-analytics-refresh").addEventListener("click",loadAnalytics);
+   $("zb-today-refresh").addEventListener("click",()=>{loadToday();if(!$("tab-analytics").classList.contains("hidden"))loadAnalytics();});
+   $("zb-analytics-refresh").addEventListener("click",()=>{loadToday();loadAnalytics();});
+   window.addEventListener("focus",()=>{if(!dashboard.classList.contains("hidden"))loadToday();});
    $("zb-analytics-period").addEventListener("change",loadAnalytics);
    document.querySelectorAll("[data-go-tab]").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.goTab);window.scrollTo({top:0,behavior:"smooth"});}));
    const pdfInput=$("pdf-file"), uploadedStatus=$("chosen-pdf"), uploadPanel=$("upload-panel");
