@@ -217,8 +217,19 @@
     posts.forEach(function(item){
       const card=el("article","catalogue-card");
       card.append(el("span","catalogue-tag",item.category),el("h3","",item.title));
-      const body=el("p","post-body",item.body);
-      card.append(body);
+      if(item.id==="31e33e8a-6db9-4b2c-bb80-49e94f774aac"){
+        card.id="research-guide";
+        const picture=el("img","");picture.src="images/articles/research-guide.png";picture.alt="ZamBright Academy illustrated guide to writing a focused research title and the six stages from research idea to report";picture.loading="lazy";picture.width=1199;picture.height=1312;picture.style.cssText="display:block;max-width:100%;height:auto;margin:16px auto;border-radius:10px";card.append(picture);
+        const body=el("div","post-body");
+        for(const block of item.body.split(/\n\n+/)){
+          if(/^(?:\d+\. [A-Z][A-Z ]+|RECOMMENDED ACADEMIC READING|DO YOU NEED RESEARCH GUIDANCE\?)$/.test(block)){body.append(el("h3","",block));continue;}
+          const para=el("p","");para.style.whiteSpace="pre-line";
+          for(const part of block.split(/(https:\/\/[^\s]+)/g)){if(part.startsWith("https://")){const link=el("a","",part);link.href=part;link.rel="noopener noreferrer";link.style.overflowWrap="anywhere";para.append(link);}else para.append(document.createTextNode(part));}
+          body.append(para);
+        }
+        card.append(body);
+        const more=el("a","btn gold","Explore our research and academic support");more.href="?service=academic-support";card.append(more);
+      }else{const body=el("p","post-body",item.body);card.append(body);}
       if(item.facebook_permalink){try{const u=new URL(item.facebook_permalink);if(u.protocol==="https:"&&u.hostname==="www.facebook.com"){
         const action=el("div","zb-social-actions");const a=el("a","btn gold","View original on Facebook ↗");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";action.append(a);
         if(/\/(reel|videos)\//.test(u.pathname)){const watch=el("button","btn","Load Facebook video");watch.type="button";watch.addEventListener("click",()=>{const frame=document.createElement("iframe");frame.className="zb-social-frame";frame.title="Facebook video: "+item.title;frame.src="https://www.facebook.com/plugins/video.php?href="+encodeURIComponent(u.href)+"&show_text=false";frame.allow="encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.loading="lazy";card.append(frame);watch.disabled=true;});action.append(watch);}
