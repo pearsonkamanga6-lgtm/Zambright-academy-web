@@ -173,12 +173,12 @@
          try{
            if(!await checkAdmin())throw Error("Owner access required");
            const files=[];
-           for(const [name,suffix] of [["Edubridge Prospectus 2027 (1).pdf","prospectus.pdf"],["EduBridge_Agent_Referral_Prefilled_Review.pdf","agent-referral-form.pdf"]]){
+           for(const [name,suffix] of [["EduBridge_Blank_Agent_Referral_Form.pdf","blank-agent-referral-form.pdf"]]){
              const path="papers/study-opportunities/edubridge-2026-27/"+suffix;
              const r=await client.storage.from(filesBucket).createSignedUploadUrl(path,{upsert:false});if(r.error)throw r.error;
              if(!r.data?.signedUrl)throw Error("No upload URL returned");files.push({name,path,url:r.data.signedUrl});
            }
-           const blob=new Blob([JSON.stringify({files})],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ZamBright_EduBridge_Upload.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);info.textContent="Two EduBridge upload links prepared.";
+           const blob=new Blob([JSON.stringify({files})],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ZamBright_EduBridge_Blank_Upload.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);info.textContent="Blank referral form upload link prepared.";
          }catch(e){info.textContent="Unable to prepare links: "+(e.message||e);}finally{prepare.disabled=false;}
        });
      }
