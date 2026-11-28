@@ -248,7 +248,8 @@
       const card=el("article","catalogue-card");
       card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
       if(item.is_affiliate)card.append(el("p","disclosure",area==="loans"?"Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans.":"Affiliate link: ZamBright Academy may earn a referral commission. The institution determines admission and eligibility."));
-      const link=el("a","btn gold",area==="loans"?"Apply online ↗":"Visit provider ↗");
+      const eduBridge=area==="education"&&/^edubridge/i.test(item.name||"");
+      const link=el("a","btn gold",area==="loans"?"Apply online ↗":eduBridge?"Register interest on WhatsApp ↗":"Visit provider ↗");
       link.href=target.href;link.dataset.zbProvider=item.id;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
       card.append(link);holder.append(card);
     });
@@ -537,6 +538,10 @@
     if(["home","articles","loans","partners"].includes(route)){
       try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);if(route==="home")q=q.is("facebook_post_id",null);const b=await q.order("created_at",{ascending:false}).limit(route==="home"?6:30);if(b.error)throw b.error;if(route!=="home"||(b.data||[]).length)renderPosts(b.data||[],route==="home"?"home-finance-post-list":financial?"finance-post-list":"post-list");}catch(e){console.warn("Articles",e);}
       if(["loans","partners"].includes(route)){try{const b=await client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published").eq("category","Loan updates").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;if((b.data||[]).length)renderPosts(b.data||[],"loan-social-post-list");}catch(e){console.warn("Loan updates",e);}}
+    }
+    if(route==="education-opportunities"){
+      const holder=document.getElementById("edubridge-documents");
+      if(holder){try{const r=await client.from("zambright_materials").select(catalogueFields).eq("status","published").in("storage_path",["papers/study-opportunities/edubridge-2026-27/prospectus.pdf","papers/study-opportunities/edubridge-2026-27/agent-referral-form.pdf"]);if(r.error)throw r.error;clear(holder);for(const item of (r.data||[]).sort((a,b)=>Number(a.storage_path.endsWith("agent-referral-form.pdf"))-Number(b.storage_path.endsWith("agent-referral-form.pdf")))){const card=el("article","catalogue-card");card.append(el("h3","",item.title),el("p","",item.description));const actions=el("div","catalogue-actions");const view=el("button","btn gold","View PDF");view.type="button";view.addEventListener("click",()=>viewPdf(item,view));const save=el("button","btn","Download PDF");save.type="button";save.addEventListener("click",()=>downloadPdf(item,save));actions.append(view,save);card.append(actions);holder.append(card);}if(!r.data?.length)holder.append(el("p","desc","Documents are not yet available."));}catch(e){clear(holder);holder.append(el("p","desc","Documents could not be loaded. Contact ZamBright Academy."));}}
     }
     if(["loans","partners","education-opportunities"].includes(route)){
       const area=route==="education-opportunities"?"education":"loans";

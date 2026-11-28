@@ -165,7 +165,7 @@
      showTab("materials");
      notify("Owner access verified. Select your PDF in STEP 1 below, then choose its subject and publishing status.","ok");
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
-     const prepare=$("zb-prepare-individual-exams");
+     const prepare=$("zb-prepare-edubridge");
      if(prepare&&!prepare.dataset.bound){
        prepare.dataset.bound="yes";
        prepare.addEventListener("click",async ()=>{
@@ -173,20 +173,12 @@
          try{
            if(!await checkAdmin())throw Error("Owner access required");
            const files=[];
-           for(const year of [2016,2018,2019,2020,2021,2022,2023,2024,2025]){
-             const names=["Internal_Questions","Internal_Answers","GCE_Questions",...(year===2023?[]:["GCE_Answers"])];
-             const pair=await Promise.all(names.map(async suffix=>{
-               const name="ZamBright_Physics_"+year+"_"+suffix+".pdf";
-               const path="papers/science/physics-individual-20261128/"+name;
-               const r=await client.storage.from(filesBucket).createSignedUploadUrl(path,{upsert:false});
-               if(r.error)throw r.error;
-               if(!r.data?.signedUrl)throw Error("No upload URL returned");
-               return {name,path,url:r.data.signedUrl};
-             }));files.push(...pair);info.textContent="Prepared "+files.length+" of 35 file-specific upload links.";
+           for(const [name,suffix] of [["Edubridge Prospectus 2027 (1).pdf","prospectus.pdf"],["EduBridge_Agent_Referral_Prefilled_Review.pdf","agent-referral-form.pdf"]]){
+             const path="papers/study-opportunities/edubridge-2026-27/"+suffix;
+             const r=await client.storage.from(filesBucket).createSignedUploadUrl(path,{upsert:false});if(r.error)throw r.error;
+             if(!r.data?.signedUrl)throw Error("No upload URL returned");files.push({name,path,url:r.data.signedUrl});
            }
-           const blob=new Blob([JSON.stringify({files})],{type:"application/json"});const url=URL.createObjectURL(blob);
-           const link=document.createElement("a");link.href=url;link.download="ZamBright_Physics_Individual_Upload.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-           info.textContent="35 upload links prepared.";
+           const blob=new Blob([JSON.stringify({files})],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ZamBright_EduBridge_Upload.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);info.textContent="Two EduBridge upload links prepared.";
          }catch(e){info.textContent="Unable to prepare links: "+(e.message||e);}finally{prepare.disabled=false;}
        });
      }
