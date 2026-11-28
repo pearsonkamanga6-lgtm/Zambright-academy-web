@@ -69,8 +69,8 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
-  <script defer src="bulk-upload.js?v=2.2-20261128"></script>
-  <script defer src="admin.js?v=7-20261128"></script>
+  <script defer src="bulk-upload.js?v=2.3-20261128"></script>
+  <script defer src="admin.js?v=7.2-20261128"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -144,7 +144,7 @@
             <label for="bulk-files">STEP 1 — Choose multiple PDFs from your phone or computer
               <input id="bulk-files" type="file" accept=".pdf,application/pdf" multiple aria-describedby="bulk-file-help">
             </label>
-            <p id="bulk-file-help" class="hint">Choose up to 30 PDFs per batch; maximum 50 MB per file. More PDFs can be added to your current queue before uploading.</p>
+            <p id="bulk-file-help" class="hint">Choose up to 40 PDFs per batch; maximum 50 MB per file. More PDFs can be added to your current queue before uploading.</p>
             <div class="bulk-config">
               <label for="bulk-default-grade">Default grade/form for uncertain files
                 <input id="bulk-default-grade" value="12" maxlength="40" placeholder="e.g. 12 or Form 2">
@@ -200,7 +200,7 @@
                 </select>
                 <span id="science-paper-help" class="hint">The selected collection decides which public Science page will show this paper. Review the examination cover before selecting it.</span>
               </label>
-              <label>Resource type<select name="content_type"><option>Past paper</option><option>Test / assessment</option><option>Revision notes</option><option>Worked questions</option><option>Lesson plan</option><option>Weekly forecast</option><option>Scheme of work</option></select></label>
+              <label>Resource type<select name="content_type"><option>Past paper</option><option>Test / assessment</option><option>Revision notes</option><option>Worked questions</option><option>Answer booklet</option><option>Lesson plan</option><option>Weekly forecast</option><option>Scheme of work</option></select></label>
               <label>Access<select name="access_type"><option value="free">Free download</option><option value="paid">Paid / enquiry only for now</option></select></label>
               <label>Price in ZMW (paid only)<input name="price_zmw" type="number" min="0" step="0.01" value="0"></label>
               <label>Publishing status<select name="status"><option value="published" selected>Published — public listing</option><option value="draft">Draft — private</option><option value="review">Under review — private</option></select></label>

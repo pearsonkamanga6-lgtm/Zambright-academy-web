@@ -5,9 +5,9 @@
 (function(){
 "use strict";
 const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
-const types=["Past paper","Test / assessment","Revision notes","Worked questions","Lesson plan","Weekly forecast","Scheme of work"];
+const types=["Past paper","Test / assessment","Revision notes","Worked questions","Answer booklet","Lesson plan","Weekly forecast","Scheme of work"];
 const papers=["","Paper 1","Paper 2","Paper 3"];
-const bucket="zambright-materials", maxFiles=30, maxFileBytes=50*1024*1024;
+const bucket="zambright-materials", maxFiles=40, maxFileBytes=50*1024*1024;
 let client=null,onSaved=null,queue=[],started=false,busy=false,analyzing=false;
 const $=id=>document.getElementById(id);
 const text=(x)=>x==null?"":String(x);
@@ -129,6 +129,8 @@ async function inspect(item,defaultGrade){
      /\binternal\b/i.test(filename+" "+cover.slice(0,450))?" Internal":"";
    item.title=(item.subject+" "+item.year+" "+item.paper+condition).slice(0,180);
  }
+ const separated=item.file.name.match(/^ZamBright_Physics_(20(?:0[9]|1\d|2[0-5]))_(Questions|Answers)\.pdf$/i);
+ if(separated){const answers=separated[2].toLowerCase()==="answers";item.subject="Science";item.year=separated[1];item.paper="Paper 1";item.grade="12";item.type=answers?"Answer booklet":"Past paper";item.title="Science Physics (5124) — "+item.year+(answers?" Answers":" Question Papers");item.topic="Physics";item.description=answers?"Available worked answers and revision notes from the original yearly collection."+(item.year==="2023"?" The source contains Internal answers only; GCE answers were not supplied.":""):"Question papers only. Original examination paper numbers and sessions are retained inside the PDF.";notes.length=0;notes.push("Recognised separated ZamBright Science Physics yearly file.");}
  item.notes=notes;
  item.analyzed=true;
  item.status="ready";
@@ -376,9 +378,9 @@ async function startUpload(){
      });
      if(upload.error)throw upload.error;
      const row={
-       title:item.title.trim(),subject:item.subject,grade:item.grade.trim(),topic:"",
+       title:item.title.trim(),subject:item.subject,grade:item.grade.trim(),topic:item.topic||"",
        exam_year:item.year?Number(item.year):null,paper_number:item.paper||"",
-       content_type:item.type,description:"",access_type:item.access,
+       content_type:item.type,description:item.description||"",access_type:item.access,
        price_zmw:item.access==="paid"?Number(item.price||0):0,
        status:publication,storage_path:storagePath,branding_checked:false,
        page_order_checked:false,diagrams_checked:false,answers_checked:false,

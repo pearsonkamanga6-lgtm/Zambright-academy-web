@@ -286,9 +286,10 @@
   }
   function otherSubjectMaterials(subjectName){
     return materials.filter(function(m){
-      return m.subject===subjectName&&(m.content_type!=="Past paper"||!paperIndex(m));
+      return m.subject===subjectName&&m.content_type!=="Answer booklet"&&(m.content_type!=="Past paper"||!paperIndex(m));
     });
   }
+  function scienceAnswers(){return materials.filter(m=>m.subject==="Science"&&m.content_type==="Answer booklet"&&paperIndex(m)===1);}
   function matchesBrowseSearch(item,term){
     if(!term)return true;
     return [item.title,item.subject,item.exam_year,item.paper_number,item.grade,item.topic,item.description].join(" ").toLowerCase().includes(term);
@@ -348,7 +349,12 @@
     paperNumbers.forEach(function(n){
       holder.append(buildPaperChoice(browse.subject,n,publishedPapers(browse.subject,n).length));
     });
-    if(browse.subject==="Physics"){const link=el("a","browse-choice");link.href="?view=science&paper=1";link.append(el("strong","","Science Physics (5124) — Yearly Collections"),el("span","browse-choice-note","Open the separate combined Science Physics examination collections, with questions and answers."),el("em","browse-choice-count","Browse Science Physics →"));holder.append(link);}
+    if(browse.subject==="Physics"){const link=el("a","browse-choice");link.href="?view=science&paper=1";link.append(el("strong","","Science Physics (5124) — Yearly Collections"),el("span","browse-choice-note","Open the Science Physics question-paper collection; answers are listed separately under Science."),el("em","browse-choice-count","Browse Science Physics →"));holder.append(link);}
+    if(browse.subject==="Science"){
+      const button=el("button","browse-choice");button.type="button";
+      button.append(el("strong","","Science Paper 1 Answers"),el("span","browse-choice-note","Separate worked answers and revision notes, organised by year."),el("em","browse-choice-count",(papersLoaded?scienceAnswers().length+" answer booklet"+(scienceAnswers().length===1?"":"s"):"Loading answers…")+" · Open answers →"));
+      button.addEventListener("click",()=>{const input=element("browse-general-search");if(input)input.value="";openBrowse("science","Science",0,true,"answers");});holder.append(button);
+    }
     const extras=otherSubjectMaterials(browse.subject);
     if(extras.length || browse.subject!=="Science"){
       const button=el("button","browse-choice");button.type="button";
@@ -370,7 +376,7 @@
     browserPanel.hidden=!active;
     if(!active)return;
     const choices=element(browsingIds.choices),papers=element(browsingIds.papers),general=element(browsingIds.general);
-    const showingPaper=Boolean(browse.paper),showingOther=browse.section==="other";
+    const showingPaper=Boolean(browse.paper),showingAnswers=browse.section==="answers",showingOther=browse.section==="other"||showingAnswers;
     choices.hidden=showingPaper||showingOther;
     papers.hidden=!showingPaper;
     general.hidden=!showingOther;
@@ -378,12 +384,12 @@
     back.hidden=!(showingPaper||showingOther);
     back.textContent=browse.subject;
     const pageTitle=showingPaper?browse.subject+" Paper "+browse.paper:
-      showingOther?browse.subject+" — Yearly Collections & Other Materials":browse.subject;
+      showingAnswers?"Science Paper 1 Answers":showingOther?browse.subject+" — Yearly Collections & Other Materials":browse.subject;
     element(browsingIds.title).textContent=pageTitle;
-    element(browsingIds.current).textContent=showingPaper?"Paper "+browse.paper:showingOther?"Other materials":browse.subject;
+    element(browsingIds.current).textContent=showingPaper?"Paper "+browse.paper:showingAnswers?"Paper 1 Answers":showingOther?"Other materials":browse.subject;
     element(browsingIds.description).textContent=showingPaper?
       "Browse all published "+pageTitle+" documents by examination year. Preview a PDF or download it for offline study.":
-      showingOther?"Browse "+browse.subject+" yearly past-paper collections, revision notes and other materials.":
+      showingAnswers?"Browse the separate Science Physics answer booklets and revision notes by examination year.":showingOther?"Browse "+browse.subject+" yearly past-paper collections, revision notes and other materials.":
       "Choose a paper number to see its complete collection immediately. All papers stay inside the ZamBright Academy website.";
     if(!showingPaper&&!showingOther){
       buildBrowseChoices();
@@ -397,10 +403,10 @@
     }else{
       const input=element("browse-general-search");
       const q=(input&&input.value||"").trim().toLowerCase();
-      const rows=otherSubjectMaterials(browse.subject).filter(m=>matchesBrowseSearch(m,q));
+      const rows=(showingAnswers?scienceAnswers():otherSubjectMaterials(browse.subject)).filter(m=>matchesBrowseSearch(m,q));
       element("browse-general-count").textContent=papersLoaded?rows.length+" resource"+(rows.length===1?"":"s"):"Loading…";
       renderYearGroups(rows,browsingIds.generalResult,
-        q?"Try searching by another title or year.":"Approved "+browse.subject+" notes and other resources will appear here when published.");
+        q?"Try searching by another title or year.":showingAnswers?"Separate answer booklets will appear here when uploaded.":"Approved "+browse.subject+" notes and other resources will appear here when published.");
     }
   }
   function browseUrl(kind,subjectName,paper,section){
@@ -414,14 +420,14 @@
         u.searchParams.set("subject",subjectName);
       }
       if(paper)u.searchParams.set("paper",String(paper));
-      if(section==="other")u.searchParams.set("material","other");
+      if(section==="other"||section==="answers")u.searchParams.set("material",section);
     }
     return u.pathname+u.search;
   }
   function openBrowse(kind,subjectName,paper,addHistory,section){
     if(!subjectNames.includes(subjectName)){goHome(false);return;}
     browse={kind:subjectName==="Science"?"science":"subject",subject:subjectName,
-      paper:[1,2,3].includes(paper)?paper:0,section:section==="other"?"other":""};
+      paper:[1,2,3].includes(paper)?paper:0,section:section==="answers"&&subjectName==="Science"?"answers":section==="other"?"other":""};
     if(browse.paper)browse.section="";
     if(addHistory)window.history.pushState({zbBrowse:true},"",browseUrl(browse.kind,browse.subject,browse.paper,browse.section));
     if(loadedSubject!==subjectName){papersLoaded=false;materials=[];loadSubjectMaterials(subjectName);}

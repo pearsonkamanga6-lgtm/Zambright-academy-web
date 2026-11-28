@@ -111,6 +111,7 @@
    if(!subject)return "index.html#library";
    const base=subject==="Science"?"index.html?view=science":
      "index.html?view=subject&subject="+encodeURIComponent(subject);
+   if(subject==="Science"&&resource.content_type==="Answer booklet"&&paperNumber(resource.paper_number)===1)return base+"&material=answers";
    const n=resource.content_type==="Past paper"?paperNumber(resource.paper_number):null;
    return base+(n?"&paper="+n:"&material=other");
  }
