@@ -130,7 +130,7 @@
       a.href=response.data.signedUrl;
       a.download=fileNameFor(item);
       a.rel="noopener noreferrer";
-      if(window.ZamBrightTraffic)window.ZamBrightTraffic.record("pdf_download");
+      if(window.ZamBrightTraffic)window.ZamBrightTraffic.record("pdf_download",null,item.id);
       document.body.appendChild(a);a.click();a.remove();
       const status=document.getElementById("pdf-preview-status");
       if(pdfModal&&!pdfModal.hidden&&status)status.textContent="Download started. Check your browser's Downloads folder when it finishes.";
