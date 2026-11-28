@@ -118,8 +118,8 @@
    if(resource.content_type!=="Past paper")return [];
    const issues=[];
    const paper=paperNumber(resource.paper_number);
-   if(!paper)issues.push("Choose the actual examination paper number (Paper 1, 2 or 3).");
-   if(!resource.exam_year)issues.push("The examination year is missing.");
+   // Unnumbered yearly collections are allowed.
+   // Missing year is allowed when the document is a compilation.
    const title=String(resource.title||"");
    const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
    const foundSubject=subjects.find(name=>new RegExp("\\b"+name.replace(/\s+/g,"\\s+")+"\\s+paper\\s*\\d\\b","i").test(title));
@@ -137,7 +137,7 @@
    if(!form||!panel||!select)return;
    const isScience=val(form,"subject")==="Science"&&val(form,"content_type")==="Past paper";
    panel.hidden=!isScience;
-   select.required=isScience;
+   select.required=false;
    select.value=isScience?(sciencePaperNum(val(form,"paper_number"))?"Paper "+sciencePaperNum(val(form,"paper_number")):""):"";
  }
   function validateUrl(s) {
@@ -232,14 +232,16 @@
      actions.append(edit);
      if(kind==="materials"){
        if(row.status!=="published"){
-         const publish=renderTag("button","Review checklist to publish →","button gold");
+         const publish=renderTag("button","Publish now","button gold");
          publish.type="button";
-         publish.addEventListener("click",function(){
-           editRecord("materials",row);
-           field($("material-form"),"status").value="published";
-           notify("This paper is still PRIVATE. Select Published, check the four review items, then click Save or Publish PDF.");
-           const checks=$("material-form").querySelector(".checks");
-           publishMessage("NOT PUBLISHED YET: Review the PDF, tick the four quality checks after verifying them, and then press Save or Publish PDF. The Review & Publish button only opens the publishing form.",null,true);
+         publish.addEventListener("click",async function(){
+           publish.disabled=true;
+           try{
+             const res=await client.from("zambright_materials").update({status:"published"}).eq("id",row.id).select("id").single();
+             if(res.error)throw res.error;
+             notify("Published: "+row.title,"ok");
+             await loadRecords("materials");
+           }catch(err){sayError(err);}finally{publish.disabled=false;}
          });
          actions.append(publish);
        }else{
@@ -275,13 +277,13 @@
    if(kind==="materials"){
      syncScienceSelector();
      ["branding_checked","page_order_checked","diagrams_checked","answers_checked"].forEach(k=>field(form,k).checked=Boolean(row[k]));
-     publishMessage(row.status==="published"?"This paper is already published. Save to update it.":"This paper is still PRIVATE. Review it, check all four items, select Published, and press Save or Publish PDF.",null,false);
+     publishMessage(row.status==="published"?"This paper is already published. Save to update it.":"This paper is private. Choose Published and Save PDF to make it public.",null,false);
      yearFeedback(row.exam_year?"Saved examination year: "+row.exam_year+". You may correct it by editing the year field.":"No examination year is saved for this paper. Please enter the correct year from its cover.",!row.exam_year);
    }
    if(kind==="links")field(form,"is_affiliate").value=row.is_affiliate?"yes":"no";
    if(kind==="posts"){const source=$("zb-facebook-source");if(source){source.replaceChildren();source.hidden=!row.facebook_permalink;if(row.facebook_permalink){try{const u=new URL(row.facebook_permalink);if(u.protocol==="https:"&&u.hostname==="www.facebook.com"){const a=renderTag("a","Review original Facebook post ↗");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";source.append(a);}}catch(_){}}}}
    form.scrollIntoView({behavior:"smooth",block:"start"});
-   notify("Editing: "+(row.title||row.name)+(kind==="materials"&&row.status!=="published" ? ". This paper is PRIVATE. Select Published, finish the four review checks, then Save or Publish PDF to make it appear on the website." : ". Save changes when ready."));
+   notify("Editing: "+(row.title||row.name)+(kind==="materials"&&row.status!=="published" ? ". Select Published and Save PDF to make it public." : ". Save changes when ready."));
  }
  // Used by the V2.1 bulk queue to open a newly saved draft in the existing review form.
  window.ZamBrightAdminReview=function(id){
@@ -295,7 +297,7 @@
      return;
    }
    editRecord("materials",row);
-   notify("This paper is saved as a PRIVATE draft. Open the PDF from Saved resources and verify it, then complete the four review checks and publish.");
+   notify("Edit the saved PDF details or choose Published and save.");
  };
   async function removeRecord(kind,row){
    if(!window.confirm("Permanently delete '"+(row.title||row.name)+"'? This cannot be undone."))return;
@@ -321,31 +323,11 @@
    if(file && file.size>50*1024*1024){notify("This file exceeds the 50 MB upload limit.","error");return;}
    const status=val(form,"status"),access=val(form,"access_type"),price=Number(val(form,"price_zmw")||0);
    const checks=["branding_checked","page_order_checked","diagrams_checked","answers_checked"];
-   if(status==="published"&&val(form,"subject")==="Science"&&val(form,"content_type")==="Past paper"&&!sciencePaperNum(val(form,"paper_number"))){
-     const msg="Science past papers must be assigned to Paper 1 or Paper 2. Select the correct Science paper collection before publishing.";
-     notify(msg,"error");publishMessage(msg,"error",true);return;
-   }
    if(status==="published"&&val(form,"content_type")==="Past paper"){
-     const proposed={title:val(form,"title"),subject:val(form,"subject"),exam_year:val(form,"exam_year")?Number(val(form,"exam_year")):null,
-       paper_number:val(form,"paper_number"),content_type:"Past paper"};
-     const issues=metadataIssues(proposed);
-     if(issues.length){
-       const msg="Please correct this paper before publishing: "+issues.join(" ");
-       notify(msg,"error");publishMessage(msg,"error",true);return;
-     }
-   }
-      const yearRaw=val(form,"exam_year");
-   if(status==="published" && val(form,"content_type")==="Past paper" && !yearRaw){
-     const msg="Enter the examination year shown on the PDF (for example 2011). A past paper cannot be published without its year.";
-     notify(msg,"error");publishMessage(msg,"error",true);yearFeedback(msg,true);return;
-   }
-   if(status==="published"&&!checks.every(k=>field(form,k).checked)){
-     const missing=checks.filter(k=>!field(form,k).checked).map(k=>field(form,k).parentElement.textContent.trim());
-     const msg="NOT PUBLISHED: Check these items after reviewing your PDF: "+missing.join("; ")+". Then press Save or Publish PDF.";
-     notify(msg,"error");publishMessage(msg,"error",true);return;
+     const issues=metadataIssues({title:val(form,"title"),subject:val(form,"subject"),exam_year:val(form,"exam_year")?Number(val(form,"exam_year")):null,paper_number:val(form,"paper_number"),content_type:"Past paper"});
+     if(issues.length&&!window.confirm("Please check these suggested details:\n"+issues.join("\n")+"\nContinue saving?"))return;
    }
    if(access==="paid" && !(price>0)){notify("Enter a valid price greater than K0 for paid materials.","error");return;}
-   if(status==="published"&&!window.confirm("Publish this reviewed paper to the public website now?")){publishMessage("Publication cancelled. The paper is still private.","error",true);return;}
    const data={
      title:val(form,"title"),subject:val(form,"subject"),grade:val(form,"grade"),topic:val(form,"topic"),
      exam_year:val(form,"exam_year")?Number(val(form,"exam_year")):null,
@@ -507,9 +489,9 @@
      field(form,"paper_number").value="Paper 1";
      field(form,"content_type").value="Past paper";
      field(form,"access_type").value="free";
-     field(form,"status").value="draft";
+     field(form,"status").value="published";
      syncScienceSelector();
-     notify("Science Paper 1 is selected. Choose the PDF file, enter the actual grade and year, then save it as a draft or publish after reviewing the checklist.");
+     notify("Science Paper 1 selected. Choose a PDF and save to publish.");
      openUploader(true);
    });
    const science2Preset=$("science-2-preset");
@@ -521,7 +503,7 @@
      field(form,"paper_number").value="Paper 2";
      field(form,"content_type").value="Past paper";
      field(form,"access_type").value="free";
-     field(form,"status").value="draft";
+     field(form,"status").value="published";
      syncScienceSelector();
      notify("Science Paper 2 selected. Choose the actual examination PDF and confirm its year before publishing.");
      openUploader(true);
@@ -541,7 +523,7 @@
    document.querySelectorAll("[data-refresh]").forEach(b=>b.addEventListener("click",()=>loadRecords(b.dataset.refresh)));
    $("material-form").addEventListener("submit",saveMaterial);
    field($("material-form"),"status").addEventListener("change",function(){
-     publishMessage(this.value==="published"?"Published is selected, but you must review and tick all four checklist items, then click Save or Publish PDF.":"This paper will stay private until you select Published and save.",null,false);
+     publishMessage(this.value==="published"?"Published is selected. Save PDF to make it public.":"This paper will stay private until you select Published and save.",null,false);
    });
    $("post-form").addEventListener("submit",savePost);
    $("link-form").addEventListener("submit",saveLink);

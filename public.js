@@ -348,11 +348,12 @@
     paperNumbers.forEach(function(n){
       holder.append(buildPaperChoice(browse.subject,n,publishedPapers(browse.subject,n).length));
     });
+    if(browse.subject==="Physics"){const link=el("a","browse-choice");link.href="?view=science&material=other";link.append(el("strong","","Science Physics (5124) — Yearly Collections"),el("span","browse-choice-note","Open the separate combined Science Physics examination collections, with questions and answers."),el("em","browse-choice-count","Browse Science Physics →"));holder.append(link);}
     const extras=otherSubjectMaterials(browse.subject);
     if(extras.length || browse.subject!=="Science"){
       const button=el("button","browse-choice");button.type="button";
-      button.append(el("strong","","Notes & Other Materials"));
-      button.append(el("span","browse-choice-note","Revision notes, lessons, assessments and papers awaiting correct paper-number classification."));
+      button.append(el("strong","",browse.subject==="Science"?"Yearly Collections & Other Materials":"Yearly Collections, Notes & Other Materials"));
+      button.append(el("span","browse-choice-note","Past papers organised by year, including combined collections, revision notes and assessments."));
       button.append(el("em","browse-choice-count",
         (papersLoaded?extras.length+" published item"+(extras.length===1?"":"s"):"Loading materials…")+" · View materials →"));
       button.addEventListener("click",function(){
@@ -377,12 +378,12 @@
     back.hidden=!(showingPaper||showingOther);
     back.textContent=browse.subject;
     const pageTitle=showingPaper?browse.subject+" Paper "+browse.paper:
-      showingOther?browse.subject+" — Notes & Other Materials":browse.subject;
+      showingOther?browse.subject+" — Yearly Collections & Other Materials":browse.subject;
     element(browsingIds.title).textContent=pageTitle;
     element(browsingIds.current).textContent=showingPaper?"Paper "+browse.paper:showingOther?"Other materials":browse.subject;
     element(browsingIds.description).textContent=showingPaper?
       "Browse all published "+pageTitle+" documents by examination year. Preview a PDF or download it for offline study.":
-      showingOther?"Available "+browse.subject+" revision notes, assessments and other educational materials.":
+      showingOther?"Browse "+browse.subject+" yearly past-paper collections, revision notes and other materials.":
       "Choose a paper number to see its complete collection immediately. All papers stay inside the ZamBright Academy website.";
     if(!showingPaper&&!showingOther){
       buildBrowseChoices();

@@ -69,8 +69,8 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
-  <script defer src="bulk-upload.js?v=2.1.1"></script>
-  <script defer src="admin.js?v=6-20261128"></script>
+  <script defer src="bulk-upload.js?v=2.2-20261128"></script>
+  <script defer src="admin.js?v=7-20261128"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -131,7 +131,7 @@
             </div>
             <iframe class="preview-iframe" id="site-preview" title="ZamBright Academy public homepage preview" src="index.html" loading="lazy"></iframe>
           </div>
-          <div class="publishing-flow"><strong>Publishing workflow:</strong> Upload PDF → Save as Draft → Review page order, answers and diagrams → Publish. Only published files are visible to the public. Free published PDFs can be downloaded; paid items show an enquiry button until Mobile Money checkout is ready.</div>
+          <div class="publishing-flow"><strong>Publishing workflow:</strong> Choose PDFs → check the suggested details → Upload &amp; publish. Choose Draft instead when you want a private review. Free published PDFs can be downloaded; paid items show an enquiry button until Mobile Money checkout is ready.</div>
         </div>
       </section>
       <section id="tab-materials" class="tab-page">
@@ -139,7 +139,7 @@
           <div class="bulk-head">
             <h2>📚 Bulk Upload — Multiple PDFs</h2><span class="bulk-highlight">NEW · V2.1</span>
           </div>
-          <p class="bulk-help">Select several past papers or educational PDFs at once. ZamBright tries to read the subject, year, paper number and grade from each filename and PDF cover. <strong>Review and correct every suggestion before uploading.</strong> Files are saved as private drafts until you approve and publish them.</p>
+          <p class="bulk-help">Select several past papers or educational PDFs at once. ZamBright tries to read the subject, year, paper number and grade from each filename and PDF cover. Check the suggested details, then upload directly to the public library or choose private drafts.</p>
           <div class="bulk-chooser">
             <label for="bulk-files">STEP 1 — Choose multiple PDFs from your phone or computer
               <input id="bulk-files" type="file" accept=".pdf,application/pdf" multiple aria-describedby="bulk-file-help">
@@ -152,18 +152,18 @@
               <small>You can change the grade separately on each paper. Automatic detection happens locally in your browser; the PDFs upload only when you press the upload button.</small>
             </div>
           </div>
-          <h3 class="form-subhead">STEP 2 — Check detected details for every PDF</h3>
+          <h3 class="form-subhead">STEP 2 — Check suggested details</h3><label>Batch publication<select id="bulk-publish-status"><option value="published" selected>Publish immediately — public</option><option value="draft">Save privately as drafts</option></select></label>
           <p id="bulk-summary" class="hint" aria-live="polite">No PDFs selected yet.</p>
           <div id="bulk-items" class="bulk-items" aria-label="PDFs ready for checking"></div>
           <div class="bulk-actions">
-            <button type="button" id="bulk-start" class="button gold" disabled>Upload selected PDFs as private drafts</button>
+            <button type="button" id="bulk-start" class="button gold" disabled>Upload &amp; publish PDFs</button>
             <button type="button" id="bulk-clear" class="button secondary" disabled>Clear selection</button>
           </div>
           <progress id="bulk-progress" class="bulk-progress" hidden max="1" value="0" aria-label="Batch upload progress"></progress>
           <div id="bulk-status" class="bulk-status" role="status" aria-live="polite">Choose PDFs above to begin. Each file can be corrected before upload.</div>
           <div id="bulk-finish" class="bulk-finish" role="status" aria-live="polite" hidden></div>
-          <div class="bulk-divider">STEP 3 — Review and publish each saved PDF from Saved resources below</div>
-          <p class="hint">Uploads are private drafts by design. Confirm the actual contents, diagrams, answers and page order for each PDF before using Review checklist to publish. Your existing single-file uploader below still works.</p>
+          <div class="bulk-divider">Manage uploaded PDFs in Saved resources below</div>
+          <p class="hint">Published uploads appear immediately in the public library. You can edit, unpublish or delete any PDF in Saved resources.</p>
         </div>
         <div class="panel" id="upload-panel"><h2>Upload or edit a PDF</h2><p class="hint">The file is stored securely in Supabase. After publication, the public website automatically displays it under the subject you select.</p>
           <form id="material-form">
@@ -183,18 +183,18 @@
               <label>Topic<input name="topic" placeholder="Optional topic"></label>
               <label>Examination year <strong>(required for past papers)</strong><input id="exam-year" name="exam_year" type="number" min="1990" max="2100" placeholder="e.g. 2011" inputmode="numeric" aria-describedby="year-detection"></label>
               <div class="wide year-detection" id="year-detection" role="status" aria-live="polite">When you choose a PDF, I'll check its opening pages for the exam year. Please verify the detected year against the paper before publishing. Scanned documents may need manual entry.</div>
-              <label>Paper number <strong>(required for past papers)</strong>
+              <label>Paper number (optional for yearly collections)
                 <select name="paper_number" aria-describedby="paper-category-help">
-                  <option value="">Choose a paper number</option>
+                  <option value="">Yearly collection / unspecified</option>
                   <option value="Paper 1">Paper 1</option>
                   <option value="Paper 2">Paper 2</option>
                   <option value="Paper 3">Paper 3</option>
                 </select>
                 <span id="paper-category-help" class="hint">Choose the actual paper number printed on the document. This controls its public collection.</span>
               </label>
-              <label id="science-paper-selector-wrap" class="wide" hidden>Science paper collection (required for Science past papers)
+              <label id="science-paper-selector-wrap" class="wide" hidden>Science paper collection (optional)
                 <select id="science-paper-selector" aria-describedby="science-paper-help">
-                  <option value="">Select Paper 1 or Paper 2</option>
+                  <option value="">Yearly collection / unspecified</option>
                   <option value="Paper 1">Science Paper 1</option>
                   <option value="Paper 2">Science Paper 2</option>
                 </select>
@@ -203,18 +203,18 @@
               <label>Resource type<select name="content_type"><option>Past paper</option><option>Test / assessment</option><option>Revision notes</option><option>Worked questions</option><option>Lesson plan</option><option>Weekly forecast</option><option>Scheme of work</option></select></label>
               <label>Access<select name="access_type"><option value="free">Free download</option><option value="paid">Paid / enquiry only for now</option></select></label>
               <label>Price in ZMW (paid only)<input name="price_zmw" type="number" min="0" step="0.01" value="0"></label>
-              <label>Publishing status<select name="status"><option value="draft">Draft — private</option><option value="review">Under review — private</option><option value="published">Published — public listing</option></select></label>
+              <label>Publishing status<select name="status"><option value="published" selected>Published — public listing</option><option value="draft">Draft — private</option><option value="review">Under review — private</option></select></label>
               <label class="wide">Short description<textarea name="description" placeholder="What will learners find in this PDF?"></textarea></label>
             </div>
-            <h3 class="form-subhead">STEP 3 — Review and publish when ready</h3><fieldset class="checks"><legend>Quality review checklist (required to publish)</legend>
+            <h3 class="form-subhead">STEP 3 — Save PDF</h3><details><summary>Optional quality review record</summary><fieldset class="checks"><legend>Quality review checklist (optional)</legend>
               <label><input type="checkbox" name="branding_checked">ZamBright branding checked</label>
               <label><input type="checkbox" name="page_order_checked">All pages complete and in correct order</label>
               <label><input type="checkbox" name="diagrams_checked">Diagrams checked, or not applicable</label>
               <label><input type="checkbox" name="answers_checked">Answers verified, or not applicable</label>
-            </fieldset>
-            <p class="publish-help">Selecting “Published” only prepares the paper. Check each item above after reviewing the PDF, then click Save or Publish PDF below to make it public.</p>
+            </fieldset></details>
+            <p class="publish-help">Published PDFs appear on the website after saving. Choose Draft to keep them private.</p>
             <div class="publish-feedback" id="publish-feedback" role="alert" aria-live="assertive" hidden></div>
-            <div class="buttons"><button class="button gold" type="submit">Save or Publish PDF</button><button class="button secondary" type="button" id="material-clear">Clear / new resource</button></div>
+            <div class="buttons"><button class="button gold" type="submit">Save PDF</button><button class="button secondary" type="button" id="material-clear">Clear / new resource</button></div>
           </form>
         </div>
         <div class="panel" id="saved-resources"><div class="toolbar"><h2>Saved resources by examination year</h2><button class="button secondary" type="button" data-refresh="materials">Refresh</button></div><div id="material-list"></div></div>

@@ -1,6 +1,6 @@
 /* ZamBright Academy V2.1 — secure, review-first multi-PDF upload.
  * Uses the existing authenticated Supabase client and never contains service keys.
- * All submitted papers remain private DRAFTS until the owner reviews them.
+ * The owner chooses immediate publication or private drafts.
  */
 (function(){
 "use strict";
@@ -22,7 +22,7 @@ function status(message,kind){
 }
 function setControlsBusy(value){
  busy=value;
- for(const id of ["bulk-files","bulk-default-grade","bulk-start","bulk-clear"]){
+ for(const id of ["bulk-files","bulk-default-grade","bulk-publish-status","bulk-start","bulk-clear"]){
    const n=$(id);if(n)n.disabled=value||analyzing;
  }
 }
@@ -144,7 +144,7 @@ function uniqueKey(item){
  const kind=text(item.type).trim().toLowerCase();
  const variant=kind==="past paper"?examVariant(item.title):text(item.title).trim().toLowerCase();
  return [text(item.subject).trim().toLowerCase(),text(item.grade).trim().toLowerCase().replace(/^grade\s*/,""),
-   text(item.year),text(item.paper).trim().toLowerCase(),kind,variant].join("|");
+   text(item.year),text(item.paper).trim().toLowerCase(),kind,variant,text(item.title).trim().toLowerCase()].join("|");
 }
 function validate(item){
  const errors=[];
@@ -153,9 +153,9 @@ function validate(item){
  if(!item.grade.trim())errors.push("Enter the grade/form.");
  if(item.type==="Past paper"){
    const y=Number(item.year);
-   if(!item.year||!Number.isInteger(y)||y<1980||y>new Date().getFullYear()+1)errors.push("Enter a valid exam year.");
-   if(!papers.slice(1).includes(item.paper))errors.push("Select Paper 1, Paper 2 or Paper 3.");
-   if(item.subject==="Science"&&item.paper==="Paper 3")errors.push("Science currently has Paper 1 and Paper 2 collections; choose the correct paper.");
+   if(item.year&&(!Number.isInteger(y)||y<1990||y>2100))errors.push("Enter a valid exam year or leave blank for a collection.");
+   if(item.paper&&!papers.slice(1).includes(item.paper))errors.push("Select a valid paper number or leave blank.");
+   
    const match=item.title.match(/\bpaper[\s:-]*(0?[123])\b/i);
    if(match&&item.paper&&Number(match[1])!==Number(item.paper.slice(-1)))errors.push("Title and paper number disagree.");
    const titleYears=possibleYears(item.title);
@@ -201,7 +201,7 @@ function createRow(item,i){
  nameBox.append(element("div","bulk-file-title",(i+1)+". "+item.file.name));
  nameBox.append(element("div","bulk-file-meta",sizeOf(item.file.size)+(item.pageCount?" · "+item.pageCount+" pages":"")));
  top.append(nameBox);
- const state=element("span","bulk-item-status "+item.status,item.status==="saved"?"Saved as private draft":
+ const state=element("span","bulk-item-status "+item.status,item.status==="saved"?(item.publication==="published"?"Published — live":"Saved as private draft"):
    item.status==="analyzing"?"Reading PDF…":item.status==="uploading"?"Uploading…":
    item.status==="error"?"Upload failed":item.skip?"Skipped":"Ready to review");
  top.append(state);box.append(top);
@@ -211,7 +211,7 @@ function createRow(item,i){
      fieldInput(item,"Title","title","text",null,"bulk-wide"),
      fieldInput(item,"Subject","subject",null,[["","Choose subject"],...subjects.map(s=>[s,s])]),
      fieldInput(item,"Examination year","year","number"),
-     fieldInput(item,"Paper number","paper",null,[["","Choose paper"],...papers.slice(1).map(p=>[p,p])]),
+     fieldInput(item,"Paper number","paper",null,[["","Yearly collection / unspecified"],...papers.slice(1).map(p=>[p,p])]),
      fieldInput(item,"Grade / Form","grade","text"),
      fieldInput(item,"Resource type","type",null,types.map(t=>[t,t])),
      fieldInput(item,"Access","access",null,[["free","Free download"],["paid","Paid / enquiry"]])
@@ -240,8 +240,8 @@ function createRow(item,i){
    controls.append(buttons);box.append(controls);
  }else{
    box.append(element("div","bulk-detection ok",
-     [item.subject,item.year,item.paper,item.grade].filter(Boolean).join(" · ")+" · Ready for owner review in Saved resources."));
-   const review=element("button","button secondary","Review and publish this draft →");
+     [item.subject,item.year,item.paper,item.grade].filter(Boolean).join(" · ")+(item.publication==="published"?" · Live in the public library.":" · Private draft in Saved resources.")));
+   const review=element("button","button secondary","Manage saved PDF →");
    review.type="button";
    review.addEventListener("click",function(){
      if(window.ZamBrightAdminReview)window.ZamBrightAdminReview(item.savedId);
@@ -260,9 +260,9 @@ function renderQueue(){
  const waiting=queue.filter(q=>!q.skip&&q.status!=="saved");
  const completed=queue.filter(q=>q.status==="saved").length;
  if(summary)summary.textContent=queue.length
-   ?queue.length+" selected · "+completed+" uploaded as drafts · "+waiting.length+" awaiting upload"+(analyzing?" · reading PDFs…":"")
+   ?queue.length+" selected · "+completed+" uploaded · "+waiting.length+" awaiting upload"+(analyzing?" · reading PDFs…":"")
    :"No PDFs selected yet. Choose multiple documents to begin.";
- const upload=$("bulk-start");if(upload)upload.disabled=busy||analyzing||!waiting.length;
+ const upload=$("bulk-start");if(upload){upload.disabled=busy||analyzing||!waiting.length;upload.textContent=$("bulk-publish-status")?.value==="draft"?"Upload private drafts":"Upload & publish PDFs";} const pub=$("bulk-publish-status");if(pub)pub.disabled=busy||analyzing;
  const clear=$("bulk-clear");if(clear)clear.disabled=busy||analyzing||!queue.length;
  const input=$("bulk-files");if(input)input.disabled=busy||analyzing;
  const defaults=$("bulk-default-grade");if(defaults)defaults.disabled=busy||analyzing;
@@ -298,7 +298,7 @@ async function addFiles(files){
    renderQueue();
  }
  analyzing=false;renderQueue();
- status("PDFs added. Check each subject, year, paper number, grade and exam stream (GCE, Internal or Specimen) in the title. Fix uncertain results before uploading. All uploads remain PRIVATE drafts.");
+ status("PDFs added. Check the suggested details and choose Upload & publish PDFs, or save privately.");
 }
 async function fetchExisting(){
  const all=[],step=250;
@@ -317,7 +317,7 @@ function duplicateMatches(item,records){
  return records.filter(record=>{
    const similar={
      subject:text(record.subject),grade:text(record.grade),
-     year:text(record.exam_year||""),paper:text(record.paper_number),
+     year:text(record.exam_year||""),paper:text(record.paper_number),title:text(record.title),
      type:text(record.content_type)
    };
    return uniqueKey(similar)===value;
@@ -337,7 +337,7 @@ async function startUpload(){
  }
  if(invalidCount){
    renderQueue();status("Please correct "+invalidCount+" file"+(invalidCount===1?"":"s")+
-     " marked with errors. All subjects, years and paper numbers must be checked before uploading.","error");
+     " marked with errors. Correct the required details before uploading.","error");
    return;
  }
  let existing;
@@ -359,8 +359,7 @@ async function startUpload(){
      ". Please remove duplicates or correct the matching metadata before uploading. No files were uploaded.","error");
    return;
  }
- if(!window.confirm("Upload "+target.length+" PDF"+(target.length===1?"":"s")+
-   " to ZamBright Academy as PRIVATE DRAFTS? Each paper must be reviewed and published before pupils can see it."))return;
+ const publication=$("bulk-publish-status")?.value==="draft"?"draft":"published";
  setControlsBusy(true);renderQueue();
  const progress=$("bulk-progress");
  if(progress){progress.hidden=false;progress.max=target.length;progress.value=0;}
@@ -381,13 +380,13 @@ async function startUpload(){
        exam_year:item.year?Number(item.year):null,paper_number:item.paper||"",
        content_type:item.type,description:"",access_type:item.access,
        price_zmw:item.access==="paid"?Number(item.price||0):0,
-       status:"draft",storage_path:storagePath,branding_checked:false,
+       status:publication,storage_path:storagePath,branding_checked:false,
        page_order_checked:false,diagrams_checked:false,answers_checked:false,
        file_size_bytes:item.file.size,page_count:item.pageCount||null
      };
      const saved=await client.from("zambright_materials").insert(row).select("id").single();
      if(saved.error)throw saved.error;
-     item.savedId=saved.data.id;item.status="saved";completed++;
+     item.savedId=saved.data.id;item.status="saved";item.publication=publication;completed++;
      existing.push({...row,id:item.savedId});
      storagePath="";
    }catch(err){
@@ -399,7 +398,7 @@ async function startUpload(){
    }
    finished++;if(progress)progress.value=finished;
    renderQueue();
-   status("Processed "+finished+" of "+target.length+" · "+completed+" saved as drafts · "+failures+
+   status("Processed "+finished+" of "+target.length+" · "+completed+" uploaded · "+failures+
      " failed"+(failures?" (failed rows can be retried)":"")+".",failures?"error":null);
  }
  setControlsBusy(false);renderQueue();
@@ -409,22 +408,22 @@ async function startUpload(){
  const finish=$("bulk-finish");if(finish){
    finish.hidden=!completed;
    finish.textContent=completed+" PDF"+(completed===1?"":"s")+
-     " saved privately. Scroll to Saved resources and use Review checklist to publish after checking each document. "+
+     (publication==="published"?" published and live. ":" saved privately. ")+
      (failures?failures+" failed and can be retried.":"");
  }
  if(completed){
-   status(completed+" PDF"+(completed===1?"":"s")+" saved as PRIVATE DRAFTS. "+
+   status(completed+" PDF"+(completed===1?"":"s")+(publication==="published"?" published and live. ":" saved as private drafts. ")+
      (failures?failures+" failed; correct the errors and click Upload again. ":"")+
-     "They will not appear on the public site until individually reviewed and published.",failures?"error":"ok");
+     (publication==="published"?"Open the public subject library to view them.":"Publish later from Saved resources."),failures?"error":"ok");
  }
 }
 function clearQueue(){
  if(busy||analyzing||!queue.length)return;
- if(queue.some(i=>i.status!=="saved")&&!window.confirm("Clear the selection? Uploaded drafts will remain saved in ZamBright Academy."))return;
+ if(queue.some(i=>i.status!=="saved")&&!window.confirm("Clear the selection? Uploaded PDFs will remain saved in ZamBright Academy."))return;
  queue=[];$("bulk-files").value="";renderQueue();
  const done=$("bulk-finish");if(done)done.hidden=true;
  const progress=$("bulk-progress");if(progress)progress.hidden=true;
- status("Queue cleared. Saved drafts remain available in Saved resources.");
+ status("Queue cleared. Saved PDFs remain available in Saved resources.");
 }
 function mount(api,afterSave){
  client=api;onSaved=afterSave;
@@ -433,6 +432,7 @@ function mount(api,afterSave){
  const fileInput=$("bulk-files");
  if(fileInput)fileInput.addEventListener("change",()=>addFiles(fileInput.files));
  $("bulk-start")?.addEventListener("click",startUpload);
+ $("bulk-publish-status")?.addEventListener("change",renderQueue);
  $("bulk-clear")?.addEventListener("click",clearQueue);
  renderQueue();
 }
