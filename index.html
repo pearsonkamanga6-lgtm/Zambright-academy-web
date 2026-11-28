@@ -147,7 +147,40 @@
     @media(max-width:350px){.zb-home-link span{display:none}.brand-logo{width:95px}}
 
   .zb-literacy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.zb-literacy-card{border:1px solid var(--border);border-radius:14px;padding:20px;background:#fff;box-shadow:0 4px 16px #082d7308}.zb-literacy-card h3{color:var(--navy);margin:8px 0;font-size:19px}.zb-literacy-card p{color:var(--muted);font-size:14px}.zb-literacy-num{font-size:11px;font-weight:800;color:#866400;letter-spacing:.05em}.zb-literacy-card summary{cursor:pointer;color:var(--navy);font-weight:800;padding:8px 0}.zb-social-frame{border:0;width:100%;height:440px;max-height:70vh;margin-top:12px}.zb-social-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#home-finance-post-list:not(:empty){margin-top:22px}@media(max-width:940px){.zb-literacy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:670px){.zb-literacy-grid{grid-template-columns:1fr}.zb-literacy-card{padding:17px}}
-</style>
+
+    /* Yearly papers flow left-to-right, rather than one full-width year per row. */
+    #browse-paper-results,#browse-general-results,#material-results{
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:24px 16px;align-items:start;
+    }
+    #browse-paper-results>.browse-year,#browse-general-results>.browse-year,#material-results>.catalogue-year-group{
+      min-width:0;margin:0;display:flex;flex-direction:column;align-self:stretch;
+    }
+    #browse-paper-results>.browse-year>.catalogue-grid,
+    #browse-general-results>.browse-year>.catalogue-grid,
+    #material-results>.catalogue-year-group>.catalogue-grid{
+      grid-template-columns:minmax(0,1fr);flex:1;align-content:start;
+    }
+    #browse-paper-results>.browse-year>.browse-year-heading,
+    #browse-general-results>.browse-year>.browse-year-heading,
+    #material-results>.catalogue-year-group>.browse-year-heading{
+      font-size:18px;margin:0 0 12px;padding-bottom:8px;
+    }
+    #browse-paper-results>.browse-empty,#browse-general-results>.browse-empty,
+    #material-results>.empty,#material-results>.desc,#material-results>.catalogue-actions{
+      grid-column:1/-1;
+    }
+    #browse-paper-results .catalogue-card,#browse-general-results .catalogue-card,#material-results .catalogue-card{
+      min-width:0;overflow-wrap:anywhere;
+    }
+    @media(max-width:940px){
+      #browse-paper-results,#browse-general-results,#material-results{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:620px){
+      #browse-paper-results,#browse-general-results,#material-results{grid-template-columns:minmax(0,1fr);gap:20px}
+    }
+
+  </style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="traffic.js?v=4.1-20261128"></script>
