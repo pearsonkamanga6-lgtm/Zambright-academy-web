@@ -165,6 +165,34 @@
      showTab("materials");
      notify("Owner access verified. Select your PDF in STEP 1 below, then choose its subject and publishing status.","ok");
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
+     const prepare=$("zb-prepare-separated-batch");
+     if(prepare&&!prepare.dataset.bound){
+       prepare.dataset.bound="yes";
+       prepare.addEventListener("click",async ()=>{
+         prepare.disabled=true;
+         const info=$("zb-prepare-batch-status");
+         try{
+           if(!await checkAdmin())throw Error("Owner access required");
+           const files=[];
+           for(let year=2009;year<=2025;year++){
+             const pair=await Promise.all(["Questions","Answers"].map(async kind=>{
+               const name="ZamBright_Physics_"+year+"_"+kind+".pdf";
+               const path="papers/science/physics-separated-20261128/"+name;
+               const r=await client.storage.from(filesBucket).createSignedUploadUrl(path,{upsert:false});
+               if(r.error)throw r.error;
+               if(!r.data?.signedUrl)throw Error("No upload URL returned");
+               return {name,path,url:r.data.signedUrl};
+             }));
+             files.push(...pair);
+             info.textContent="Prepared "+files.length+" of 34 file-specific upload links.";
+           }
+           const blob=new Blob([JSON.stringify({files})],{type:"application/json"});
+           const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="ZamBright_Physics_Separated_Upload.json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+           info.textContent="34 upload links prepared. Transfer the matching files from your computer. Links expire automatically.";
+         }catch(e){info.textContent="Unable to prepare links: "+(e.message||e);}
+         finally{prepare.disabled=false;}
+       });
+     }
      await Promise.all([loadRecords("materials"),loadRecords("posts"),loadRecords("links")]);
    } else {
      dashboard.classList.add("hidden");
