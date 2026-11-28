@@ -55,7 +55,7 @@ function activate(e){
 for(const type of ["pointerdown","touchstart","wheel","keydown","click"])document.addEventListener(type,activate,{capture:true,passive:true});
 window.ZamBrightTraffic={record,view,setEligibility};
 window.addEventListener("storage",e=>{if(e.key===ownerKey&&e.newValue==="1")setEligibility(false);});
-function handleClick(e){if(!e.isTrusted||(e.type==="auxclick"&&e.button!==1))return;activate(e);const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;if(a.dataset.zbProvider){record("referral_click",a.dataset.zbProvider);return;}try{const u=new URL(a.href);if(u.protocol==="https:"&&u.hostname==="chat.whatsapp.com"&&u.pathname==="/Fn9UQ1FhJX14oe7x4KWYbm"&&a.dataset.zbWhatsappGroup==="academy")record("whatsapp_group_click");else if(u.hostname==="wa.me"||u.hostname==="api.whatsapp.com")record("whatsapp_click");}catch(_){} }
+function handleClick(e){if(!e.isTrusted||(e.type==="auxclick"&&e.button!==1))return;activate(e);const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;if(a.dataset.zbPdf&&a.origin===location.origin&&a.pathname==="/research-proposals/sample-001-improvised-physics-apparatus.pdf"){record("pdf_download",null,a.dataset.zbPdf);return;}if(a.dataset.zbProvider){record("referral_click",a.dataset.zbProvider);return;}try{const u=new URL(a.href);if(u.protocol==="https:"&&u.hostname==="chat.whatsapp.com"&&u.pathname==="/Fn9UQ1FhJX14oe7x4KWYbm"&&a.dataset.zbWhatsappGroup==="academy")record("whatsapp_group_click");else if(u.hostname==="wa.me"||u.hostname==="api.whatsapp.com")record("whatsapp_click");}catch(_){} }
 document.addEventListener("click",handleClick,true);document.addEventListener("auxclick",handleClick,true);
 window.addEventListener("popstate",view);
 view();

@@ -229,7 +229,7 @@
           body.append(para);
         }
         card.append(body);
-        const more=el("a","btn gold","Explore our research and academic support");more.href="?service=academic-support";card.append(more);
+        const more=el("a","btn gold","Explore our research and academic support");more.href="?service=academic-support";card.append(more);const samples=el("a","btn","Browse free sample research proposals");samples.href="?service=academic-support#research-proposal-library";card.append(samples);
       }else{const body=el("p","post-body",item.body);card.append(body);}
       if(item.facebook_permalink){try{const u=new URL(item.facebook_permalink);if(u.protocol==="https:"&&u.hostname==="www.facebook.com"){
         const action=el("div","zb-social-actions");const a=el("a","btn gold","View original on Facebook ↗");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";action.append(a);
