@@ -70,7 +70,7 @@
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.3-20261128"></script>
-  <script defer src="admin.js?v=7.8-20261128"></script>
+  <script defer src="admin.js?v=8.0-20261128"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -107,7 +107,7 @@
         <button type="button" class="tab" data-tab="links" aria-selected="false">🔗 Affiliate links</button>
         <button type="button" class="tab" data-tab="analytics" aria-selected="false">📊 Visitor analytics</button>
       </div>
-      <section id="tab-analytics" class="tab-page hidden">
+      <section id="tab-analytics" class="tab-page hidden"><p class="hint"><strong>Owner traffic excluded:</strong> visits and clicks from signed-in owners and browsers previously recognised as owner browsers are not counted. Sign into this dashboard once on each of your personal browsers to exclude it. Clearing site data or using a new private browser removes that recognition.</p>
         <div class="panel"><h2>Visitor &amp; Referral Analytics</h2><p class="hint">Approximate activity from this website only, not completed loan applications. Dates use Zambia time. No names, loan details or application outcomes are collected.</p>
           <div class="fields"><label>Report period<select id="zb-analytics-period"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select></label></div><button class="button gold" id="zb-analytics-refresh" type="button">Refresh analytics</button>
           <p id="zb-analytics-status" role="status" aria-live="polite">Select this tab to load real website activity.</p><div id="zb-analytics-results"></div>

@@ -154,6 +154,7 @@
    const res=await client.from("zambright_admins").select("user_id").eq("user_id",u.data.user.id).maybeSingle();
    if(res.error) throw res.error;
    if(!res.data) return false;
+   try{localStorage.setItem("zb_owner_analytics_excluded_v1","1");}catch(_){}
    $("admin-email").textContent = u.data.user.email || "Owner";
    return true;
  }

@@ -7,6 +7,9 @@ if(!window.crypto||!crypto.randomUUID||!window.supabase?.createClient)return;
 const transport=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"zb-traffic-auth"},global:{fetch:(url,opts)=>fetch(url,{...opts,keepalive:true})}});
 const routes=new Set(["home","services","library","packages","teacher-services","education-opportunities","academic-support","homework-support","loans","partners","articles","contact","privacy","practice","science","subject","subjects","teachers"]);
 let session,source="direct",campaign="",lastUrl="",lastHit=new Map();
+const ownerKey="zb_owner_analytics_excluded_v1";
+function excluded(){try{return localStorage.getItem(ownerKey)==="1";}catch(_){return false;}}
+let eligibility=excluded()?"excluded":"pending",pending=[];
 const params=new URLSearchParams(location.search);
 try{
  session=sessionStorage.getItem("zb_traffic_session_v1")||crypto.randomUUID();
@@ -25,6 +28,9 @@ if(!["facebook","whatsapp","google","instagram","other","direct"].includes(sourc
 if(!/^[A-Za-z0-9_-]{0,80}$/.test(campaign))campaign="";
 function route(){const p=new URLSearchParams(location.search),v=p.get("view")||p.get("service")||"home";return routes.has(v)?v:"home";}
 function record(event_type,provider_id=null){
+ if(eligibility==="excluded"||excluded())return;
+ if(eligibility!=="visitor"){if(pending.length<50)pending.push([event_type,provider_id]);return;}
+
  const key=event_type+"|"+route()+"|"+(provider_id||"");
  const now=Date.now();if(event_type!=="page_view"&&now-(lastHit.get(key)||0)<800)return;
  lastHit.set(key,now);
@@ -32,7 +38,13 @@ function record(event_type,provider_id=null){
  try{transport.from("zambright_traffic_events").insert(event).then(({error})=>{if(error)console.warn("ZamBright analytics:",error.code||"write unavailable");}).catch(()=>{});}catch(_){}
 }
 function view(){if(lastUrl===location.pathname+location.search)return;lastUrl=location.pathname+location.search;record("page_view");}
-window.ZamBrightTraffic={record,view};
+function setEligibility(isVisitor){
+ eligibility=isVisitor&&!excluded()?"visitor":"excluded";
+ const queued=pending;pending=[];
+ if(eligibility==="visitor")queued.forEach(args=>record(...args));
+}
+window.ZamBrightTraffic={record,view,setEligibility};
+window.addEventListener("storage",e=>{if(e.key===ownerKey&&e.newValue==="1")setEligibility(false);});
 function handleClick(e){if(!e.isTrusted||(e.type==="auxclick"&&e.button!==1))return;const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;if(a.dataset.zbProvider){record("referral_click",a.dataset.zbProvider);return;}try{const u=new URL(a.href);if(u.hostname==="wa.me"||u.hostname==="api.whatsapp.com")record("whatsapp_click");}catch(_){} }
 document.addEventListener("click",handleClick,true);document.addEventListener("auxclick",handleClick,true);
 window.addEventListener("popstate",view);

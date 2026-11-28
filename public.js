@@ -496,16 +496,23 @@
   }
 
   async function revealOwnerToolbar(){
-    try {
+    const traffic=window.ZamBrightTraffic;
+    try{
+      const current=await client.auth.getSession();
+      if(current.error){traffic?.setEligibility(false);return;}
+      if(!current.data?.session){traffic?.setEligibility(true);return;}
       const userResult=await client.auth.getUser();
-      const user=userResult.data && userResult.data.user;
-      if(!user)return;
+      const user=userResult.data?.user;
+      if(userResult.error||!user){traffic?.setEligibility(false);return;}
       const membership=await client.from("zambright_admins").select("user_id").eq("user_id",user.id).maybeSingle();
-      if(membership.data && !membership.error){
+      if(membership.error){traffic?.setEligibility(false);return;}
+      if(membership.data){
+        try{localStorage.setItem("zb_owner_analytics_excluded_v1","1");}catch(_){}
+        traffic?.setEligibility(false);
         const toolbar=document.getElementById("owner-toolbar");
         if(toolbar)toolbar.hidden=false;
-      }
-    }catch(error){console.warn("Owner toolbar unavailable",error);}
+      }else traffic?.setEligibility(true);
+    }catch(error){traffic?.setEligibility(false);console.warn("Owner check unavailable; analytics skipped",error);}
   }
 
   async function fetchPublishedMaterials(subjectName){
