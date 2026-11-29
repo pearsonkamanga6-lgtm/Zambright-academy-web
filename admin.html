@@ -70,7 +70,7 @@
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.3-20261128"></script>
-  <script defer src="admin.js?v=8.5-20261128"></script>
+  <script defer src="admin.js?v=8.6-20261129"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -170,10 +170,9 @@
             <input type="hidden" name="id"><input type="hidden" name="storage_path"><input type="hidden" name="page_count">
             <div class="upload-step">
               <label for="pdf-file">STEP 1 — Select the PDF from your phone or computer</label>
-              <input id="pdf-file" name="file" type="file" accept=".pdf,application/pdf" aria-describedby="chosen-pdf file-size-note">
-              <p class="file-hint" id="chosen-pdf" aria-live="polite">No PDF selected yet. Tap “Choose File” to find your Science Paper 1.</p>
-              <p class="file-hint" id="file-size-note">Only PDF files, maximum 50 MB. When editing an existing paper, you may leave this empty to keep the existing PDF.</p>
-              <p class="file-hint" id="pdf-page-count-feedback" aria-live="polite">File size and page count will be shown to visitors when available.</p>
+              <input id="pdf-file" name="file" type="file" accept=".pdf,application/pdf" aria-describedby="chosen-pdf pdf-page-count-feedback">
+              <p class="file-hint" id="chosen-pdf" aria-live="polite">No PDF selected</p>
+              <p class="file-hint" id="pdf-page-count-feedback" aria-live="polite"></p>
             </div>
             <h3 class="form-subhead">STEP 2 — Tell us where this paper belongs</h3>
             <div class="fields">
