@@ -51,7 +51,38 @@ async function draw(doc,canvas,num){const p=await doc.getPage(num), v=p.getViewp
 async function render(){const g=++generation;renderedPage=0;if(!original)return;await draw(original,$("before"),page);if(g!==generation)return;$("after").hidden=!candidate||page>candidate.numPages;$("noCandidate").hidden=!!candidate&&page<=candidate.numPages;if(candidate&&page<=candidate.numPages)await draw(candidate,$("after"),page);renderedPage=page;showPageReview()}
 async function list(){const data=unwrap(await db.from(table).select("*").order("created_at",{ascending:false}));$("jobs").replaceChildren();for(const j of data){const d=document.createElement("div");d.className="job";const t=document.createElement("strong");t.textContent=j.title;const p=document.createElement("div");p.textContent=j.status+" · "+j.source_pages+" source pages"+(j.worker_message?" · "+j.worker_message:"");const b=document.createElement("button");b.textContent="Open review";b.onclick=()=>guard(()=>select(j));d.append(t,p,b);$("jobs").append(d)}if(!data.length)$("jobs").textContent="No papers in your private queue."}
 async function select(j){$("review").hidden=true;original=null;candidate=null;renderedPage=0;current=j;checked=new Set();reviews=new Map();runReport=null;dirty=false;page=1;$("finalCheck").checked=false;$("notes").value=j.review_notes||"";$("publicLink").replaceChildren();$("jobTitle").textContent=j.title+" · "+j.status;original=await download(j.source_path);candidate=j.candidate_path?await download(j.candidate_path):null;await loadReviews();await fetchReport();$("review").hidden=false;await render(); $("afterHeading").textContent=j.candidate_kind==="cleaning-preview"?"AFTER · Specialist draft (not publishable)":"AFTER · Reconstructed candidate";status(j.worker_message||"Private review loaded. Check every page before approval.")}
-$("sourceForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget;guard(async()=>{const f=new FormData(form), file=f.get("source"), doc=await pdf(file), id=crypto.randomUUID(), path="papers/studio/"+id+"/original.pdf";status("Uploading original privately…");unwrap(await bucket.upload(path,file,{contentType:"application/pdf",upsert:false}));let j;try{j=unwrap(await db.from(table).insert({id,title:f.get("title").trim(),subject:f.get("subject").trim(),grade:f.get("grade").trim(),exam_year:Number(f.get("year")),paper_number:f.get("paper"),description:f.get("description"),source_path:path,source_pages:doc.numPages}).select("*").single())}catch(e){await bucket.remove([path]);throw e}await doc.destroy();form.reset();await list();await select(j);status("Original uploaded privately. The connected desktop will pick it up automatically while online.")})};
+// Keep one upload identifier across network retries; never delete an original on an ambiguous response.
+const uploadPause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function retryIntake(fn,label){let last;for(let attempt=1;attempt<=3;attempt++){try{return await fn()}catch(e){last=e;if(!/fetch|network|timeout|connection|503|502|504|429/i.test(String(e.message||e)))throw e;if(attempt<3){status(label+" — connection interrupted, retry "+(attempt+1)+" of 3…");await uploadPause(attempt*1500)}}}throw Error(label+" failed after retries. Your selected file is unchanged. Restore the connection and click Upload again. "+String(last?.message||last))}
+async function fileDigest(file){const v=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());return Array.from(new Uint8Array(v),x=>x.toString(16).padStart(2,"0")).join("")}
+$("sourceForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget;guard(async()=>{
+ const f=new FormData(form),file=f.get("source");status("Reading PDF and checking page count…");const doc=await pdf(file);const n=doc.numPages;await doc.destroy();
+ const digest=await fileDigest(file), u=await owner();const key="zb-pending-upload-v1:"+u.id+":"+digest;
+ let id;try{id=sessionStorage.getItem(key)}catch{}if(!id){id=crypto.randomUUID();try{sessionStorage.setItem(key,id)}catch{}}
+ const path="papers/studio/"+id+"/original.pdf";
+ const existing=async()=>unwrap(await db.from(table).select("*").eq("id",id).maybeSingle());
+ let j=await retryIntake(existing,"Checking existing private job");
+ if(!j){
+  status("Uploading original privately ("+(file.size/1000000).toFixed(2)+" MB)…");
+  await retryIntake(async()=>{
+    const r=await bucket.upload(path,file,{contentType:"application/pdf",upsert:false});
+    if(!r.error)return;
+    if(/already exists|duplicate|409|conflict/i.test(String(r.error.message||r.error))){
+      status("Checking previously uploaded bytes…");
+      const stored=unwrap(await bucket.download(path));
+      if(stored.size!==file.size||await fileDigest(stored)!==digest)throw Error("Stored original differs from your selected PDF. Do not overwrite it.");
+      return;
+    }
+    throw r.error;
+  },"Private file upload");
+  status("Original uploaded. Registering private processing job…");
+  j=await retryIntake(async()=>{const old=await existing();if(old)return old;const r=await db.from(table).insert({id,title:f.get("title").trim(),subject:f.get("subject").trim(),grade:f.get("grade").trim(),exam_year:Number(f.get("year")),paper_number:f.get("paper"),description:f.get("description"),source_path:path,source_pages:n}).select("*").single();if(r.error){if(/duplicate|23505/i.test(String(r.error.message||r.error.code||""))){const found=await existing();if(found)return found}throw r.error}return r.data},"Queue registration");
+ }
+ try{sessionStorage.removeItem(key)}catch{}
+ form.reset();status("Original saved and registered: "+j.source_pages+" pages. Private queue ready.");
+ // A preview download failure is not an upload failure.
+ try{await list();await select(j)}catch(err){status("Original successfully registered. Preview could not load: "+String(err.message||err)+". Refresh the queue.",true)}
+})};
 $("candidateForm").onsubmit=e=>{e.preventDefault();const form=e.currentTarget;guard(async()=>{if(!current||!["review","needs_revision","error"].includes(current.status))throw new Error("Select a job that is not currently processing.");const f=new FormData(form), file=f.get("candidate"), doc=await pdf(file);if(doc.numPages!==current.source_pages)throw new Error("Candidate page count differs from original.");const path="papers/studio/"+current.id+"/candidate-"+crypto.randomUUID()+".pdf";unwrap(await bucket.upload(path,file,{contentType:"application/pdf",upsert:false}));let j;try{j=unwrap(await db.from(table).update({candidate_path:path,candidate_pages:doc.numPages,candidate_kind:"reconstructed",status:"review",review_notes:$("notes").value}).eq("id",current.id).select("*").single())}catch(e){await bucket.remove([path]);throw e}await doc.destroy();form.reset();await list();await select(j)})};
 $("refresh").onclick=()=>guard(async()=>{await list();if(current)await fetchReport()});
 $("prev").onclick=()=>guard(async()=>{if(dirty&&!confirm("Discard unsaved page checks or notes?"))return;if(page>1){page--;await render()}});
