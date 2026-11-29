@@ -63,7 +63,7 @@
  function safe(s){return s == null ? "" : String(s);}
  function field(form, name){return form.elements.namedItem(name);}
  function val(form,name){return safe(field(form,name).value).trim();}
- function clean(form){form.reset();if(form.id==="post-form"&&$("zb-facebook-source")){$("zb-facebook-source").hidden=true;$("zb-facebook-source").replaceChildren();}if(field(form,"id"))field(form,"id").value="";if(field(form,"storage_path"))field(form,"storage_path").value="";if(form.id==="material-form" && $("chosen-pdf")){$("chosen-pdf").textContent="No PDF selected yet. Tap Choose File to select your PDF.";yearFeedback("Choose a PDF to look for its examination year, or enter the year manually.",false);}}
+ function clean(form){form.reset();if(form.id==="post-form"&&$("zb-facebook-source")){$("zb-facebook-source").hidden=true;$("zb-facebook-source").replaceChildren();}if(field(form,"id"))field(form,"id").value="";if(field(form,"storage_path"))field(form,"storage_path").value="";if(form.id==="material-form" && $("chosen-pdf")){$("chosen-pdf").textContent="No PDF selected";yearFeedback("Choose a PDF to look for its examination year, or enter the year manually.",false);}}
  function renderTag(name,content,cls){const e=document.createElement(name);if(content!==undefined)e.textContent=safe(content);if(cls)e.className=cls;return e;}
  function setBusy(form,busy){const b=form.querySelector('[type="submit"]');b.disabled=busy;b.textContent=busy?"Saving…":b.dataset.originalLabel||"Save";}
  function setBusyName(form){const b=form.querySelector('[type="submit"]');b.dataset.originalLabel=b.textContent;}
@@ -472,10 +472,10 @@
    if(pdfInput)pdfInput.addEventListener("change",async ()=>{
      const file=pdfInput.files && pdfInput.files[0];
      const selection=++latestSelection;
-     uploadedStatus.textContent=file ? "Selected: "+file.name+" ("+(file.size/1024/1024).toFixed(2)+" MB). Complete steps 2 and 3 below." : "No PDF selected yet.";
+     uploadedStatus.textContent=file ? "Selected: "+file.name+" ("+(file.size/1024/1024).toFixed(2)+" MB)" : "No PDF selected";
      field($("material-form"),"page_count").value="";
      const countInfo=$("pdf-page-count-feedback");
-     if(countInfo)countInfo.textContent=file?"PDF selected. Checking page count…":"File size and page count will be shown to visitors when available.";
+     if(countInfo)countInfo.textContent=file?"Checking page count…":"";
      if(!file){yearFeedback("Choose a PDF, or type the examination year manually.",false);return;}
      if(!(file.type==="application/pdf" || /\.pdf$/i.test(file.name))){yearFeedback("Only PDF files are supported.",true);return;}
      yearFeedback("Checking the first page for its examination year…",false);
@@ -484,8 +484,7 @@
      if(selection!==latestSelection)return;
      const countPages=Number(result.pageCount||0);
      if(Number.isInteger(countPages)&&countPages>0)field($("material-form"),"page_count").value=String(countPages);
-     if(countInfo)countInfo.textContent=(file.size/(1024*1024)).toFixed(1)+" MB · "+
-       (countPages>0?countPages+" pages detected":"Page count unavailable for this PDF");
+     if(countInfo)countInfo.textContent=(countPages>0?countPages+" pages":"Page count unavailable");
      if(result.year){
        if(!previousYear && !val($("material-form"),"exam_year")){
          field($("material-form"),"exam_year").value=String(result.year);
