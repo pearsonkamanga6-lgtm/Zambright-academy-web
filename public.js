@@ -138,6 +138,26 @@
       window.alert("Download failed. Please try again or contact ZamBright Academy. "+(error.message||""));
     }finally{button.disabled=false;button.textContent=original;}
   }
+  // Keep editorial/processing notes in the saved record; show only useful paper details on public cards.
+  function publicMaterialDescription(item){
+    const raw=String(item.description||"").trim();
+    if(String(item.content_type||"").toLowerCase()!=="past paper"){
+      return raw||(item.topic?"Topic: "+item.topic:"ZamBright Academy educational resource");
+    }
+    if(/^Updated Grade 12 ECZ Science Paper 2 \(5124\/2\), 15 July 2026 GCE\. Partial question paper: pages 1-18 of 24\. Previously obscured C3 wording on page 18 has been reconstructed from a worked-solutions reference and is not verified word for word against the original\. Pages 19-24, including the Periodic Table, are not included\.$/.test(raw)){
+      return "Pages 1–18 of 24 only. Periodic Table missing. C3 wording partly reconstructed; exact wording unverified.";
+    }
+    if(/^Complete cleaned Grade 12 ECZ Science Paper 2 \(5124\/2\), School Certificate \(Internal\), 10 November 2025\. All 21 pages including the Periodic Table\. Straightened pages with ZamBright Academy branding; original examination wording and layout preserved\.$/.test(raw)){
+      return "";
+    }
+    let brief=raw.replace(/^One examination only\.\s*/i,"");
+    if(/\bquestion paper\b/i.test(item.title||"")){
+      brief=brief.replace(/^Question paper; no worked-answer booklet attached\.\s*/i,"")
+        .replace(/^Questions without the separate worked-answer booklet\.\s*/i,"")
+        .replace(/^No matching GCE answer booklet was supplied\.\s*/i,"");
+    }
+    return brief||(item.topic?"Topic: "+item.topic:"");
+  }
   function renderMaterial(item){
     const card=el("article","catalogue-card");
     const year=item.exam_year?String(item.exam_year):"Year not recorded";
@@ -146,8 +166,9 @@
       ?item.exam_year+" "+item.title:item.title;
     const title=el("h3","",titleText);
     const meta=el("p","catalogue-meta",[item.subject,item.paper_number].filter(Boolean).join(" · "));
-    const desc=el("p","",item.description||(item.topic?"Topic: "+item.topic:"ZamBright Academy educational resource"));
-    card.append(tag,title,meta,desc);
+    card.append(tag,title,meta);
+    const description=publicMaterialDescription(item);
+    if(description)card.append(el("p","",description));
     const detail=[fileSizeText(item.file_size_bytes),Number(item.page_count)>0?item.page_count+" pages":""].filter(Boolean).join(" · ");
     if(detail)card.append(el("p","catalogue-meta-extra","PDF · "+detail));
     const actions=el("div","catalogue-actions");
