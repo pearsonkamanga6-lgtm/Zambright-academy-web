@@ -192,6 +192,9 @@
   let libraryPage=0, libraryRequest=0, filterTimer;
   const onLibrary=()=>["library","subjects"].includes(document.documentElement.dataset.zbRoute)&&!new URLSearchParams(location.search).has("view");
   const catalogueFields="id,title,subject,grade,topic,exam_year,paper_number,content_type,description,access_type,price_zmw,storage_path,status,file_size_bytes,page_count";
+  const obcCategoryTypes={"papers":["Past paper","Answer booklet"],"assessments":["School-based assessment","SBA","SBS","Test / assessment"],"lessons":["Lesson plan"],"schemes":["Scheme of work","Weekly forecast"],"notes":["Revision notes","Teaching notes","Learning notes","Notes"],"pamphlets":["Pamphlet"],"syllabuses":["Syllabus"],"marking":["Marking guide"],"practicals":["Practical assessment"]};
+  const obcCategory=new URLSearchParams(location.search).get("category");
+  const obcSelectedTypes=Object.prototype.hasOwnProperty.call(obcCategoryTypes,obcCategory)?obcCategoryTypes[obcCategory]:null;
   function scheduleMaterials(){libraryPage=0;clearTimeout(filterTimer);filterTimer=setTimeout(drawMaterials,250);}
   async function drawMaterials(){
     if(!resultHolder||!onLibrary())return;
@@ -199,10 +202,12 @@
     if(count)count.textContent="Loading published resources…";
     try{
       let query=client.from("zambright_materials").select(catalogueFields,{count:"exact"}).eq("status","published");
+      query=query.not("grade","ilike","form%").not("storage_path","like","cbc/%").neq("content_type","Prospectus");
+      if(obcSelectedTypes)query=query.in("content_type",obcSelectedTypes);
       if(subject.value)query=query.eq("subject",subject.value);
       if(grade.value){const m=grade.value.match(/^Grade\s+(\d+)$/i);query=m?query.or("grade.ilike.Grade "+m[1]+",grade.ilike."+m[1]+",grade.ilike.grade"+m[1]+",grade.ilike.g"+m[1]):query.ilike("grade",grade.value);}
       if(type.value)query=query.eq("content_type",type.value);
-      if(audience!=="teacher")query=query.not("content_type","in",'("Lesson plan","Weekly forecast","Scheme of work")');
+      if(!obcSelectedTypes&&audience!=="teacher")query=query.not("content_type","in",'("Lesson plan","Weekly forecast","Scheme of work")');
       if(year&&year.value)query=query.eq("exam_year",Number(year.value));
       if(paper&&paper.value){const x=paper.value.replace(/[^\p{L}\p{N}\s-]/gu," ").trim();if(x)query=query.ilike("paper_number","%"+x+"%");}
       const term=search.value.replace(/[^\p{L}\p{N}\s-]/gu," ").trim().slice(0,100);
@@ -492,7 +497,7 @@
     window.scrollTo({top:0,behavior:"instant"});
   }
   function goHome(addHistory){
-    if(addHistory){window.location.assign("?service=library");return;}
+    if(addHistory){window.location.assign("?service=obc&category=papers");return;}
     browse={kind:"home",subject:"",paper:0,section:""};
     if(addHistory)window.history.pushState({zbBrowse:true},"",browseUrl("home","",0,""));
     displayBrowse();window.scrollTo({top:0,behavior:"instant"});
@@ -564,7 +569,7 @@
     for(let start=0;start<20000;start+=batchSize){
       const result=await client.from("zambright_materials")
         .select("id,title,subject,grade,topic,exam_year,paper_number,content_type,description,access_type,price_zmw,storage_path,status,file_size_bytes,page_count")
-        .eq("status","published").eq("subject",subjectName)
+        .eq("status","published").eq("subject",subjectName).not("grade","ilike","form%").not("storage_path","like","cbc/%")
         .order("created_at",{ascending:false}).order("id",{ascending:false})
         .range(start,start+batchSize-1);
       if(result.error)throw result.error;
