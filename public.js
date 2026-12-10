@@ -603,6 +603,26 @@
       try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);if(route==="home")q=q.is("facebook_post_id",null);const b=await q.order("created_at",{ascending:false}).limit(route==="home"?6:30);if(b.error)throw b.error;if(route!=="home"||(b.data||[]).length)renderPosts(b.data||[],route==="home"?"home-finance-post-list":financial?"finance-post-list":"post-list");if(route==="articles"&&/^#(?:research-guide|post-[0-9a-f-]{36})$/.test(location.hash)){document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start"});}}catch(e){console.warn("Articles",e);}
       if(["loans","partners"].includes(route)){try{const b=await client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published").eq("category","Loan updates").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;if((b.data||[]).length)renderPosts(b.data||[],"loan-social-post-list");}catch(e){console.warn("Loan updates",e);}}
     }
+    if(route==="digital-learning"){
+      const holder=document.getElementById("zb-literature-books");
+      if(holder){
+        const bookIds=["6251e875-5eaf-4967-acf8-d079d938698a","5844dd6a-8876-4082-ad0d-6182befd02b2"];
+        try{
+          const r=await client.from("zambright_materials").select(catalogueFields).eq("status","published").eq("access_type","free").in("id",bookIds);
+          if(r.error)throw r.error;
+          clear(holder);
+          for(const item of (r.data||[]).sort((a,b)=>bookIds.indexOf(a.id)-bookIds.indexOf(b.id))){
+            const card=el("article","catalogue-card");
+            card.append(el("span","catalogue-tag","LITERATURE REVIEW · CHAPTER "+(bookIds.indexOf(item.id)+1)),el("h3","",item.title),el("p","",item.description),el("p","catalogue-meta-extra","Illustrated PDF · "+item.page_count+" pages · "+fileSizeText(item.file_size_bytes)));
+            const actions=el("div","catalogue-actions");
+            const view=el("button","btn gold","Read book");view.type="button";view.addEventListener("click",()=>viewPdf(item,view));
+            const save=el("button","btn","Download PDF");save.type="button";save.addEventListener("click",()=>downloadPdf(item,save));
+            actions.append(view,save);card.append(actions);holder.append(card);
+          }
+          if(!r.data?.length)holder.append(el("p","desc","Learner books are not currently available."));
+        }catch(e){clear(holder);holder.append(el("p","desc","The learner books could not be loaded. Refresh the page or contact ZamBright Academy."));}
+      }
+    }
     if(route==="education-opportunities"){
       const holder=document.getElementById("edubridge-documents");
       if(holder){try{const r=await client.from("zambright_materials").select(catalogueFields).eq("status","published").in("storage_path",["papers/study-opportunities/edubridge-2026-27/prospectus.pdf","papers/study-opportunities/edubridge-2026-27/blank-agent-referral-form.pdf"]);if(r.error)throw r.error;clear(holder);for(const item of (r.data||[]).sort((a,b)=>Number(a.storage_path.endsWith("blank-agent-referral-form.pdf"))-Number(b.storage_path.endsWith("blank-agent-referral-form.pdf")))){const card=el("article","catalogue-card");card.append(el("h3","",item.title),el("p","",item.description));const actions=el("div","catalogue-actions");const view=el("button","btn gold","View PDF");view.type="button";view.addEventListener("click",()=>viewPdf(item,view));const save=el("button","btn","Download PDF");save.type="button";save.addEventListener("click",()=>downloadPdf(item,save));actions.append(view,save);card.append(actions);holder.append(card);}if(!r.data?.length)holder.append(el("p","desc","Documents are not yet available."));}catch(e){clear(holder);holder.append(el("p","desc","Documents could not be loaded. Contact ZamBright Academy."));}}
