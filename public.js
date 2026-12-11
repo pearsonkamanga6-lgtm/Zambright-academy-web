@@ -158,6 +158,7 @@
     }
     return brief||(item.topic?"Topic: "+item.topic:"");
   }
+  const indexedSciencePapers=new Set(["97f06a70-1efc-4674-b80e-00e7521045da","c5d933ee-5735-4cc4-a711-ac1a36069085","92ad399a-57fb-4a41-b7fa-012f43858f62","6e77a8f8-4a82-4bca-9f0d-97ca542af60b","0b09df3e-2da8-4681-8026-0fc1cd56747a","b24f83b7-5054-43e6-b58b-5f844c0c2fd4","df46a8f1-8fa9-4f4c-ab5b-6e71a70ef6a2","85d1229f-bb9d-4670-a9a9-7b5bde30dae0","4e75c22e-7123-465b-acac-d724144cf7ff","c3717ebd-b5ba-4913-9702-785edde17882","603dd45d-3b06-4d95-a76f-53d4d94ef46b","11a0dadf-cbe6-4f33-91df-6bffa03772d6","d0390449-b899-48f6-ab38-d22219e21f77","9afa166a-ebe3-4e0a-9bb6-f19f9c872182","da0819a0-be99-493e-8d0e-6f123a1cb366","a2465c45-71d8-44cb-ad1d-343de3b5f68a","0eaaf959-cace-42b8-8f27-c2a4dd24b799","bb92c010-2ab6-4665-b6e5-9ea2972fe1a7","cb2760f4-995d-4c06-9d7a-c2d39a7f4fb2","bb4f7680-6e86-4762-82f2-624429171728","0e57d716-3e66-4699-91fe-c4bd623e3d0b","88108e68-febc-487a-87f6-5a34e26a44c6","e0be9b35-75f3-49d4-b143-28e8d8fc22af","edc94a6e-7fb7-490a-bbcd-240e615c355b","c4638c10-c561-4a11-83b2-a53d770fa340","21db3dea-cf1f-4c94-81a3-bafd55c60ba6","63b21740-5650-48fb-96c9-ee2471b498d7","b4e0119e-bdcb-47df-b1a7-cd331ca20205","676d9ae7-1c09-465e-b031-26a2edf72b5b","b6cf2f1e-d8bf-4a45-ae4d-69bc02e75707","f13f4232-39c4-4b8f-864a-7681c84d3630","65c1b8b0-3b35-4645-afc4-830871b42808","ae3bcfca-83ac-4804-bb54-0cd820f28db2","98b1272d-7ad4-472c-a256-d20f0bb21c68","4f8a11b0-a980-4ba1-b51a-4a3d2446e179","92214e72-95a6-45cd-b2dd-a894333b4d8b","d2a5b75b-15d9-4a66-b2ae-ef75f4b575a4","b76b41f2-8895-4762-bf94-96e6b850ff0e","e3d6d58c-7d22-4f12-ab6b-ec2bf05eaac2","ac5579f3-d008-465a-858c-ec0bb0300a52","9353680e-53de-42ef-8d95-82c18a35db34","40324e38-8902-4166-8654-3e1b5e9845ad","f9d875e5-fd5b-424f-a9bf-738efcf912de","4e8c5677-e490-4457-a5c9-97db1be417af","8f4cdbc4-ff74-4020-8c13-6e402fffad3a","008faf1f-3f4c-487c-9d88-f81232b574eb","1d5af447-1f1a-48d0-934c-30be60fe76c7","dec3adcd-dd92-4bd1-86de-3b01fe0e1b5f","b99ed3c4-87d0-4f63-8655-06d2466eedca","d325ad52-3f71-403b-b8a7-a6bcd69b4e5d","8bb1fab3-e3b6-4386-aaa6-04953da1df6f","010c31ba-7c4a-4e98-ac01-b2ec1aedadf6","4d1ec188-2408-4088-9610-7d487bea02e6"]);
   function renderMaterial(item){
     const card=el("article","catalogue-card");
     const year=item.exam_year?String(item.exam_year):"Year not recorded";
@@ -177,6 +178,11 @@
       view.type="button";view.addEventListener("click",function(){viewPdf(item,view);});
       const save=el("button","btn","Download PDF");
       save.type="button";save.addEventListener("click",function(){downloadPdf(item,save);});
+      if(item.content_type==="Past paper"&&indexedSciencePapers.has(item.id)){
+        const practise=el("a","btn gold","Practise this paper →");
+        practise.href="/digital-learning-practice?paperId="+encodeURIComponent(item.id);
+        view.className="btn";actions.append(practise);
+      }
       actions.append(view,save);
     }else{
       const price=Number(item.price_zmw||0);
