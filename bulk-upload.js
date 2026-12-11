@@ -4,7 +4,7 @@
  */
 (function(){
 "use strict";
-const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
+const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature","Agricultural Science","Principles of Accounts"];
 const types=["Past paper","Test / assessment","Revision notes","Worked questions","Answer booklet","Lesson plan","Weekly forecast","Scheme of work"];
 const papers=["","Paper 1","Paper 2","Paper 3"];
 const bucket="zambright-materials", maxFiles=40, maxFileBytes=50*1024*1024;
@@ -33,10 +33,12 @@ function possibleYears(str){
 }
 function detectSubject(str,limit){
  const value=String(str||"").slice(0,limit||2000);
- const options=subjects.filter(subject=>{
+ let options=subjects.filter(subject=>{
    const pattern=new RegExp("\\b"+subject.replace(/\s+/g,"\\s+")+"\\b","i");
    return pattern.test(value);
  });
+ // Prefer the specific Agricultural Science subject over the generic Science substring.
+ if(options.includes("Agricultural Science"))options=options.filter(x=>x!=="Science");
  // "English Literature" isn't an English Language paper: avoid double classification.
  if(options.includes("Literature")&&options.includes("English")&&/\benglish literature\b/i.test(value)){
    return options.filter(x=>x!=="English");

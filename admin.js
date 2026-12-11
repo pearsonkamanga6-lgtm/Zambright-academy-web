@@ -132,7 +132,7 @@
    // Unnumbered yearly collections are allowed.
    // Missing year is allowed when the document is a compilation.
    const title=String(resource.title||"");
-   const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
+   const subjects=["Agricultural Science","Principles of Accounts","Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
    const foundSubject=subjects.find(name=>new RegExp("\\b"+name.replace(/\s+/g,"\\s+")+"\\s+paper\\s*\\d\\b","i").test(title));
    if(foundSubject&&foundSubject!==resource.subject)issues.push("Title indicates "+foundSubject+" but the selected subject is "+resource.subject+".");
    const titlePaper=title.match(/\bpaper[\s:-]*(0?[123])\b/i);

@@ -319,7 +319,7 @@
   const browserPanel=document.getElementById("browse-workspace");
   let browse={kind:"home",subject:"",paper:0,section:""};
   let papersLoaded=false,browseLoadError=false,loadedSubject="",subjectRequest=0;
-  const subjectNames=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
+  const subjectNames=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature","Agricultural Science","Principles of Accounts"];
   const browsingIds={
     choices:"browse-choices",papers:"browse-papers",general:"browse-general",
     current:"browse-current",title:"browse-title",description:"browse-description",
