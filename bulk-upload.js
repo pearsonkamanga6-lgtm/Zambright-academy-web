@@ -4,7 +4,7 @@
  */
 (function(){
 "use strict";
-const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature","Agricultural Science","Principles of Accounts"];
+const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature","Additional Mathematics","Agricultural Science","Integrated Science","History","Geography","Social Studies","Principles of Accounts","Commerce","Business Studies","Economics","Computer Studies","ICT","Design and Technology","Technical Drawing","Woodwork","Metalwork","Home Economics","Food and Nutrition","Fashion and Fabrics","Art and Design","Music","Physical Education","French","Chitonga","Cinyanja","Icibemba","Kiikaonde","Lunda","Luvale","Silozi","Creative and Technology Studies","Literacy","Other subjects"];
 const types=["Past paper","Test / assessment","Revision notes","Worked questions","Answer booklet","Lesson plan","Weekly forecast","Scheme of work"];
 const papers=["","Paper 1","Paper 2","Paper 3"];
 const bucket="zambright-materials", maxFiles=40, maxFileBytes=50*1024*1024;
@@ -39,6 +39,8 @@ function detectSubject(str,limit){
  });
  // Prefer the specific Agricultural Science subject over the generic Science substring.
  if(options.includes("Agricultural Science"))options=options.filter(x=>x!=="Science");
+   if(options.includes("Additional Mathematics"))options=options.filter(x=>x!=="Mathematics");
+   if(options.includes("Integrated Science"))options=options.filter(x=>x!=="Science");
  // "English Literature" isn't an English Language paper: avoid double classification.
  if(options.includes("Literature")&&options.includes("English")&&/\benglish literature\b/i.test(value)){
    return options.filter(x=>x!=="English");
