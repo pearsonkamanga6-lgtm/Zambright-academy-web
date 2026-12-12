@@ -111,8 +111,8 @@
  }
  function paperNumber(text){
    const v=String(text||"").trim().toLowerCase();
-   const m=v.match(/^(?:paper[\s:-]*)?(0?[123]|one|two|three)$/);
-   return m?({"1":1,"01":1,one:1,"2":2,"02":2,two:2,"3":3,"03":3,three:3}[m[1]]||null):null;
+   const m=v.match(/^(?:paper[\s:-]*)?(0?[1234]|one|two|three|four)$/);
+   return m?({"1":1,"01":1,one:1,"2":2,"02":2,two:2,"3":3,"03":3,three:3,"4":4,"04":4,four:4}[m[1]]||null):null;
  }
  // Retained name to preserve existing science selector logic.
  function sciencePaperNum(text){const n=paperNumber(text);return n===1||n===2?n:null;}
@@ -135,7 +135,7 @@
    const subjects=["Agricultural Science","Principles of Accounts","Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature"];
    const foundSubject=subjects.find(name=>new RegExp("\\b"+name.replace(/\s+/g,"\\s+")+"\\s+paper\\s*\\d\\b","i").test(title));
    if(foundSubject&&foundSubject!==resource.subject)issues.push("Title indicates "+foundSubject+" but the selected subject is "+resource.subject+".");
-   const titlePaper=title.match(/\bpaper[\s:-]*(0?[123])\b/i);
+   const titlePaper=title.match(/\bpaper[\s:-]*(0?[1234])\b/i);
    if(titlePaper&&paper&&Number(titlePaper[1])!==paper)issues.push("Title says Paper "+Number(titlePaper[1])+" but the paper-number field says Paper "+paper+".");
    const titleYears=[...new Set([...title.matchAll(/\b(?:19[89]\d|20[0-3]\d)\b/g)].map(x=>Number(x[0])))];
    if(titleYears.length===1&&resource.exam_year&&titleYears[0]!==Number(resource.exam_year)){
