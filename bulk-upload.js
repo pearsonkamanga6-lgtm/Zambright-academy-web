@@ -6,7 +6,7 @@
 "use strict";
 const subjects=["Mathematics","Science","Physics","Biology","Chemistry","Civic Education","Religious Education","English","Literature","Additional Mathematics","Agricultural Science","Integrated Science","History","Geography","Social Studies","Principles of Accounts","Commerce","Business Studies","Economics","Computer Studies","ICT","Design and Technology","Technical Drawing","Woodwork","Metalwork","Home Economics","Food and Nutrition","Fashion and Fabrics","Art and Design","Music","Physical Education","French","Chitonga","Cinyanja","Icibemba","Kiikaonde","Lunda","Luvale","Silozi","Creative and Technology Studies","Literacy","Other subjects"];
 const types=["Past paper","Test / assessment","Revision notes","Worked questions","Answer booklet","Lesson plan","Weekly forecast","Scheme of work"];
-const papers=["","Paper 1","Paper 2","Paper 3"];
+const papers=["","Paper 1","Paper 2","Paper 3","Paper 4"];
 const bucket="zambright-materials", maxFiles=40, maxFileBytes=50*1024*1024;
 let client=null,onSaved=null,queue=[],started=false,busy=false,analyzing=false;
 const $=id=>document.getElementById(id);
@@ -50,16 +50,16 @@ function detectSubject(str,limit){
 function detectPaper(str,filename){
  const value=String(str||"");
  const patterns=[
-   /\bpaper\s*(?:number|no\.?)?\s*[:.\-]?\s*(0?[123]|one|two|three)\b/ig,
-   /\b(?:p|paper)[\s_-]*([123])\b/ig,
-   /\b\d{4}[\/_]([123])\b/g
+   /\bpaper\s*(?:number|no\.?)?\s*[:.\-]?\s*(0?[1234]|one|two|three|four)\b/ig,
+   /\b(?:p|paper)[\s_-]*([1234])\b/ig,
+   /\b\d{4}[\/_]([1234])\b/g
  ];
  const found=new Set();
  for(const regex of patterns){
    let m;
    while((m=regex.exec(value))!==null){
-     const number=({one:1,two:2,three:3})[m[1].toLowerCase()]||Number(m[1]);
-     if(number>=1&&number<=3)found.add(number);
+     const number=({one:1,two:2,three:3,four:4})[m[1].toLowerCase()]||Number(m[1]);
+     if(number>=1&&number<=4)found.add(number);
    }
  }
  return [...found];
@@ -162,7 +162,7 @@ function validate(item){
    if(item.year&&(!Number.isInteger(y)||y<1990||y>2100))errors.push("Enter a valid exam year or leave blank for a collection.");
    if(item.paper&&!papers.slice(1).includes(item.paper))errors.push("Select a valid paper number or leave blank.");
    
-   const match=item.title.match(/\bpaper[\s:-]*(0?[123])\b/i);
+   const match=item.title.match(/\bpaper[\s:-]*(0?[1234])\b/i);
    if(match&&item.paper&&Number(match[1])!==Number(item.paper.slice(-1)))errors.push("Title and paper number disagree.");
    const titleYears=possibleYears(item.title);
    if(titleYears.length===1&&item.year&&Number(item.year)!==titleYears[0])errors.push("Title and year disagree.");
