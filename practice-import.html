@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice batch import | ZamBright Academy</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#edf4ff;color:#152f56;margin:0}header{background:#082d73;color:white;border-bottom:5px solid #f5b400;padding:22px}main{max-width:850px;margin:22px auto;padding:18px;background:white;border-radius:12px}button,input{font:inherit}button{background:#082d73;color:white;padding:12px 20px;border:0;border-radius:7px}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;padding:10px 0}a{color:inherit}</style></head><body><header><b>ZamBright Academy · Owner only</b><h1>Import reviewed practice batches</h1></header><main><p>Select matching source PDFs and question manifests in a single batch. All imports remain private; existing catalogue PDFs and existing questions are never replaced.</p><p><a href="/admin">Owner dashboard</a> · <a href="/digital-learning-practice?review=1">Review questions</a></p><div id="auth" role="status">Checking owner access…</div><label>Choose source PDFs and JSON manifests<input id="files" type="file" multiple accept=".pdf,.json" disabled></label><button id="go" disabled>Import private batches</button><pre id="log" aria-live="polite"></pre></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script><script src="/site-config.js"></script><script type="module">
+const $=id=>document.getElementById(id), log=t=>{$('log').textContent+=t+'\n'};
+const cfg=window.ZAMBRIGHT_CONFIG, db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey);
+const current=await db.auth.getUser(), membership=current.data?.user?await db.from('zambright_admins').select('user_id').eq('user_id',current.data.user.id).maybeSingle():null;
+const owner=Boolean(membership?.data);
+$('auth').textContent=owner?'Owner verified. Imports are private.':'Sign in on the owner dashboard first.';
+$('files').disabled=!owner;$('go').disabled=!owner;
+function checkedString(v,label){if(typeof v!=='string'||!v.trim())throw Error('Missing '+label);return v.trim()}
+function validate(p,file){
+ if(!/^[a-f0-9-]{36}$/i.test(p.id)||!Number.isInteger(p.pages)||p.pages<1||!Array.isArray(p.questions)||!p.questions.length||p.questions.length>1000)throw Error('Invalid paper manifest');
+ if(!/^[a-f0-9]{64}$/.test(p.sourceSHA256)||p.sourcePath!=='papers/practice/'+p.id+'/'+p.sourceSHA256+'.pdf')throw Error('Invalid source identity');
+ if(!file||file.size>50*1024*1024)throw Error('Matching PDF missing or too large');
+ let codes=new Set();return p.questions.map((q,i)=>{
+ let code=checkedString(q.code,'question code');if(codes.has(code)||code.length>40)throw Error('Duplicate or invalid code');codes.add(code);
+ if(!Array.isArray(q.regions)||!q.regions.length||q.regions.some(r=>!Array.isArray(r)||r.length!==3||!Number.isInteger(r[0])||r[0]<1||r[0]>p.pages||!Number.isFinite(r[1])||!Number.isFinite(r[2])||r[1]<0||r[2]>1||r[1]>=r[2]))throw Error('Bad region '+code);
+ if(q.mcq&&!['A','B','C','D'].includes(q.option))throw Error('Missing option '+code);
+ if(!Number.isFinite(q.marks)||q.marks<=0)throw Error('Bad marks '+code);
+ return {material_id:p.id,question_code:code,sort_order:i+1,source_path:p.sourcePath,catalogue_path:p.cataloguePath,source_page_count:p.pages,source_sha256:p.sourceSHA256,question_text:checkedString(q.questionText,'question text'),regions:q.regions,question_type:q.mcq?'multiple_choice':'written',marks:q.marks,correct_option:q.mcq?q.option:null,answer_text:checkedString(q.answerText,'answer'),explanation:checkedString(q.explanation,'explanation'),source_reference:checkedString(q.sourceReference,'reference'),review_note:String(q.reviewNote||''),answer_status:q.answerStatus==='independently_checked'?'independently_checked':'needs_teacher_review'};
+ });
+}
+$('go').onclick=async()=>{if(!owner)return;$('go').disabled=true;$('files').disabled=true;$('log').textContent='';
+try{const files=[...$('files').files], manifests=files.filter(f=>/\.json$/i.test(f.name));if(!manifests.length)throw Error('No JSON manifests selected');
+for(const manifest of manifests){let uploaded=false,sourcePath;try{
+ const p=JSON.parse(await manifest.text()),file=files.find(f=>f.name===p.sourceFile),rows=validate(p,file);sourcePath=p.sourcePath;
+ const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');if(actual!==p.sourceSHA256)throw Error('PDF checksum mismatch');
+ const material=await db.from('zambright_materials').select('id,storage_path,status,subject,exam_year,access_type').eq('id',p.id).single();
+ if(material.error||material.data.storage_path!==p.cataloguePath||material.data.status!=='published'||material.data.subject!==p.subject||material.data.exam_year!==p.year)throw Error('Catalogue record changed or mismatched');
+ const prev=await db.from('zambright_practice_questions').select('question_code',{count:'exact',head:true}).eq('material_id',p.id);
+ if(prev.error)throw prev.error;if(prev.count)throw Error('Existing question rows found; skipped to prevent duplicate or overwritten approvals');
+ log('Uploading '+p.title+' …');const put=await db.storage.from('zambright-materials').upload(p.sourcePath,file,{contentType:'application/pdf',upsert:false});if(put.error)throw put.error;uploaded=true;
+ const saved=await db.from('zambright_practice_questions').insert(rows).select('question_code');if(saved.error)throw saved.error;
+ log('SUCCESS '+p.title+' — '+saved.data.length+' private questions; '+rows.filter(q=>q.answer_status==='independently_checked').length+' checked.');
+ }catch(e){if(uploaded&&sourcePath){const check=await db.from('zambright_practice_questions').select('question_code',{head:true,count:'exact'}).eq('source_path',sourcePath);if(!check.error&&!check.count)await db.storage.from('zambright-materials').remove([sourcePath])}log('FAILED '+manifest.name+': '+(e.message||String(e)))}
+}
+}catch(e){log(e.message||String(e))}finally{$('go').disabled=false;$('files').disabled=false}
+}
+</script></body></html>
