@@ -329,14 +329,14 @@
   function paperIndex(item){
     const raw=String(item.paper_number||"").trim().toLowerCase();
     if(raw){
-      const found=raw.match(/^(?:paper[\s:-]*)?(0?[123]|one|two|three)$/);
+      const found=raw.match(/^(?:paper[\s:-]*)?(0?[1234]|one|two|three|four)$/);
       if(!found)return null;
-      return {"1":1,"01":1,one:1,"2":2,"02":2,two:2,"3":3,"03":3,three:3}[found[1]]||null;
+      return {"1":1,"01":1,one:1,"2":2,"02":2,two:2,"3":3,"03":3,three:3,"4":4,"04":4,four:4}[found[1]]||null;
     }
     // Explicit titles only: don't confuse a topic's question number with the paper number.
-    const matches=[...String(item.title||"").toLowerCase().matchAll(/\bpaper[\s:-]*(0?[123]|one|two|three)\b/g)];
+    const matches=[...String(item.title||"").toLowerCase().matchAll(/\bpaper[\s:-]*(0?[1234]|one|two|three|four)\b/g)];
     if(matches.length!==1)return null;
-    return {"1":1,"01":1,one:1,"2":2,"02":2,two:2,"3":3,"03":3,three:3}[matches[0][1]]||null;
+    return {"1":1,"01":1,one:1,"2":2,"02":2,two:2,"3":3,"03":3,three:3,"4":4,"04":4,four:4}[matches[0][1]]||null;
   }
   function publishedPapers(subjectName,paperNumber){
     return materials.filter(function(m){
@@ -411,6 +411,7 @@
     clear(holder);
     const paperNumbers=[1,2];
     if(publishedPapers(browse.subject,3).length)paperNumbers.push(3);
+    if(publishedPapers(browse.subject,4).length)paperNumbers.push(4);
     paperNumbers.forEach(function(n){
       holder.append(buildPaperChoice(browse.subject,n,publishedPapers(browse.subject,n).length));
     });
@@ -494,7 +495,7 @@
     if(subjectName==="Science"&&section==="gce-questions"){paper=1;section="";}
     if(subjectName==="Science"&&section==="gce-answers"){paper=0;section="answers";}
     browse={kind:subjectName==="Science"?"science":"subject",subject:subjectName,
-      paper:[1,2,3].includes(paper)?paper:0,section:["answers","gce-questions","gce-answers"].includes(section)&&subjectName==="Science"?section:section==="other"?"other":""};
+      paper:[1,2,3,4].includes(paper)?paper:0,section:["answers","gce-questions","gce-answers"].includes(section)&&subjectName==="Science"?section:section==="other"?"other":""};
     if(browse.paper)browse.section="";
     if(addHistory)window.history.pushState({zbBrowse:true},"",browseUrl(browse.kind,browse.subject,browse.paper,browse.section));
     if(loadedSubject!==subjectName){papersLoaded=false;materials=[];loadSubjectMaterials(subjectName);}
