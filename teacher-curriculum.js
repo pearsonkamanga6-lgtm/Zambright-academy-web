@@ -180,10 +180,11 @@ function bankScheme(){
 }
 const aiPanel=document.createElement("fieldset");
 aiPanel.id="groqLessonPanel";aiPanel.hidden=true;
-aiPanel.innerHTML='<legend>AI lesson generation — teacher pilot</legend><p class="hint">Generate a complete lesson with Groq GPT-OSS 120B and automatic quality checks. The teacher still reviews accuracy and suitability. No paid fallback. School and teacher names stay on this device.</p><label>Teacher pilot access code<input id="groqPilotCode" type="password" autocomplete="off" placeholder="Existing ZamBright teacher pilot code"></label><div class="actions"><button type="button" class="gold" id="groqGenerate">Generate complete lesson with AI</button></div><p id="groqStatus" role="status" aria-live="polite" class="hint"></p>';
+aiPanel.innerHTML='<legend>AI planning tools — teacher pilot</legend><p class="hint">Uses the configured free AI provider pool for lesson plans, schemes of work and curriculum skimming. School and teacher names stay on this device. Review generated content before use.</p><p id="zbProviderStatus" class="hint">Checking configured AI providers…</p><label>Teacher pilot access code<input id="groqPilotCode" type="password" autocomplete="off" placeholder="Existing ZamBright teacher pilot code"></label><div class="actions"><button type="button" class="gold" id="groqGenerate">Generate complete lesson with AI</button><button type="button" id="zbAIScheme">Generate scheme of work with AI</button><button type="button" id="zbAISkim">Skim selected syllabus entry</button></div><p id="groqStatus" role="status" aria-live="polite" class="hint"></p>';
 $("lessonExtras").insertAdjacentElement("afterend",aiPanel);
 let aiBusy=false;
-function updateAI(){aiPanel.hidden=mode!=="lesson"||manual||!selectedRow; $("groqGenerate").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;}
+function updateAI(){aiPanel.hidden=manual||!(mode==="scheme"||mode==="lesson"&&selectedRow);$("groqGenerate").hidden=mode!=="lesson";$("zbAISkim").hidden=mode!=="lesson";$("zbAIScheme").hidden=mode!=="scheme";$("groqGenerate").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;$("zbAISkim").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;$("zbAIScheme").disabled=aiBusy||!doc||!sourceRows.length;}
+fetch("/api/teacher-lesson").then(r=>r.json()).then(d=>{const enabled=(d.providers||[]).filter(p=>p.configured).map(p=>p.name);$("zbProviderStatus").textContent=enabled.length?"Configured free providers: "+enabled.join(", ")+".":"AI provider status unavailable.";}).catch(()=>{$("zbProviderStatus").textContent="AI provider status unavailable."});
 function renderAIPlan(d,localMeta){
  const p=d.plan,s=d.source,e=p.learningEnvironment||{};
  const textList=xs=>'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
@@ -243,6 +244,44 @@ $("groqGenerate").onclick=async()=>{
  }catch(e){$("groqStatus").textContent=e.message||"AI generation failed. No plan accepted."}
  finally{aiBusy=false;updateAI()}
 };
+async function runCurriculumAI(task){
+ if(aiBusy||manual||!doc)return;
+ const code=$("groqPilotCode").value.trim();if(!code){$("groqStatus").textContent="Enter the existing teacher pilot code.";return}
+ const originalMode=mode,docId=doc.id,form=currentForm(),localMeta=meta();
+ let payload;
+ if(task==="scheme"){
+  const checked=new Set([...$("choices").querySelectorAll("input:checked")].map(x=>x.value)),rows=sourceRows.filter(r=>checked.has(r.id));
+  if(!rows.length||rows.length>16){$("groqStatus").textContent="Select 1–16 competencies for the AI-assisted scheme.";return}
+  payload={task,docId,form,ids:rows.map(r=>r.id),week:Number(val("week")),periods:Number(val("periods")),term:val("term")};
+ }else{
+  if(!selectedRow)return;
+  payload={task,docId,form,id:selectedRow.id};
+ }
+ aiBusy=true;updateAI();$("groqStatus").textContent=task==="scheme"?"Generating a source-grounded scheme of work…":"Skimming the selected syllabus entry…";
+ try{
+  let response,d;
+  for(let i=0;i<3;i++){
+   response=await fetch("/api/teacher-lesson",{method:"POST",headers:{"Content-Type":"application/json","X-ZamBright-Pilot":code},body:JSON.stringify(payload)});d=await response.json();
+   if(response.status!==429||i===2||Number(d.retryAfter)>65)break;
+   const until=Date.now()+Math.max(2,Number(d.retryAfter)||62)*1000;
+   while(Date.now()<until){
+    if(mode!==originalMode||doc?.id!==docId)throw Error("Selection changed; generate again.");
+    $("groqStatus").textContent="Free AI cooldown: "+Math.ceil((until-Date.now())/1000)+" seconds.";await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+  }
+  if(!response.ok||!d.validation?.sourceGrounded)throw Error(d.error||"AI task did not complete.");
+  if(mode!==originalMode||doc?.id!==docId||currentForm()!==form||(task==="skim"&&selectedRow?.id!==payload.id))throw Error("Selection changed; generate again.");
+  let html;
+  if(task==="scheme"){
+   html='<h2>ZamBright Academy — AI-assisted CBC Scheme of Work</h2>'+localMeta+'<p>Proposed pacing, not an official term allocation. Official syllabus wording is retained. Suggested resources, environment and assessments need teacher verification.</p>'+table(["Week / periods","Topic / subtopic","Specific competence","Expected standard","Official learning activities","Suggested resources / environment","Assessment evidence / teacher guidance","Source page"],d.rows.map(r=>[r.week+" / "+r.periods,r.topic+" / "+r.subtopic,r.code+" — "+r.competence,r.standard,r.activities.map(a=>a.text).join("; "),r.suggestions.resources+"; "+r.suggestions.environment,r.suggestions.assessment+"; "+r.suggestions.teacherNotes,String(r.page)]))+'<p><a href="'+esc(d.source.pdf)+'" target="_blank" rel="noopener">Official CDC source</a></p>';
+  }else{
+   const s=d.source,r=d.result;html='<h2>ZamBright Academy — Selected Syllabus Entry</h2>'+localMeta+'<p><strong>Specific competence:</strong> '+esc(s.code+" — "+s.competence)+'<br><strong>Expected standard:</strong> '+esc(s.standard)+'</p><h3>Official learning activities (extracted)</h3><ul>'+s.activities.map(a=>'<li>'+esc(a.text)+' — PDF page '+esc(a.page)+'</li>').join("")+'</ul><h3>AI summary of this extract</h3><p>'+esc(r.summary)+'</p><ul>'+r.points.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><h3>Limitations</h3><p>Only the selected extracted syllabus entry was skimmed, not the full syllabus or teaching module. Verify original wording and context.</p><ul>'+r.limitations.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Open original source page</a></p>';
+  }
+  window.zbTeachingAids?.clear();$("output").innerHTML=html;lastDraft=html;lastMode=mode;$("result").hidden=false;$("groqStatus").textContent="Completed using "+d.validation.model+". Read and verify before exporting.";$("result").scrollIntoView({behavior:"smooth"});
+ }catch(e){$("groqStatus").textContent=e.message||"AI task failed."}finally{aiBusy=false;updateAI()}
+}
+$("zbAIScheme").onclick=()=>runCurriculumAI("scheme");
+$("zbAISkim").onclick=()=>runCurriculumAI("skim");
 function submit(){
  if(manual){window.zbTeachingAids?.clear();legacy.generate();return}
  try{
@@ -275,7 +314,7 @@ function initialize(data){
  setMode=function(m){legacy.setMode(m);if(m==="lesson"||m==="scheme"||m==="assessment")renderSubject(true);updateAI()};
  $("generate").onclick=submit;
  renderSubject(false);
- const tag=document.querySelector(".hero p:last-child");if(tag)tag.textContent=data.stats.competencies.toLocaleString()+" CDC competency entries · Forms 1–6 · Detailed Physics pilot · Optional Groq AI pilot";
+ const tag=document.querySelector(".hero p:last-child");if(tag)tag.textContent=data.stats.competencies.toLocaleString()+" CDC competency entries · Forms 1–6 · Detailed Physics pilot · Optional multi-provider AI pilot";
  const notice=$("controls").querySelector(".notice");if(notice)notice.textContent="Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. Choose a syllabus learning activity and local teaching materials. Source extraction is still being verified; prepared Physics activities have detailed classroom teaching content. For other activities, choose AI generation to create a complete lesson instead of a blank planning template.";
  const sourceInfo=document.createElement("p");sourceInfo.className="hint";sourceInfo.textContent=data.stats.sourcesWithEntries+" of "+data.stats.sourceDocuments+" secondary syllabus documents contain extracted rows. This is not a certified complete curriculum. Source pages and original numbering are retained; term allocations are not inferred. Topic headings without a matched competence are marked as pending.";control.insertAdjacentElement("afterend",sourceInfo);
 }
