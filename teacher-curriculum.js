@@ -5,19 +5,54 @@ const legacy={setMode, syncSubject, generate:$("generate").onclick, ref};
 const control=document.createElement("div");
 control.id="curriculumStatus";control.className="notice";control.setAttribute("aria-live","polite");control.textContent="Loading the CDC curriculum bank…";
 $("controls").insertBefore(control,$("single"));
-let dataset=null,doc=null,sourceRows=[],selectedRow=null,prepared=-1,manual=false;
+let dataset=null,doc=null,sourceRows=[],sourceHeadings=[],selectedRow=null,prepared=-1,preparedBase=-1,manual=false,resourcePacks=[];
 const oldGrid=$("single").querySelector(".grid");
 const oldTopicLabels=[$("mainTopic").closest("label"),$("topic").closest("label")];
 const selector=document.createElement("div");selector.className="grid";selector.id="sourceSelectors";selector.hidden=true;
-selector.innerHTML='<label>Topic<select id="sourceTopic"></select></label><label>Subtopic<select id="sourceSubtopic"></select></label><label style="grid-column:1/-1">Specific competence<select id="sourceCompetence"></select></label>';
+selector.innerHTML='<label>Topic<select id="sourceTopic"></select></label><label>Subtopic<select id="sourceSubtopic"></select></label><label style="grid-column:1/-1">Specific competence<select id="sourceCompetence"></select></label><label id="sourceActivityLabel" style="grid-column:1/-1">Syllabus learning activity<select id="sourceActivity"></select></label>';
 $("single").insertBefore(selector,oldGrid);
 const info=document.createElement("div");info.className="hint";info.id="sourceDetails";info.hidden=true;$("single").append(info);
+const resources=document.createElement("fieldset");resources.id="localResourcePanel";resources.hidden=true;
+resources.innerHTML='<legend>Teaching and learning materials</legend><p class="hint">Choose locally available materials suitable for this lesson. Suggestions are optional ZamBright adaptations.</p><label>Resource preference<select id="resourcePreference"><option value="auto">Automatic — suggest locally available materials</option><option value="0">Local option 1</option><option value="1">Local option 2</option><option value="both">Show both local alternatives</option><option value="standard">Standard equipment / teacher selection</option><option value="custom">My own available materials</option></select></label><div id="resourceSuggestions" style="margin:10px 0"></div><label>Other available materials (optional)<input id="localCustom" placeholder="e.g. cardboard, maize seeds, string"></label>';
+$("lessonExtras").insertAdjacentElement("beforebegin",resources);
+function chosenActivity(){return selectedRow?.activities?.[Number($("sourceActivity").value)]||null}
+function selectedPacks(){const v=$("resourcePreference").value;return v==="standard"||v==="custom"?[]:v==="both"?resourcePacks:resourcePacks.length?[resourcePacks[v==="1"?1:0]||resourcePacks[0]]:[]}
+function updateResources(reset=false){
+ resources.hidden=mode!=="lesson"||!selectedRow||manual;
+ if(resources.hidden)return;
+ const focus=prepared>=0?(selectedFocus()?.title||""):(chosenActivity()?.text||selectedRow.subtopic);
+ resourcePacks=typeof window.zbLocalResources==="function"?window.zbLocalResources(doc.subject,focus+" "+selectedRow.subtopic):[];
+ if(reset){$("resourcePreference").value="auto";$("localCustom").value=""}
+ $("resourcePreference").options[1].textContent=resourcePacks[0]?.name||"Local option 1";
+ $("resourcePreference").options[2].textContent=resourcePacks[1]?.name||"Local option 2";
+ $("resourcePreference").options[1].disabled=!resourcePacks[0];$("resourcePreference").options[2].disabled=!resourcePacks[1];
+ const shown=resourcePacks;
+ $("resourceSuggestions").innerHTML=shown.map((p,i)=>'<div style="padding:10px;border:1px solid #dce5f3;border-radius:8px;margin:6px 0"><strong>'+esc(p.name)+(selectedPacks().includes(p)?' (selected)':'')+'</strong><p style="margin:4px 0">'+esc(p.materials)+'</p><p class="hint" style="margin:4px 0"><strong>How to use:</strong> '+esc(p.use)+'</p><p class="hint" style="margin:4px 0"><strong>Check:</strong> '+esc(p.caution)+'</p></div>').join("");
+}
+$("resourcePreference").onchange=()=>updateResources();
+function resourceBlock(){
+ if(mode!=="lesson"||!selectedRow)return "";
+ const a=chosenActivity(),packs=selectedPacks(),custom=$("localCustom").value.trim();
+ return '<section class="resource-adaptation"><h3>Syllabus learning activity and local materials</h3>'+(a?'<p><strong>Selected syllabus activity (verify source):</strong> '+esc(a.text)+' — <a href="'+esc(doc.pdf+"#page="+a.page)+'">PDF p. '+a.page+'</a></p>':'')+
+ packs.map(p=>'<p><strong>'+esc(p.name)+':</strong> '+esc(p.materials)+'</p><p><strong>Learner use:</strong> '+esc(p.use)+'</p><p><strong>Safety / validity:</strong> '+esc(p.caution)+'</p>').join("")+
+ (custom?'<p><strong>Additional teacher-provided materials:</strong> '+esc(custom)+'</p>':'')+
+ '<p>Teacher: choose the relevant materials before teaching, check safety and alignment, and retain required calibrated instruments or real practical equipment when the competence demands them. Learners should participate in preparing, using and evaluating suitable aids.</p></section>';
+}
+function addResourceBlock(html){
+ const box=document.createElement("div");box.innerHTML=html;
+ const h=[...box.querySelectorAll("h3")].find(x=>x.textContent.startsWith("Lesson progression"));
+ if(h)h.insertAdjacentHTML("beforebegin",resourceBlock());else box.insertAdjacentHTML("beforeend",resourceBlock());
+ const packs=selectedPacks(),custom=$("localCustom").value.trim();
+ const row=box.querySelector("table tbody tr:nth-child(2)");
+ if(row&&(packs.length||custom)){const td=row.querySelector("td");const teacherCell=row.querySelector("th")?td:row.querySelectorAll("td")[1];if(teacherCell){const p=document.createElement("p");p.textContent="Prepare the selected local materials above. Invite learners to help construct or arrange safe teaching aids and explain why the chosen material is suitable; preserve any required instrument or procedure.";teacherCell.append(p)}}
+ return box.innerHTML;
+}
 function options(select,items,previous){select.replaceChildren();for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;select.append(o)}if(items.some(x=>x[0]===previous))select.value=previous;}
 function level(){return Number($("formChoice").value)>4?"alevel":"olevel"}
 function currentForm(){return Number($("formChoice").value)}
 function bankDocs(){return dataset.documents.filter(x=>x.level===level()).sort((a,b)=>a.subject.localeCompare(b.subject))}
 function setSubjectOptions(preferred){const items=bankDocs().map(x=>[x.subject,x.subject+(x.rows.length?"":" — source pending")]);items.push(["other","Other subject — manual entry"]);options($("subjectChoice"),items,preferred);if(!items.some(x=>x[0]===preferred)&&items.some(x=>x[0]==="Physics"))$("subjectChoice").value="Physics"}
-function key(r,sub){return JSON.stringify(sub?[r.track,r.topicCode,r.topic,r.subtopicCode,r.subtopic]:[r.track,r.topicCode,r.topic])}
+function cleanKey(v){return String(v||"").normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,"")}function key(r,sub){return JSON.stringify(sub?[r.track,r.topicCode,cleanKey(r.topic),r.subtopicCode,cleanKey(r.subtopic)]:[r.track,r.topicCode,cleanKey(r.topic)])}
 function grouped(rows,sub){const m=new Map();for(const r of rows){const k=key(r,sub);if(!m.has(k))m.set(k,(sub?r.subtopicCode+" — "+r.subtopic:r.topicCode+" — "+r.topic))}return [...m]}
 function sourceURL(r){return doc.pdf+"#page="+r.page}
 function status(text){control.textContent=text}
@@ -27,7 +62,7 @@ function renderSubject(keep=false){
  $("otherSubject").hidden=!manual;
  $("subject").value=(manual?$("otherSubjectText").value.trim():$("subjectChoice").value)+" — Form "+currentForm();
  doc=manual?null:bankDocs().find(d=>d.subject===$("subjectChoice").value);
- sourceRows=doc?doc.rows.filter(r=>r.form===currentForm()):[];
+ sourceRows=doc?doc.rows.filter(r=>r.form===currentForm()):[];sourceHeadings=doc?.hierarchy?.filter(r=>r.form===currentForm())||sourceRows.map(r=>({...r,kind:"subtopic"}));resources.hidden=true;
  oldTopicLabels.forEach(el=>el.hidden=!manual);
  selector.hidden=manual;
  info.hidden=true;
@@ -35,7 +70,7 @@ function renderSubject(keep=false){
  $("custom").hidden=true;
  $("autoCurriculum").hidden=true;
  $("focusLabel").hidden=true;
- if(!sourceRows.length){
+ if(!sourceHeadings.length){
    selectedRow=null;prepared=-1;
    for(const id of ["sourceTopic","sourceSubtopic","sourceCompetence"])options($(id),[["","No extracted entries for this form"]],"");
    $("choices").textContent="No extracted curriculum entries available for this form.";
@@ -44,34 +79,59 @@ function renderSubject(keep=false){
    $("generate").textContent="Generate editable draft";return;
  }
  status(sourceRows.length+" saved competency entries for "+doc.subject+" — Form "+currentForm()+". The syllabus is organized by form, not automatically allocated to a term. These are source-extracted entries; verify the original page before use.");
- options($("sourceTopic"),grouped(sourceRows,false),keep?oldT:"");
+ options($("sourceTopic"),grouped(sourceHeadings,false).map(([k,t])=>[k,t+" ("+new Set(sourceHeadings.filter(r=>r.kind==="subtopic"&&key(r,false)===k).map(r=>key(r,true))).size+" subtopics)"]),keep?oldT:"");
  renderSub(keep?oldS:"",keep?oldC:"");
  renderScheme();
 }
 function renderSub(previous="",previousC=""){
- const rows=sourceRows.filter(r=>key(r,false)===$("sourceTopic").value);
- options($("sourceSubtopic"),grouped(rows,true),previous);renderCompetence(previousC);
+ const rows=sourceHeadings.filter(r=>r.kind==="subtopic"&&key(r,false)===$("sourceTopic").value);
+ options($("sourceSubtopic"),grouped(rows,true),previous);if(!rows.length)options($("sourceSubtopic"),[["","Subtopic transcription pending"]],"");renderCompetence(previousC);
 }
 function renderCompetence(previous=""){
  const rows=sourceRows.filter(r=>key(r,false)===$("sourceTopic").value&&key(r,true)===$("sourceSubtopic").value);
- options($("sourceCompetence"),rows.map(r=>[r.id,r.code+" — "+r.competence]),previous);renderSelection();
+ options($("sourceCompetence"),rows.length?rows.map(r=>[r.id,r.code+" — "+r.competence]):[["","Competency transcription pending"]],previous);renderSelection();
 }
+const focusMap={
+ "1.1.1.1":[[0],[0],[1],[3],[2],[]],
+ "1.1.2.1":[[0],[1]],"1.1.3.1":[[0],[1],[2]],"1.1.4.1":[[0],[1],[2]],"1.1.5.1":[[0],[1]],
+ "1.2.1.1":[[0,1],[2]],"1.2.2.1":[[0],[1],[2],[3],[4],[5]],
+ "1.2.3.1":[[0,1,2],[3],[4],[5],[6],[7,8],[9],[10],[11]],"1.2.4.1":[[0],[1],[2]]
+};
 function renderSelection(){
  selectedRow=sourceRows.find(r=>r.id===$("sourceCompetence").value)||null;
- prepared=-1;
- $("custom").hidden=true;$("autoCurriculum").hidden=!selectedRow;info.hidden=!selectedRow;
- if(!selectedRow){$("focusLabel").hidden=true;return}
+ prepared=preparedBase=-1;
+ $("custom").hidden=true;$("autoCurriculum").hidden=!selectedRow;info.hidden=false;
+ $("sourceActivityLabel").hidden=!selectedRow||mode==="assessment";
+ if(!selectedRow){
+  $("focusLabel").hidden=true;resources.hidden=true;
+  const h=sourceHeadings.find(r=>r.kind==="subtopic"&&key(r,true)===$("sourceSubtopic").value)||sourceHeadings.find(r=>key(r,false)===$("sourceTopic").value);
+  info.replaceChildren(document.createTextNode("This heading is saved, but its competency still needs verification. "));
+  if(h){const a=document.createElement("a");a.href=doc.pdf+"#page="+h.page;a.target="_blank";a.rel="noopener";a.textContent="Review original source page "+h.page;info.append(a)}
+  $("generate").textContent="Generate editable draft";return;
+ }
  const r=selectedRow;
- // The existing 38 detailed lessons are retained only for their matching original Physics competencies.
- if(doc.sourceId===237&&currentForm()===1&&$("term").value==="Term 1"){
-   prepared=bank.findIndex(b=>b.code===r.code);
+ if(doc.sourceId===237&&currentForm()===1&&$("term").value==="Term 1")preparedBase=bank.findIndex(b=>b.code===r.code);
+ const acts=r.activities||[];
+ options($("sourceActivity"),acts.length?acts.map((a,i)=>[String(i),a.text]):[["","Learning activity transcription pending"]],"");
+ applyActivity(true);
+}
+function applyActivity(reset=false){
+ if(!selectedRow)return;
+ const r=selectedRow,activity=chosenActivity();
+ prepared=preparedBase;
+ if(preparedBase>=0&&mode==="lesson"){
+   const fs=focusMap[r.code]?.[Number($("sourceActivity").value)];
+   if(activity&&(!fs||!fs.length))prepared=-1;
  }
  if(prepared>=0){
    $("mainTopic").value=bank[prepared].topic;updateSubtopics();$("topic").value=String(prepared);showTopic();
+   if(mode==="lesson"&&activity){
+    const fs=focusMap[r.code]?.[Number($("sourceActivity").value)]||[];
+    if(fs.length){options($("focus"),fs.map(i=>[String(i),focusBank[prepared][i].title]),"");updateFocus()}
+   }
  }else{
    $("topic").innerHTML=opt("custom","Curriculum planning draft");$("topic").value="custom";
    $("prior").innerHTML=opt("","Automatic — establish relevant prior knowledge");
-   $("focusLabel").hidden=true;
  }
  $("custom").hidden=true;$("autoCurriculum").hidden=false;
  $("focusLabel").hidden=mode!=="lesson"||prepared<0;
@@ -79,8 +139,9 @@ function renderSelection(){
  $("autoStandard").textContent="Expected standard (source extraction): "+(r.standard||"Review the official syllabus");
  $("topicSource").replaceChildren();
  const a=document.createElement("a");a.href=sourceURL(r);a.target="_blank";a.rel="noopener";a.textContent="CDC syllabus — PDF page "+r.page+(r.pageEnd>r.page?"–"+r.pageEnd:"");$("topicSource").append(a);
- info.textContent=(prepared>=0?"Detailed ZamBright teaching content is available for this competence.":"Competence saved. A detailed, subject-specific teaching plan has not yet been authored for this entry; generate an editable curriculum planning draft.")+(r.note?" Source numbering note: "+r.note+".":"");
+ info.hidden=false;info.textContent=(prepared>=0?"Detailed ZamBright teaching content is available for the selected activity.":"Source-backed planning draft. Subject-specific teaching detail still needs preparation.")+(r.note?" Source numbering note: "+r.note+".":"");
  $("generate").textContent=mode==="lesson"&&prepared<0?"Generate curriculum planning draft":"Generate editable draft";
+ updateResources(reset);
 }
 function renderScheme(){
  if(mode!=="scheme")return;
@@ -114,7 +175,7 @@ function bankScheme(){
  const w=Number(val("week")),p=Number(val("periods"));
  if(!Number.isInteger(w)||w<1||w>52||!Number.isInteger(p)||p<1||p>20)throw Error("Enter valid week and lessons per week.");
  if(w+rows.length-1>52)throw Error("Select a smaller group of competencies for the proposed weeks.");
- return '<h2>ZamBright Academy — Curriculum-based Scheme Draft</h2>'+meta()+'<p>Proposed pacing: one selected competency per week, '+p+' lessons per week. Confirm term allocation, teaching activities, resources and assessment with the school calendar and teaching module.</p>'+table(["Week","Topic / subtopic","Specific competence","Expected standard","Learning activities / resources","Source PDF page"],rows.map((r,i)=>[String(w+i),r.topicCode+" "+r.topic+" / "+r.subtopicCode+" "+r.subtopic,r.code+" "+r.competence,r.standard,"[Plan using teaching module]",String(r.page)]))+'<p><a href="'+esc(doc.pdf)+'">Official CDC syllabus</a> · Draft pacing only, not an official termly scheme.</p>';
+ return '<h2>ZamBright Academy — Curriculum-based Scheme Draft</h2>'+meta()+'<p>Proposed pacing: one selected competency per week, '+p+' lessons per week. Confirm term allocation, teaching activities, resources and assessment with the school calendar and teaching module.</p>'+table(["Week","Topic / subtopic","Specific competence","Expected standard","Learning activities / resources","Source PDF page"],rows.map((r,i)=>[String(w+i),r.topicCode+" "+r.topic+" / "+r.subtopicCode+" "+r.subtopic,r.code+" "+r.competence,r.standard,(r.activities||[]).map(a=>a.text).join("; ")||"[Verify learning activities in syllabus]",String(r.page)]))+'<p><a href="'+esc(doc.pdf)+'">Official CDC syllabus</a> · Draft pacing only, not an official termly scheme.</p>';
 }
 function submit(){
  if(manual){legacy.generate();return}
@@ -127,7 +188,7 @@ function submit(){
   else{
    if(!selectedRow)throw Error("Choose a topic, subtopic and specific competence.");
    if(mode==="assessment"){if(prepared<0)throw Error("A reviewed, ready-made test is not yet available for this curriculum entry.");html=assessment(preparedEntry())}
-   else html=prepared>=0?lesson(preparedEntry()):planningDraft(selectedRow);
+   else {html=prepared>=0?lesson(preparedEntry()):planningDraft(selectedRow);html=addResourceBlock(html)}
   }
   $("output").innerHTML=html;lastDraft=html;lastMode=mode;$("result").hidden=false;$("err").textContent="";$("result").scrollIntoView({behavior:"smooth"});
  }catch(e){$("err").textContent=e.message}
@@ -143,14 +204,14 @@ function initialize(data){
  $("term").onchange=()=>renderSubject(true);
  $("sourceTopic").onchange=()=>renderSub();
  $("sourceSubtopic").onchange=()=>renderCompetence();
- $("sourceCompetence").onchange=renderSelection;
- const previousFocus=$("focus").onchange;$("focus").onchange=()=>{if(prepared>=0&&previousFocus)previousFocus();if(selectedRow){$("autoCompetence").textContent="Specific competence: "+selectedRow.code+" — "+selectedRow.competence;$("autoStandard").textContent="Expected standard (source extraction): "+selectedRow.standard}};
+ $("sourceCompetence").onchange=renderSelection;$("sourceActivity").onchange=()=>applyActivity(true);
+ const previousFocus=$("focus").onchange;$("focus").onchange=()=>{if(prepared>=0&&previousFocus)previousFocus();if(selectedRow){$("autoCompetence").textContent="Specific competence: "+selectedRow.code+" — "+selectedRow.competence;$("autoStandard").textContent="Expected standard (source extraction): "+selectedRow.standard}updateResources(true)};
  setMode=function(m){legacy.setMode(m);if(m==="lesson"||m==="scheme"||m==="assessment")renderSubject(true)};
  $("generate").onclick=submit;
  renderSubject(false);
  const tag=document.querySelector(".hero p:last-child");if(tag)tag.textContent=data.stats.competencies.toLocaleString()+" CDC competency entries · Forms 1–6 · Detailed Physics pilot · No AI credits required";
- const notice=$("controls").querySelector(".notice");if(notice)notice.textContent="Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. The full syllabus bank is still being verified; only prepared Physics lessons currently have detailed classroom teaching content.";
- const sourceInfo=document.createElement("p");sourceInfo.className="hint";sourceInfo.textContent=data.stats.sourcesWithEntries+" of "+data.stats.sourceDocuments+" secondary syllabus documents contain extracted rows. This is not a certified complete curriculum. Source pages and original numbering are retained; term allocations are not inferred.";control.insertAdjacentElement("afterend",sourceInfo);
+ const notice=$("controls").querySelector(".notice");if(notice)notice.textContent="Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. Choose a syllabus learning activity and local teaching materials. Source extraction is still being verified; prepared Physics activities have detailed classroom teaching content.";
+ const sourceInfo=document.createElement("p");sourceInfo.className="hint";sourceInfo.textContent=data.stats.sourcesWithEntries+" of "+data.stats.sourceDocuments+" secondary syllabus documents contain extracted rows. This is not a certified complete curriculum. Source pages and original numbering are retained; term allocations are not inferred. Topic headings without a matched competence are marked as pending.";control.insertAdjacentElement("afterend",sourceInfo);
 }
-fetch("curriculum-bank.json?v=20261214").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(initialize).catch(e=>{status("The wider curriculum bank could not load. The original Physics pilot remains available; refresh to retry.")});
+fetch("curriculum-bank-v2.json?v=20261214b").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(initialize).catch(e=>{status("The wider curriculum bank could not load. The original Physics pilot remains available; refresh to retry.")});
 })();
