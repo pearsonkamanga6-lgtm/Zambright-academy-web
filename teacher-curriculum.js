@@ -196,7 +196,7 @@ $("groqGenerate").onclick=async()=>{
  if(val("date")&&val("date").slice(0,4)!==val("year")){$("groqStatus").textContent="Lesson date and academic year must agree.";return}
  const localMeta=meta()+'<p><strong>Date:</strong> '+esc(val("date")||"________")+' · <strong>Class:</strong> '+esc(val("classSection")||"________")+' · <strong>Duration:</strong> '+duration+' minutes · <strong>Learners:</strong> '+esc(val("classSize")||"45 (suggested)")+'</p>';
  const payload={id:rowId,docId,form:currentForm(),activityIndex,duration,classSize:Number(val("classSize"))||45,term:val("term"),focus:prepared>=0?selectedFocus()?.title||"":"",environment:val("environment"),materials:selectedPacks().map(x=>x.materials).join("; ")+" "+$("localCustom").value.trim(),prior:val("prior"),adaptation:val("adapt")};
- aiBusy=true;updateAI();$("groqStatus").textContent="Generating lesson and running independent quality review…";$("result").hidden=true;
+ aiBusy=true;updateAI();$("groqStatus").textContent="Generating lesson and checking quality. If the free AI reaches a short usage limit, the app will pause and resume this request automatically. Keep this page open.";$("result").hidden=true;
  try{
   const response=await fetch("/api/teacher-lesson",{method:"POST",headers:{"Content-Type":"application/json","X-ZamBright-Pilot":code},body:JSON.stringify(payload)});
   const d=await response.json();
