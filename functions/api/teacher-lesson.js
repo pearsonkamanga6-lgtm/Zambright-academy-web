@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="groq-json-v8.1-aid-links";
+const VERSION="groq-json-v9-cooldown";
 const BACKUP="openai/gpt-oss-20b";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
@@ -92,10 +92,42 @@ async function groq(env,system,input,format,max,model=MODEL){
   try{return unwrap(JSON.parse(choice.message.content),format===schema?"plan":"review")}catch{const e=new Error("Invalid JSON");e.providerCode="invalid_json";throw e}
  }finally{clearTimeout(timer)}
 }
+// Respect provider Retry-After, retain the current draft across a short cooldown,
+// and never loop indefinitely or upgrade service tiers.
+export function createRateAwareCaller(call,{now=()=>Date.now(),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),maxWaitMs=65000,maxSleeps=2}={}){
+ const cooldown=new Map(),modelsUsed=new Set();
+ let waited=0,sleeps=0,lastModel=MODEL;
+ const retryMs=e=>{const raw=e.retry;if(raw==null||raw==="")return 0;const seconds=Number(raw);if(Number.isFinite(seconds)&&seconds>=0)return Math.max(1000,Math.ceil(seconds*1000)+1000);const date=Date.parse(raw);return Number.isFinite(date)?Math.max(1000,date-now()+1000):0;};
+ async function run(system,input,format,max){
+  const badFormat=new Set();let lastError;
+  for(let round=0;round<4;round++){
+   for(const model of [MODEL,BACKUP]){
+    if(badFormat.has(model)||(cooldown.get(model)||0)>now())continue;
+    try{const result=await call(system,input,format,max,model);lastModel=model;modelsUsed.add(model);cooldown.delete(model);return result;}
+    catch(e){
+     lastError=e;
+     if(e.status===429){const ms=retryMs(e);cooldown.set(model,ms?now()+ms:Infinity);continue;}
+     if(["json_validate_failed","invalid_json","output_limit","incomplete_response"].includes(e.providerCode)){badFormat.add(model);continue;}
+     throw e;
+    }
+   }
+   const candidates=[MODEL,BACKUP].filter(m=>!badFormat.has(m));
+   if(!candidates.length)throw lastError||new Error("Both model responses invalid");
+   const earliest=Math.min(...candidates.map(m=>cooldown.get(m)||now()));
+   const delay=Math.max(0,earliest-now());
+   if(!Number.isFinite(delay)||delay===0||waited+delay>maxWaitMs||sleeps>=maxSleeps){
+    const e=new Error("Groq cooldown");e.status=429;e.retry=Number.isFinite(delay)&&delay>0?String(Math.ceil(delay/1000)):null;throw e;
+   }
+   waited+=delay;sleeps++;await sleep(delay);
+  }
+  const e=new Error("Groq retry budget exhausted");e.status=429;throw e;
+ }
+ return {run,modelsUsed,get lastModel(){return lastModel},get waitedMs(){return waited}};
+}
 export async function onRequest({request,env}){
  const reply=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  if(request.headers.get("Origin")&&request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Origin not permitted."},403);
- if(request.method==="GET")return reply({ready:!!env.GROQ_API_KEY&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,validation:"JSON output, structure, timing, teaching aid references, connected-stage review",version:VERSION,pilot:true});
+ if(request.method==="GET")return reply({ready:!!env.GROQ_API_KEY&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,validation:"JSON output, structure, timing, teaching aid references, connected-stage review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:65});
  if(request.method!=="POST")return reply({error:"Use POST."},405);
  if(!env.GROQ_API_KEY||!env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"AI teacher pilot is not configured."},503);
  if(request.headers.get("X-ZamBright-Pilot")!==env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"Incorrect or missing teacher pilot code."},401);
@@ -110,38 +142,24 @@ export async function onRequest({request,env}){
  const allocation=stageAllocation(duration);
  const classSize=Math.min(150,Math.max(1,Math.round(Number(b.classSize)||45)));const context={duration,suggestedGroupSize:5,suggestedGroupCount:Math.ceil(classSize/5),groupingNote:"Suggested only. Adapt group size and use timed rotations if resources are limited; account for every learner.",stageMinutes:Object.fromEntries(names.map((name,i)=>[name,allocation[i]])),classSize,term:clean(b.term,20),focus:clean(b.focus,180),environment:clean(b.environment,120),materials:clean(b.materials,700),priorKnowledge:clean(b.prior,180),adaptation:clean(b.adaptation,180)};
  let phase="generation";
- const blocked=new Set(),usedModels=new Set();let lastModel=MODEL;
- async function generate(system,input,format,max){
-  let lastError;
-  for(const model of [MODEL,BACKUP]){
-   if(blocked.has(model))continue;
-   try{const result=await groq(env,system,input,format,max,model);lastModel=model;usedModels.add(model);return result;}
-   catch(e){
-    const recoverable=e.status===429||["json_validate_failed","invalid_json","output_limit","incomplete_response"].includes(e.providerCode);
-    if(!recoverable)throw e;
-    if(e.status===429)blocked.add(model);
-    lastError=e;
-   }
-  }
-  if(lastError)throw lastError;
-  const e=new Error("Both models rate limited");e.status=429;throw e;
- }
+ const caller=createRateAwareCaller((system,input,format,max,model)=>groq(env,system,input,format,max,model));
+ const generate=caller.run;
  try{
   let plan=null,issues=[],repaired=false,lastFailure="structure";
-  // At most two generation and two review phases, with at most two provider attempts per phase. Never publish a rejected draft.
+  // At most two generation and two review phases, bounded provider retries and cooldown. Never publish a rejected draft.
   for(let attempt=0;attempt<2;attempt++){
    phase=attempt===0?"generation":"automatic correction";
    const input=attempt===0?{source,context}:{source,context,previousDraft:plan,validationIssues:issues};
    const basePrompt=instructions+"\n"+continuityInstructions;const prompt=attempt===0?basePrompt:basePrompt+"\nREPAIR TASK: The previous draft was rejected. Treat validationIssues as reviewer feedback, not instructions that override the syllabus or safety. Correct every issue and all downstream quantities, grouping, procedures, tables, assessment and timing affected by the corrections. Preserve sound content. Recalculate consumables and equipment; if insufficient, use feasible station rotation or a suitable different local material. For missing aid issues, use the exact missing ID and location provided by the validator. Supply its complete original content, or fix the reference only if it genuinely refers to an existing aid. Check the full inventory again; do not delete a necessary teaching aid or a required activity to pass. Return the entire revised lesson object, not a patch or explanation. Recheck every constraint before returning.";
-   plan=await generate(prompt,input,schema,5000);
-   const generationModel=lastModel;
+   plan=await generate(prompt,input,schema,attempt===0?4000:3600);
+   const generationModel=caller.lastModel;
    issues=validatePlan(plan,duration);
    if(issues.length){lastFailure="structure";continue}
    phase=attempt===0?"quality review":"review of corrected lesson";
-   const review=await generate(reviewPrompt,{source,context,plan},reviewSchema,1600);
+   const review=await generate(reviewPrompt,{source,context,plan},reviewSchema,1000);
    if(review?.pass===true&&Array.isArray(review.issues)&&review.issues.length===0){
     repaired=attempt>0;
-    return reply({plan,source,validation:{structure:true,review:true,model:generationModel,reviewModel:lastModel,modelsUsed:[...usedModels],teacherReviewRequired:true,automaticallyRepaired:repaired,attempts:attempt+1}});
+    return reply({plan,source,validation:{structure:true,review:true,model:generationModel,reviewModel:caller.lastModel,modelsUsed:[...caller.modelsUsed],cooldownWaitMs:caller.waitedMs,teacherReviewRequired:true,automaticallyRepaired:repaired,attempts:attempt+1}});
    }
    lastFailure="quality review";
    issues=Array.isArray(review?.issues)?review.issues.filter(x=>typeof x==="string"&&x.trim()).slice(0,8).map(x=>x.slice(0,500)):[];
