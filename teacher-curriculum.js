@@ -190,6 +190,14 @@ function renderAIPlan(d,localMeta){
  const aids=window.zbTeachingAids?.makeAids(d)||p.teachingAids||[];
  return '<h2>ZamBright Academy — CBC Lesson Plan</h2>'+localMeta+'<p><strong>Topic:</strong> '+esc(s.topic)+'<br><strong>Subtopic:</strong> '+esc(s.subtopic)+'<br><strong>Specific competence:</strong> '+esc(s.code+" — "+s.competence)+'<br><strong>Expected standard:</strong> '+esc(s.standard)+'<br><strong>Syllabus activity:</strong> '+esc(s.activity)+'<br><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Official source page — verify extracted text</a></p><dl>'+field("Lesson goal",p.goal)+field("Rationale / real-life problem",p.scenario)+field("Prior knowledge",p.priorKnowledge)+field("General competences",p.generalCompetences.join("; "))+field("Inclusion and adaptations",p.adaptations)+field("Cross-cutting issue and learner action",p.crossCutting||"Review with teacher")+'</dl><h3>Learning environment</h3><dl>'+field("Natural environment",e.natural||"Confirm before teaching")+field("Artificial environment",e.artificial||"Confirm before teaching")+field("Technological environment",e.technological||"Confirm before teaching")+'</dl><h3>Teaching and learning materials</h3>'+table(["Material","Quantity","Local alternative","How to use"],p.materials.map(x=>[x.item,x.quantity,x.alternative,x.use]))+'<p><strong>Preparation:</strong> '+esc(p.preparation)+'</p><p><strong>Safety:</strong> '+esc(p.safety)+'</p><h3>Teaching aids — separate printable resources</h3>'+textList(aids.map(a=>a.id+" — "+a.title+(a.audience?" ("+a.audience+")":"")))+'<p>Prepare the referenced resources separately before the lesson. The worksheets and diagrams are not part of this lesson-plan document.</p><h3>Lesson progression</h3>'+table(["Stage / time","Teacher activities","Learner activities","Assessment criteria"],p.stages.map(x=>[x.name+" — "+x.minutes+" min",x.teacher+(x.bridge?"\n\nLink to next activity: "+x.bridge:""),x.learners,x.criteria]))+'<h3>Subject content and consolidation notes</h3>'+textList(p.teachingNotes)+(p.recordingTable.columns.length?'<p><strong>Recording sheet:</strong> Distribute the separate observation and recording sheet; learners enter their actual observations.</p>':'')+'<h3>Individual assessment and marking guide</h3><p>Distribute the separate learner assessment sheet. Retain the following marking guide for teacher use.</p>'+table(["Question","Expected response","Marks","Marking criteria"],p.assessment.map(x=>[x.question,x.answer,String(x.marks),x.marking]))+'<p><strong>Total:</strong> '+p.assessment.reduce((a,x)=>a+x.marks,0)+' marks</p><h3>Homework</h3><p>'+esc(p.homework)+'</p><p><strong>Expected response / criteria:</strong> '+esc(p.homeworkAnswer)+'</p><p class="review-note">AI draft passed automated structural and connected-lesson review. Teacher verification of subject content, source accuracy and classroom suitability is required before use. Original teaching suggestions are not official CDC text.</p><h3>Post-lesson evaluation</h3><p>Successes: ____________________</p><p>Challenges: ____________________</p><p>Follow-up: ____________________</p>';
 }
+let lessonResume=null;
+function loadLessonResume(key){
+ try{const saved=JSON.parse(sessionStorage.getItem("zbLessonResumeV13")||"null");if(saved?.key===key&&saved.expires>Date.now())return saved;}catch{}
+ return lessonResume?.key===key&&lessonResume.expires>Date.now()?lessonResume:null;
+}
+function saveLessonResume(value){
+ lessonResume=value;try{if(value)sessionStorage.setItem("zbLessonResumeV13",JSON.stringify(value));else sessionStorage.removeItem("zbLessonResumeV13");}catch{}
+}
 $("groqGenerate").onclick=async()=>{
  if(aiBusy||!selectedRow||manual||mode!=="lesson")return;
  const code=$("groqPilotCode").value.trim();if(!code){$("groqStatus").textContent="Enter the existing teacher pilot code.";return}
@@ -199,8 +207,34 @@ $("groqGenerate").onclick=async()=>{
  const payload={id:rowId,docId,form:currentForm(),activityIndex,duration,classSize:Number(val("classSize"))||45,term:val("term"),focus:prepared>=0?selectedFocus()?.title||"":"",environment:val("environment"),materials:selectedPacks().map(x=>x.materials).join("; ")+" "+$("localCustom").value.trim(),prior:val("prior"),adaptation:val("adapt")};
  aiBusy=true;updateAI();$("groqStatus").textContent="Generating lesson and checking quality. If the free AI reaches a short usage limit, the app will pause and resume this request automatically. Keep this page open.";$("result").hidden=true;
  try{
-  const response=await fetch("/api/teacher-lesson",{method:"POST",headers:{"Content-Type":"application/json","X-ZamBright-Pilot":code},body:JSON.stringify(payload)});
-  const d=await response.json();
+  const key=JSON.stringify(payload),sameSelection=()=>mode==="lesson"&&selectedRow?.id===rowId&&doc?.id===docId&&Number($("sourceActivity").value)===activityIndex&&Number(val("duration"))===duration;
+  let saved=loadLessonResume(key),response,d;
+  const wait=async until=>{
+   while(Date.now()<until){
+    if(!sameSelection())throw Error("Selection changed. Saved progress is available for the original selection.");
+    $("groqStatus").textContent="Free AI cooldown: "+Math.ceil((until-Date.now())/1000)+" seconds. Your lesson progress is preserved. Please keep this page open.";
+    await new Promise(resolve=>setTimeout(resolve,Math.min(1000,Math.max(0,until-Date.now()))));
+   }
+  };
+  for(let retry=0;retry<4;retry++){
+   if(saved?.until>Date.now()){
+    if(saved.until-Date.now()>65000){throw Error("Your lesson progress is saved. The provider has a longer cooldown; resume with the same selection after "+new Date(saved.until).toLocaleTimeString()+".");}
+    await wait(saved.until);
+   }
+   if(!sameSelection())throw Error("Selection changed. Saved progress is available for the original selection.");
+   $("groqStatus").textContent=saved?"Resuming saved lesson generation or review…":"Generating and reviewing the lesson…";
+   response=await fetch("/api/teacher-lesson",{method:"POST",headers:{"Content-Type":"application/json","X-ZamBright-Pilot":code},body:JSON.stringify({...payload,...(saved?{checkpoint:saved.checkpoint}:{})})});
+   d=await response.json();
+   if(response.status===429&&d.progressSaved&&typeof d.checkpoint==="string"){
+    const delay=Math.max(2,Number(d.retryAfter)||62);
+    saved={key,checkpoint:d.checkpoint,until:Date.now()+delay*1000,expires:Date.now()+29*60000};
+    saveLessonResume(saved);
+    if(retry===3||delay>65)throw Error("Your lesson progress is saved. Resume with the same selection after "+new Date(saved.until).toLocaleTimeString()+". No paid service was used.");
+    continue;
+   }
+   if(response.ok||d.diagnostic==="checkpoint_invalid"||response.status===422)saveLessonResume(null);
+   break;
+  }
   if(!response.ok||!d.validation?.structure||!d.validation?.review||!d.plan)throw Error((d.error||"AI generation failed.")+(Array.isArray(d.issues)?" "+d.issues.join("; "):""));
   if(mode!=="lesson"||selectedRow?.id!==rowId||doc?.id!==docId||Number($("sourceActivity").value)!==activityIndex){$("groqStatus").textContent="Selection changed. Generate again for the new selection.";return}
   $("output").innerHTML=renderAIPlan(d,localMeta);lastDraft=$("output").innerHTML;lastMode="lesson";$("result").hidden=false;
