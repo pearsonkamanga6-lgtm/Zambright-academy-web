@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="groq-json-v2";
+const VERSION="groq-json-v3";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
 const obj=properties=>({type:"object",properties,required:Object.keys(properties),additionalProperties:false});
@@ -32,13 +32,20 @@ export function validatePlan(p,duration){
  if(/\b(?:the experiment showed|the results showed|the results were|learners observed that|observations confirmed|the experiment demonstrated that|foam height increased from)\b/i.test(all))errors.push("Possible invented experimental observation");
  return errors;
 }
+const planShape={goal:"actual goal",scenario:"actual scenario",priorKnowledge:"actual prior knowledge",generalCompetences:["competence"],materials:[{item:"material",quantity:"quantity",alternative:"alternative",use:"actual use"}],preparation:"actual preparation",safety:"actual safety guidance",stages:[{name:"Introduction",minutes:8,teacher:"actual teacher actions",learners:"actual learner actions",criteria:"observable criteria"}],teachingNotes:["actual explanation"],recordingTable:{columns:["Treatment","Measurement"],rows:[["A",""]]},assessment:[{question:"actual question",answer:"correct response",marks:2,marking:"mark allocation"}],homework:"actual task",homeworkAnswer:"correct response",adaptations:"actual adaptations"};
+function unwrap(d,kind){
+ if(!d||typeof d!=="object"||Array.isArray(d))return d;
+ if(kind==="plan"&&typeof d.goal==="string"||kind==="review"&&typeof d.pass==="boolean")return d;
+ for(const v of Object.values(d))if(v&&typeof v==="object"&&!Array.isArray(v)&&(kind==="plan"?typeof v.goal==="string":typeof v.pass==="boolean"))return v;
+ return d;
+}
 async function groq(env,system,input,format,max){
  const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),45000);
  try{
-  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,messages:[{role:"system",content:system+"\nReturn JSON matching this schema. Every field is required. "+JSON.stringify(format)},{role:"user",content:JSON.stringify(input)}],reasoning_effort:"low",reasoning_format:"hidden",temperature:0.3,max_completion_tokens:max,stream:false,response_format:{type:"json_object"}}),signal:ac.signal});
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,messages:[{role:"system",content:system+"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Include all required stages, resources and assessments. "+JSON.stringify(format===schema?planShape:{pass:true,issues:[]})},{role:"user",content:JSON.stringify(input)}],reasoning_effort:"low",reasoning_format:"hidden",temperature:0.3,max_completion_tokens:max,stream:false,response_format:{type:"json_object"}}),signal:ac.signal});
   if(!r.ok){const e=new Error("provider");e.status=r.status;e.retry=r.headers.get("retry-after");try{const b=await r.json();const c=b?.error?.code;e.providerCode=typeof c==="string"&&/^[a-z0-9_-]{1,64}$/i.test(c)?c:"unknown"}catch{}throw e}
   const d=await r.json();const choice=d.choices?.[0];if(choice?.finish_reason!=="stop"||!choice?.message?.content){const e=new Error("Incomplete provider response");e.providerCode=choice?.finish_reason==="length"?"output_limit":"incomplete_response";throw e}
-  try{return JSON.parse(choice.message.content)}catch{const e=new Error("Invalid JSON");e.providerCode="invalid_json";throw e}
+  try{return unwrap(JSON.parse(choice.message.content),format===schema?"plan":"review")}catch{const e=new Error("Invalid JSON");e.providerCode="invalid_json";throw e}
  }finally{clearTimeout(timer)}
 }
 export async function onRequest({request,env}){
@@ -61,7 +68,7 @@ export async function onRequest({request,env}){
  try{
   const plan=await groq(env,instructions,{source,context},schema,5000);
   const problems=validatePlan(plan,duration);
-  if(problems.length)return reply({error:"Draft rejected by automatic validation. No lesson was accepted.",issues:problems},422);
+  if(problems.length)return reply({error:"Draft rejected by automatic validation. No lesson was accepted.",issues:problems,diagnostic:!plan?.goal?"unexpected_plan_shape":"content_validation"},422);
   phase="quality review";
   const review=await groq(env,reviewPrompt,{source,context,plan},reviewSchema,1600);
   if(review?.pass!==true||!Array.isArray(review.issues)||review.issues.length)return reply({error:"Draft rejected by the independent quality review. Try generating again or adjust available materials.",issues:Array.isArray(review?.issues)?review.issues.filter(x=>typeof x==="string").slice(0,8):["Review did not pass."]},422);
