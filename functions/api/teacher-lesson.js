@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="groq-json-v8-aid-links";
+const VERSION="groq-json-v8.1-aid-links";
 const BACKUP="openai/gpt-oss-20b";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
@@ -112,18 +112,23 @@ export async function onRequest({request,env}){
  let phase="generation";
  const blocked=new Set(),usedModels=new Set();let lastModel=MODEL;
  async function generate(system,input,format,max){
-  let limitError;
+  let lastError;
   for(const model of [MODEL,BACKUP]){
    if(blocked.has(model))continue;
    try{const result=await groq(env,system,input,format,max,model);lastModel=model;usedModels.add(model);return result;}
-   catch(e){if(e.status!==429)throw e;blocked.add(model);limitError=e;}
+   catch(e){
+    const recoverable=e.status===429||["json_validate_failed","invalid_json","output_limit","incomplete_response"].includes(e.providerCode);
+    if(!recoverable)throw e;
+    if(e.status===429)blocked.add(model);
+    lastError=e;
+   }
   }
-  if(limitError)throw limitError;
+  if(lastError)throw lastError;
   const e=new Error("Both models rate limited");e.status=429;throw e;
  }
  try{
   let plan=null,issues=[],repaired=false,lastFailure="structure";
-  // At most two successful generation and two review calls, with one rate-limit failure per model. Never publish a rejected draft.
+  // At most two generation and two review phases, with at most two provider attempts per phase. Never publish a rejected draft.
   for(let attempt=0;attempt<2;attempt++){
    phase=attempt===0?"generation":"automatic correction";
    const input=attempt===0?{source,context}:{source,context,previousDraft:plan,validationIssues:issues};
@@ -144,7 +149,7 @@ export async function onRequest({request,env}){
   }
   return reply({error:"No lesson was accepted after one automatic correction. "+(lastFailure==="structure"?"The draft still has incomplete required fields.":"The corrected draft still failed quality review."),issues,diagnostic:lastFailure==="structure"?"content_validation":"quality_review_rejected",repairAttempted:true},422);
  }catch(e){
-  if(e.status===429){const n=Number(e.retry);const delay=Number.isFinite(n)&&n>0?" Try again in about "+Math.ceil(n)+" seconds.":" Try again after the provider resets.";return reply({error:"Both configured Groq models have reached a usage limit."+delay+" No paid fallback.",retryAfter:e.retry||null},429);}
+  if(e.status===429){const n=Number(e.retry);const delay=Number.isFinite(n)&&n>0?" Try again in about "+Math.ceil(n)+" seconds.":" Try again after the provider resets.";return reply({error:"The available Groq models are temporarily unable to complete this request within their usage limits."+delay+" No paid fallback.",retryAfter:e.retry||null},429);}
   if(e.status===401||e.status===403)return reply({error:"Groq authentication or access failed. Contact the site administrator."},503);
   const reason=e.providerCode|| (e.name==="AbortError"?"timeout":"request_failed");
   const messages={json_validate_failed:"Groq could not produce valid JSON.",invalid_json:"The AI returned invalid JSON.",output_limit:"The AI reached its output limit.",timeout:"The provider took too long.",incomplete_response:"The provider returned an incomplete response."};
