@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="groq-json-v16-worksheet-readiness";
+const VERSION="multi-ai-v17";
 const BACKUP="openai/gpt-oss-20b";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
@@ -333,13 +333,92 @@ function unwrap(d,kind){
  for(const v of Object.values(d))if(v&&typeof v==="object"&&!Array.isArray(v)&&(kind==="plan"?typeof v.goal==="string":typeof v.pass==="boolean"))return v;
  return d;
 }
-async function groq(env,system,input,format,max,model=MODEL){
- const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),45000);
+// Fixed provider endpoints. A key alone never enables a new provider.
+// Credit-based providers require an administrator-confirmed no-auto-top-up,
+// no-paid-overage account; model names are server settings, not client input.
+const schemeSchema={type:"object",properties:{rows:arr(obj({id:str,resources:str,assessment:str,environment:str,teacherNotes:str}))},required:["rows"],additionalProperties:false};
+const skimSchema={type:"object",properties:{summary:str,points:arr(str),limitations:arr(str)},required:["summary","points","limitations"],additionalProperties:false};
+const PROVIDER_DEFS=[
+ {id:"groq",label:"Groq",key:"GROQ_API_KEY",url:"https://api.groq.com/openai/v1/chat/completions",models:[MODEL,BACKUP]},
+ {id:"cloudflare",label:"Cloudflare Workers AI",flag:"CF_AI_FREE_ONLY",binding:"AI",models:["@cf/openai/gpt-oss-20b"]},
+ {id:"gemini",label:"Google Gemini",flag:"GEMINI_FREE_ONLY",key:"GEMINI_API_KEY",setting:"GEMINI_MODEL",models:[]},
+ {id:"openrouter",label:"OpenRouter",flag:"OPENROUTER_FREE_ONLY",key:"OPENROUTER_API_KEY",url:"https://openrouter.ai/api/v1/chat/completions",setting:"OPENROUTER_MODEL",models:["openrouter/free"]},
+ {id:"zai",label:"Z.ai",flag:"ZAI_FREE_ONLY",key:"ZAI_API_KEY",url:"https://api.z.ai/api/paas/v4/chat/completions",models:["glm-4.7-flash","glm-4.5-flash"]},
+ {id:"vercel",label:"Vercel AI Gateway",flag:"VERCEL_AI_FREE_ONLY",key:"VERCEL_AI_GATEWAY_API_KEY",url:"https://ai-gateway.vercel.sh/v1/chat/completions",setting:"VERCEL_AI_MODEL",models:[]},
+ {id:"ollama",label:"Ollama Cloud",flag:"OLLAMA_FREE_ONLY",key:"OLLAMA_API_KEY",url:"https://ollama.com/v1/chat/completions",setting:"OLLAMA_MODEL",models:[]},
+ {id:"cerebras",label:"Cerebras",flag:"CEREBRAS_FREE_ONLY",key:"CEREBRAS_API_KEY",url:"https://api.cerebras.ai/v1/chat/completions",setting:"CEREBRAS_MODEL",models:[]},
+ {id:"siliconflow",label:"SiliconFlow",flag:"SILICONFLOW_FREE_ONLY",key:"SILICONFLOW_API_KEY",url:"https://api.siliconflow.com/v1/chat/completions",setting:"SILICONFLOW_MODEL",models:[]},
+ {id:"sambanova",label:"SambaNova",flag:"SAMBANOVA_FREE_ONLY",key:"SAMBANOVA_API_KEY",url:"https://api.sambanova.ai/v1/chat/completions",setting:"SAMBANOVA_MODEL",models:[]}
+];
+export function providerCandidates(env){
+ return PROVIDER_DEFS.flatMap(p=>{
+  if(p.flag&&env[p.flag]!=="true")return [];
+  if(p.binding?typeof env[p.binding]?.run!=="function":typeof env[p.key]!=="string"||!env[p.key])return [];
+  const configured=p.setting&&env[p.setting];
+  const models=configured?[configured]:p.models;
+  return models.filter(m=>typeof m==="string"&&/^[a-z0-9@._:/-]{1,160}$/i.test(m)&&
+   (p.id!=="openrouter"||m==="openrouter/free"||m.endsWith(":free"))).map(model=>({provider:p.id,model,id:p.id==="groq"?model:p.id+":"+model}));
+ });
+}
+export function providerStatus(env){
+ const enabled=providerCandidates(env);
+ return PROVIDER_DEFS.map(p=>({id:p.id,name:p.label,configured:enabled.some(c=>c.provider===p.id),models:enabled.filter(c=>c.provider===p.id).map(c=>c.model),status:enabled.some(c=>c.provider===p.id)?"configured — live quality test required":"disabled — credentials, free-only confirmation or model required"}));
+}
+function providerError(status,headers,code){
+ const e=new Error("provider");e.status=status;e.providerCode=code;
+ e.retry=headers?.get("retry-after");e.tokenReset=headers?.get("x-ratelimit-reset-tokens");e.requestReset=headers?.get("x-ratelimit-reset-requests");e.requestsRemaining=headers?.get("x-ratelimit-remaining-requests");return e;
+}
+function parseProviderJson(value,format){
+ if(value&&typeof value==="object"&&!Array.isArray(value))return unwrap(value,format===patchSchema?"patch":format===schema?"plan":"review");
  try{
-  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:system+(format===patchSchema?"\nReturn only JSON {changes:{...},removeAidIds:[]}. Include only fields needing repair. For stages, give ONLY the changed or missing stage objects, each identified by its exact name from the input; the server merges them, preserving all others. For teachingAids, give ONLY changed or missing aid objects with exact IDs; the server preserves other aids. Include complete content for new stages and new aids. Other arrays must be complete replacements if changed. Only use removeAidIds for genuinely redundant aids no longer referenced anywhere. Never remove a required stage or aid. No other keys.":format===schema?"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Use all six stages shown, in exactly the order shown, with the exact stage names, and use the stage minutes specified in the input. Include at least two detailed teachingNotes strings, at least two materials, and at least three assessment items. Do not omit or rename any fields. "+JSON.stringify(planShape):"\nReturn only a JSON object with exactly two keys: pass (boolean) and issues (array of strings). If pass is true, issues must be empty. If pass is false, list specific actionable issues. Do not generate a lesson or repeat the schema.")},{role:"user",content:JSON.stringify(input)}],reasoning_effort:"low",reasoning_format:"hidden",temperature:0.3,max_completion_tokens:max,stream:false,response_format:{type:"json_object"}}),signal:ac.signal});
-  if(!r.ok){const e=new Error("provider");e.status=r.status;e.retry=r.headers.get("retry-after");e.tokenReset=r.headers.get("x-ratelimit-reset-tokens");e.requestReset=r.headers.get("x-ratelimit-reset-requests");e.requestsRemaining=r.headers.get("x-ratelimit-remaining-requests");try{const b=await r.json();const c=b?.error?.code;e.providerCode=typeof c==="string"&&/^[a-z0-9_-]{1,64}$/i.test(c)?c:"unknown"}catch{}throw e}
-  const d=await r.json();const choice=d.choices?.[0];if(choice?.finish_reason!=="stop"||!choice?.message?.content){const e=new Error("Incomplete provider response");e.providerCode=choice?.finish_reason==="length"?"output_limit":"incomplete_response";throw e}
-  try{return unwrap(JSON.parse(choice.message.content),format===patchSchema?"patch":format===schema?"plan":"review")}catch{const e=new Error("Invalid JSON");e.providerCode="invalid_json";throw e}
+  const clean=String(value??"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  const d=JSON.parse(clean);if(!plain(d))throw Error("not an object");return unwrap(d,format===patchSchema?"patch":format===schema?"plan":"review");
+ }catch{throw providerError(502,null,"invalid_json")}
+}
+function formatPrompt(system,format){
+ if(format===schemeSchema)return system+"\nReturn JSON only: {rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once; no other IDs.";
+ if(format===skimSchema)return system+"\nReturn JSON only: {summary:string,points:[string],limitations:[string]}. Only use facts present in the supplied source extract.";
+ return system+(format===patchSchema?"\nReturn only JSON {changes:{...},removeAidIds:[]}. Include only fields needing repair. For stages, give ONLY the changed or missing stage objects, each identified by its exact name from the input; the server merges them, preserving all others. For teachingAids, give ONLY changed or missing aid objects with exact IDs; the server preserves other aids. Include complete content for new stages and new aids. Other arrays must be complete replacements if changed. Only use removeAidIds for genuinely redundant aids no longer referenced anywhere. Never remove a required stage or aid. No other keys.":format===schema?"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Use all six stages shown, in exactly the order shown, with the exact stage names, and use the stage minutes specified in the input. Include at least two detailed teachingNotes strings, at least two materials, and at least three assessment items. Do not omit or rename any fields. "+JSON.stringify(planShape):"\nReturn only a JSON object with exactly two keys: pass (boolean) and issues (array of strings). If pass is true, issues must be empty. If pass is false, list specific actionable issues. Do not generate a lesson or repeat the schema.");
+}
+export async function callProvider(env,system,input,format,max,candidate){
+ const p=PROVIDER_DEFS.find(x=>x.id===candidate.provider);
+ if(!p||!providerCandidates(env).some(c=>c.id===candidate.id))throw providerError(403,null,"provider_disabled");
+ const model=candidate.model,sys=formatPrompt(system,format),messages=[{role:"system",content:sys},{role:"user",content:JSON.stringify(input)}];
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),45000);
+ try{
+  if(p.binding){
+   // This binding is enabled only on the verified free Workers plan.
+   const result=await env[p.binding].run(model,{messages,max_tokens:max,temperature:0.2,response_format:{type:"json_object"}});
+   const v=result?.choices?.[0]?.message?.content??result?.response;
+   if(result?.choices?.[0]?.finish_reason==="length")throw providerError(502,null,"output_limit");
+   return parseProviderJson(v,format);
+  }
+  let url=p.url,headers={"Authorization":"Bearer "+env[p.key],"Content-Type":"application/json"},body={model,messages,temperature:0.2,max_tokens:max,stream:false,response_format:{type:"json_object"}};
+  if(p.id==="groq"){delete body.max_tokens;body.max_completion_tokens=max;body.reasoning_effort="low";body.reasoning_format="hidden";}
+  if(p.id==="openrouter"){body.provider={max_price:{prompt:0,completion:0},allow_fallbacks:false};}
+  if(p.id==="gemini"){
+   url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+   headers={"x-goog-api-key":env[p.key],"Content-Type":"application/json"};
+   body={systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:JSON.stringify(input)}]}],generationConfig:{temperature:0.2,maxOutputTokens:max,responseMimeType:"application/json"}};
+  }
+  const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body),signal:ac.signal});
+  if(!response.ok){
+   let code="unknown";try{const d=await response.json();const c=d?.error?.code;code=typeof c==="string"&&/^[a-z0-9_-]{1,64}$/i.test(c)?c:"unknown"}catch{}
+   throw providerError(response.status,response.headers,code);
+  }
+  const d=await response.json();
+  if(p.id==="gemini"){
+   const c=d.candidates?.[0];if(c?.finishReason!=="STOP")throw providerError(502,null,c?.finishReason==="MAX_TOKENS"?"output_limit":"incomplete_response");
+   return parseProviderJson(c.content?.parts?.filter(x=>!x.thought).map(x=>x.text||"").join(""),format);
+  }
+  const choice=d.choices?.[0];
+  if(choice?.finish_reason!=="stop"||!choice?.message?.content)throw providerError(502,null,choice?.finish_reason==="length"?"output_limit":"incomplete_response");
+  return parseProviderJson(choice.message.content,format);
+ }catch(e){
+  if(p.binding&&!e.status){
+   const msg=String(e.message||"");if(/quota|limit|429|neurons/i.test(msg))throw providerError(429,null,"rate_limit_exceeded");
+  }
+  throw e;
  }finally{clearTimeout(timer)}
 }
 // Respect provider Retry-After, retain the current draft across a short cooldown,
@@ -365,12 +444,12 @@ export function providerDelay(e,now=Date.now()){
  // Missing or misleading headers should not cause a rapid retry loop.
  return tokens!==null?Math.max(5,Math.ceil(tokens)+2):62;
 }
-export function createRateAwareCaller(call,{now=()=>Date.now(),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),maxWaitMs=15000,maxSleeps=1}={}){
+export function createRateAwareCaller(call,{now=()=>Date.now(),sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),maxWaitMs=15000,maxSleeps=1,candidates=[{id:MODEL,provider:"groq",model:MODEL},{id:BACKUP,provider:"groq",model:BACKUP}]}={}){
  const cooldown=new Map(),modelsUsed=new Set();let waited=0,sleeps=0,lastModel=MODEL;
  async function run(system,input,format,max){
   const badFormat=new Set();let lastError;
   // Reserve the stronger model primarily for authoring/repair and use the other for review.
-  const order=format===reviewSchema?[BACKUP,MODEL]:[MODEL,BACKUP];
+  const order=[...candidates].sort((a,b)=>{const rank=c=>format===reviewSchema||format===skimSchema?(c.provider==="cloudflare"?0:c.id===BACKUP?1:c.provider!=="groq"?2:3):(c.id===MODEL?0:c.provider!=="groq"?1:2);return rank(a)-rank(b)}).map(c=>c.id);
   for(let round=0;round<3;round++){
    for(const model of order){
     if(badFormat.has(model)||(cooldown.get(model)||0)>now())continue;
@@ -378,7 +457,7 @@ export function createRateAwareCaller(call,{now=()=>Date.now(),sleep=ms=>new Pro
     catch(e){
      lastError=e;
      if(e.status===429){cooldown.set(model,now()+providerDelay(e,now())*1000);continue;}
-     if(["json_validate_failed","invalid_json","output_limit","incomplete_response"].includes(e.providerCode)){badFormat.add(model);continue;}
+     if(["json_validate_failed","invalid_json","output_limit","incomplete_response","provider_disabled"].includes(e.providerCode)||[400,401,402,403,404,408,422,500,502,503,504].includes(e.status)||e.name==="AbortError"||e instanceof TypeError){badFormat.add(model);continue;}
      throw e;
     }
    }
@@ -415,9 +494,9 @@ export async function openCheckpoint(token,binding,secret,now=Date.now()){
 export async function onRequest({request,env}){
  const reply=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  if(request.headers.get("Origin")&&request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Origin not permitted."},403);
- if(request.method==="GET")return reply({ready:!!env.GROQ_API_KEY&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,validation:"JSON output, worksheet stimulus and table preflight, competence-aligned assessment, full independent review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true});
+ if(request.method==="GET")return reply({ready:providerCandidates(env).length>0&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"JSON output, worksheet stimulus and table preflight, competence-aligned assessment, full independent review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true});
  if(request.method!=="POST")return reply({error:"Use POST."},405);
- if(!env.GROQ_API_KEY||!env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"AI teacher pilot is not configured."},503);
+ if(!providerCandidates(env).length||!env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"AI teacher pilot is not configured."},503);
  if(request.headers.get("X-ZamBright-Pilot")!==env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"Incorrect or missing teacher pilot code."},401);
  let b;try{if(Number(request.headers.get("Content-Length")||0)>112000)return reply({error:"Request too large."},413);const raw=await request.text();if(raw.length>112000)return reply({error:"Request too large."},413);b=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400)}
  const duration=Number(b?.duration),form=Number(b?.form),activityIndex=Number(b?.activityIndex),id=clean(b?.id,100),docId=clean(b?.docId,40);
@@ -431,9 +510,10 @@ export async function onRequest({request,env}){
  const classSize=Math.min(150,Math.max(1,Math.round(Number(b.classSize)||45)));const context={duration,suggestedGroupSize:5,suggestedGroupCount:Math.ceil(classSize/5),groupingNote:"Suggested only. Adapt group size and use timed rotations if resources are limited; account for every learner.",stageMinutes:Object.fromEntries(names.map((name,i)=>[name,allocation[i]])),classSize,term:clean(b.term,20),focus:clean(b.focus,180),environment:clean(b.environment,120),materials:clean(b.materials,700),priorKnowledge:clean(b.prior,180),adaptation:clean(b.adaptation,180)};
  const binding=JSON.stringify({source,context,id,docId,activityIndex});
  let state={attempt:0,step:"generate",plan:null,issues:[],lastFailure:"structure",generationModel:MODEL};
- if(b.checkpoint){const restored=await openCheckpoint(b.checkpoint,binding,env.GROQ_API_KEY);if(!restored)return reply({error:"Saved lesson progress is invalid or has expired. Start a new generation.",diagnostic:"checkpoint_invalid"},400);state=restored;}
+ if(b.checkpoint){const restored=await openCheckpoint(b.checkpoint,binding,(env.ZAMBRIGHT_CHECKPOINT_KEY||env.GROQ_API_KEY||env.ZAMBRIGHT_AI_PILOT_CODE));if(!restored)return reply({error:"Saved lesson progress is invalid or has expired. Start a new generation.",diagnostic:"checkpoint_invalid"},400);state=restored;}
  let phase=state.step==="review"?"quality review":"generation";
- const caller=createRateAwareCaller((system,input,format,max,model)=>groq(env,system,input,format,max,model));
+ const candidates=providerCandidates(env);
+ const caller=createRateAwareCaller((system,input,format,max,id)=>callProvider(env,system,input,format,max,candidates.find(c=>c.id===id)),{candidates});
  const generate=caller.run;
  try{
   while(state.attempt<3){
@@ -471,8 +551,8 @@ export async function onRequest({request,env}){
  }catch(e){
   if(e.status===429){
    const seconds=Math.max(2,Math.ceil(Number(e.retry)||62));
-   const checkpoint=await sealCheckpoint({...state,issues:state.issues.slice(0,20)},binding,env.GROQ_API_KEY);
-   return reply({error:"Groq is temporarily rate limited. Lesson progress is saved; resume after the indicated interval.",retryAfter:seconds,checkpoint,phase,progressSaved:true},429);
+   const checkpoint=await sealCheckpoint({...state,issues:state.issues.slice(0,20)},binding,(env.ZAMBRIGHT_CHECKPOINT_KEY||env.GROQ_API_KEY||env.ZAMBRIGHT_AI_PILOT_CODE));
+   return reply({error:"The configured free AI providers are temporarily rate limited. Lesson progress is saved; resume after the indicated interval.",retryAfter:seconds,checkpoint,phase,progressSaved:true},429);
   }
   if(e.status===401||e.status===403)return reply({error:"Groq authentication or access failed. Contact the site administrator."},503);
   const reason=e.providerCode|| (e.name==="AbortError"?"timeout":"request_failed");
