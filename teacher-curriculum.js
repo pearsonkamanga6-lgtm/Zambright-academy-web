@@ -12,7 +12,7 @@ const selector=document.createElement("div");selector.className="grid";selector.
 selector.innerHTML='<label>Topic<select id="sourceTopic"></select></label><label>Subtopic<select id="sourceSubtopic"></select></label><label style="grid-column:1/-1">Specific competence<select id="sourceCompetence"></select></label><label id="sourceActivityLabel" style="grid-column:1/-1">Syllabus learning activity<select id="sourceActivity"></select></label>';
 $("single").insertBefore(selector,oldGrid);
 const info=document.createElement("div");info.className="hint";info.id="sourceDetails";info.hidden=true;$("single").append(info);
-const resources=document.createElement("fieldset");resources.id="localResourcePanel";resources.hidden=true;
+const resources=document.createElement("fieldset");resources.id="localResourcePanel";resources.hidden=true;if(typeof aiPanel!=="undefined")aiPanel.hidden=true;
 resources.innerHTML='<legend>Teaching and learning materials</legend><p class="hint">Choose locally available materials suitable for this lesson. Suggestions are optional ZamBright adaptations.</p><label>Resource preference<select id="resourcePreference"><option value="auto">Automatic — suggest locally available materials</option><option value="0">Local option 1</option><option value="1">Local option 2</option><option value="both">Show both local alternatives</option><option value="standard">Standard equipment / teacher selection</option><option value="custom">My own available materials</option></select></label><div id="resourceSuggestions" style="margin:10px 0"></div><label>Other available materials (optional)<input id="localCustom" placeholder="e.g. cardboard, maize seeds, string"></label>';
 $("lessonExtras").insertAdjacentElement("beforebegin",resources);
 function chosenActivity(){return selectedRow?.activities?.[Number($("sourceActivity").value)]||null}
@@ -98,6 +98,7 @@ const focusMap={
  "1.2.3.1":[[0,1,2],[3],[4],[5],[6],[7,8],[9],[10],[11]],"1.2.4.1":[[0],[1],[2]]
 };
 function renderSelection(){
+ aiPanel.hidden=true;
  selectedRow=sourceRows.find(r=>r.id===$("sourceCompetence").value)||null;
  prepared=preparedBase=-1;
  $("custom").hidden=true;$("autoCurriculum").hidden=!selectedRow;info.hidden=false;
@@ -140,8 +141,8 @@ function applyActivity(reset=false){
  $("topicSource").replaceChildren();
  const a=document.createElement("a");a.href=sourceURL(r);a.target="_blank";a.rel="noopener";a.textContent="CDC syllabus — PDF page "+r.page+(r.pageEnd>r.page?"–"+r.pageEnd:"");$("topicSource").append(a);
  info.hidden=false;info.textContent=(prepared>=0?"Detailed ZamBright teaching content is available for the selected activity.":"Source-backed planning draft. Subject-specific teaching detail still needs preparation.")+(r.note?" Source numbering note: "+r.note+".":"");
- $("generate").textContent=mode==="lesson"&&prepared<0?"Generate curriculum planning draft":"Generate editable draft";
- updateResources(reset);
+ $("generate").textContent=mode==="lesson"&&prepared<0?"Open manual planning template":"Generate editable draft";
+ updateResources(reset);updateAI();
 }
 function renderScheme(){
  if(mode!=="scheme")return;
@@ -177,6 +178,35 @@ function bankScheme(){
  if(w+rows.length-1>52)throw Error("Select a smaller group of competencies for the proposed weeks.");
  return '<h2>ZamBright Academy — Curriculum-based Scheme Draft</h2>'+meta()+'<p>Proposed pacing: one selected competency per week, '+p+' lessons per week. Confirm term allocation, teaching activities, resources and assessment with the school calendar and teaching module.</p>'+table(["Week","Topic / subtopic","Specific competence","Expected standard","Learning activities / resources","Source PDF page"],rows.map((r,i)=>[String(w+i),r.topicCode+" "+r.topic+" / "+r.subtopicCode+" "+r.subtopic,r.code+" "+r.competence,r.standard,(r.activities||[]).map(a=>a.text).join("; ")||"[Verify learning activities in syllabus]",String(r.page)]))+'<p><a href="'+esc(doc.pdf)+'">Official CDC syllabus</a> · Draft pacing only, not an official termly scheme.</p>';
 }
+const aiPanel=document.createElement("fieldset");
+aiPanel.id="groqLessonPanel";aiPanel.hidden=true;
+aiPanel.innerHTML='<legend>AI lesson generation — teacher pilot</legend><p class="hint">Generate a complete lesson with Groq GPT-OSS 120B and automatic quality checks. The teacher still reviews accuracy and suitability. No paid fallback. School and teacher names stay on this device.</p><label>Teacher pilot access code<input id="groqPilotCode" type="password" autocomplete="off" placeholder="Existing ZamBright teacher pilot code"></label><div class="actions"><button type="button" class="gold" id="groqGenerate">Generate complete lesson with AI</button></div><p id="groqStatus" role="status" aria-live="polite" class="hint"></p>';
+$("lessonExtras").insertAdjacentElement("afterend",aiPanel);
+let aiBusy=false;
+function updateAI(){aiPanel.hidden=mode!=="lesson"||manual||!selectedRow; $("groqGenerate").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;}
+function renderAIPlan(d,localMeta){
+ const p=d.plan,s=d.source;
+ const textList=xs=>'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+ return '<h2>ZamBright Academy — CBC Lesson Plan</h2>'+localMeta+'<p><strong>Topic:</strong> '+esc(s.topic)+'<br><strong>Subtopic:</strong> '+esc(s.subtopic)+'<br><strong>Specific competence:</strong> '+esc(s.code+" — "+s.competence)+'<br><strong>Expected standard:</strong> '+esc(s.standard)+'<br><strong>Syllabus activity:</strong> '+esc(s.activity)+'<br><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Official source page — verify extracted text</a></p><dl>'+field("Lesson goal",p.goal)+field("Rationale / real-life problem",p.scenario)+field("Prior knowledge",p.priorKnowledge)+field("General competences",p.generalCompetences.join("; "))+field("Learning environment / inclusion",p.adaptations)+'</dl><h3>Teaching and learning materials</h3>'+table(["Material","Quantity","Local alternative","How to use"],p.materials.map(x=>[x.item,x.quantity,x.alternative,x.use]))+'<p><strong>Preparation:</strong> '+esc(p.preparation)+'</p><p><strong>Safety:</strong> '+esc(p.safety)+'</p><h3>Lesson progression</h3>'+table(["Stage / time","Teacher activities","Learner activities","Assessment criteria"],p.stages.map(x=>[x.name+" — "+x.minutes+" min",x.teacher,x.learners,x.criteria]))+'<h3>Subject content and consolidation notes</h3>'+textList(p.teachingNotes)+(p.recordingTable.columns.length?'<h3>Recording table — learners enter actual observations</h3>'+table(p.recordingTable.columns,p.recordingTable.rows):'')+'<h3>Individual assessment and marking guide</h3>'+table(["Question","Expected response","Marks","Marking criteria"],p.assessment.map(x=>[x.question,x.answer,String(x.marks),x.marking]))+'<p><strong>Total:</strong> '+p.assessment.reduce((a,x)=>a+x.marks,0)+' marks</p><h3>Homework</h3><p>'+esc(p.homework)+'</p><p><strong>Expected response / criteria:</strong> '+esc(p.homeworkAnswer)+'</p><h3>Post-lesson evaluation</h3><p>Successes: ____________________</p><p>Challenges: ____________________</p><p>Follow-up: ____________________</p><p>AI draft passed automated structure and AI quality review. Teacher verification is required before classroom use. Original teaching suggestions are not official CDC text.</p>';
+}
+$("groqGenerate").onclick=async()=>{
+ if(aiBusy||!selectedRow||manual||mode!=="lesson")return;
+ const code=$("groqPilotCode").value.trim();if(!code){$("groqStatus").textContent="Enter the existing teacher pilot code.";return}
+ const rowId=selectedRow.id,docId=doc.id,activityIndex=Number($("sourceActivity").value),duration=Number(val("duration"));
+ if(val("date")&&val("date").slice(0,4)!==val("year")){$("groqStatus").textContent="Lesson date and academic year must agree.";return}
+ const localMeta=meta()+'<p><strong>Date:</strong> '+esc(val("date")||"________")+' · <strong>Class:</strong> '+esc(val("classSection")||"________")+' · <strong>Duration:</strong> '+duration+' minutes · <strong>Learners:</strong> '+esc(val("classSize")||"45 (suggested)")+'</p>';
+ const payload={id:rowId,docId,form:currentForm(),activityIndex,duration,classSize:Number(val("classSize"))||45,term:val("term"),focus:prepared>=0?selectedFocus()?.title||"":"",environment:val("environment"),materials:selectedPacks().map(x=>x.materials).join("; ")+" "+$("localCustom").value.trim(),prior:val("prior"),adaptation:val("adapt")};
+ aiBusy=true;updateAI();$("groqStatus").textContent="Generating lesson and running independent quality review…";$("result").hidden=true;
+ try{
+  const response=await fetch("/api/teacher-lesson",{method:"POST",headers:{"Content-Type":"application/json","X-ZamBright-Pilot":code},body:JSON.stringify(payload)});
+  const d=await response.json();
+  if(!response.ok||!d.validation?.structure||!d.validation?.review||!d.plan)throw Error((d.error||"AI generation failed.")+(Array.isArray(d.issues)?" "+d.issues.join("; "):""));
+  if(mode!=="lesson"||selectedRow?.id!==rowId||doc?.id!==docId||Number($("sourceActivity").value)!==activityIndex){$("groqStatus").textContent="Selection changed. Generate again for the new selection.";return}
+  $("output").innerHTML=renderAIPlan(d,localMeta);lastDraft=$("output").innerHTML;lastMode="lesson";$("result").hidden=false;
+  $("groqStatus").textContent="Passed automated timing, completeness and AI review. Read and verify before teaching.";$("result").scrollIntoView({behavior:"smooth"});
+ }catch(e){$("groqStatus").textContent=e.message||"AI generation failed. No plan accepted."}
+ finally{aiBusy=false;updateAI()}
+};
 function submit(){
  if(manual){legacy.generate();return}
  try{
@@ -206,11 +236,11 @@ function initialize(data){
  $("sourceSubtopic").onchange=()=>renderCompetence();
  $("sourceCompetence").onchange=renderSelection;$("sourceActivity").onchange=()=>applyActivity(true);
  const previousFocus=$("focus").onchange;$("focus").onchange=()=>{if(prepared>=0&&previousFocus)previousFocus();if(selectedRow){$("autoCompetence").textContent="Specific competence: "+selectedRow.code+" — "+selectedRow.competence;$("autoStandard").textContent="Expected standard (source extraction): "+selectedRow.standard}updateResources(true)};
- setMode=function(m){legacy.setMode(m);if(m==="lesson"||m==="scheme"||m==="assessment")renderSubject(true)};
+ setMode=function(m){legacy.setMode(m);if(m==="lesson"||m==="scheme"||m==="assessment")renderSubject(true);updateAI()};
  $("generate").onclick=submit;
  renderSubject(false);
- const tag=document.querySelector(".hero p:last-child");if(tag)tag.textContent=data.stats.competencies.toLocaleString()+" CDC competency entries · Forms 1–6 · Detailed Physics pilot · No AI credits required";
- const notice=$("controls").querySelector(".notice");if(notice)notice.textContent="Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. Choose a syllabus learning activity and local teaching materials. Source extraction is still being verified; prepared Physics activities have detailed classroom teaching content.";
+ const tag=document.querySelector(".hero p:last-child");if(tag)tag.textContent=data.stats.competencies.toLocaleString()+" CDC competency entries · Forms 1–6 · Detailed Physics pilot · Optional Groq AI pilot";
+ const notice=$("controls").querySelector(".notice");if(notice)notice.textContent="Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. Choose a syllabus learning activity and local teaching materials. Source extraction is still being verified; prepared Physics activities have detailed classroom teaching content. For other activities, choose AI generation to create a complete lesson instead of a blank planning template.";
  const sourceInfo=document.createElement("p");sourceInfo.className="hint";sourceInfo.textContent=data.stats.sourcesWithEntries+" of "+data.stats.sourceDocuments+" secondary syllabus documents contain extracted rows. This is not a certified complete curriculum. Source pages and original numbering are retained; term allocations are not inferred. Topic headings without a matched competence are marked as pending.";control.insertAdjacentElement("afterend",sourceInfo);
 }
 fetch("curriculum-bank-v2.json?v=20261214b").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(initialize).catch(e=>{status("The wider curriculum bank could not load. The original Physics pilot remains available; refresh to retry.")});
