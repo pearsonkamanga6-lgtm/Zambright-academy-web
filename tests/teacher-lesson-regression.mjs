@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const src=await fs.readFile(new URL("../functions/api/teacher-lesson.js",import.meta.url),"utf8");
-const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint,fitDiagram,diagramProblems,normalizeDiagram,linkNamedAids,worksheetReadinessIssues,providerCandidates,providerStatus,callProvider,createRateAwareCaller,validateSchemeRows,validateSkim,normalizeTable,tableProblems}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint,fitDiagram,diagramProblems,normalizeDiagram,linkNamedAids,worksheetReadinessIssues,providerCandidates,providerStatus,callProvider,createRateAwareCaller,validateSchemeRows,validateSkim,normalizeTable,tableProblems,normalizeAssessment,assessmentProblems}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
 const names=["Introduction","Exploration","Development and application","Individual assessment","Conclusion","Homework briefing"];
 const t="Learners explain the evidence and justify their decisions in pairs.";
 const aid=(id,title="Example worksheet")=>({id,title,content:"A complete example with a specific learner task and instructions.",audience:"learner",table:{columns:[],rows:[]},diagram:[],questions:[]});
@@ -111,6 +111,24 @@ const probe=await onRequest({request:taskReq({task:"test-providers"}),env});let 
 const rejectedProbe=await onRequest({request:new Request("https://example.invalid/api/teacher-lesson",{method:"POST",body:JSON.stringify({task:"test-providers"})}),env});assert.equal(rejectedProbe.status,401);assert.equal(probes,2);console.log("PASS unauthenticated provider tests blocked");
 
 test("short scenario-based assessment with two linked parts accepted structurally",()=>{const q={...p,assessment:[{question:"Explain how the learners should compare the two garden beds fairly.",answer:"Use identical plants and soil, vary water only.",marks:2,marking:"One mark each for controlling plant and soil conditions."},{question:"Recommend a watering investigation that helps the school decide how much water to use.",answer:"Compare different measured volumes and monitor plant growth.",marks:2,marking:"One mark for measured volumes and one for monitoring growth."}]};assert.deepEqual(validatePlan(q,80),[])});
-test("missing shared assessment scenario rejected",()=>{assert(validatePlan({...p,assessmentScenario:""},80).some(x=>x.includes("Missing assessmentScenario")))});
+test("missing shared assessment scenario rejected",()=>{assert(validatePlan({...p,assessmentScenario:""},80).some(x=>x.includes("Assessment scenario:")))});
 test("lesson may use no extra printable teaching aids where none needed",()=>{const q={...p,teachingAids:[],stages:p.stages.map(s=>({...s,teacher:s.teacher.replace(/Use \[TA-\d+\] to ask/,"Ask")}))};assert.deepEqual(validatePlan(q,80),[])});
 test("missing referenced aid still rejected even when empty inventory",()=>{assert(validateAidLinks({...p,teachingAids:[]}).some(x=>x.includes("Missing teaching aid TA-1")))});
+
+const oneScenario={assessmentScenario:"The school garden plants are wilting. The pupils need to decide how to compare watering methods.",assessment:[{question:"Propose a fair investigation and explain how the results could guide watering.",answer:"Keep plant type, soil and light the same, vary the water volume, measure growth and choose the suitable method from the evidence.",marks:4,marking:"1 mark each for control, varying water, measurement and evidence-based decision."}]};
+test("one substantive scenario-based assessment item is accepted",()=>{assert.deepEqual(validatePlan({...p,...oneScenario},80),[])});
+test("nested scenario item with alternate field names and string marks is normalized",()=>{const x=normalizeAssessment({assessment:{stimulus:oneScenario.assessmentScenario,tasks:[{task:oneScenario.assessment[0].question,expectedAnswer:oneScenario.assessment[0].answer,marks:"4 marks",markingGuide:oneScenario.assessment[0].marking}]}});assert.deepEqual(x.assessment,oneScenario.assessment);assert.equal(x.assessmentScenario,oneScenario.assessmentScenario);assert.deepEqual(assessmentProblems(x),[])});
+test("explicit structured marking allocations retain all criteria",()=>{const x=normalizeAssessment({assessmentScenario:oneScenario.assessmentScenario,assessment:[{question:"Explain your proposed method.",expectedResponse:"Compare controlled samples.",points:"2",rubric:[{criterion:"Controls",marks:1},{criterion:"Comparison",marks:"1 mark"}]}]});assert.equal(x.assessment[0].marking,"Controls (1 marks); Comparison (1 marks)");assert.equal(x.assessment[0].marks,2);assert.deepEqual(assessmentProblems(x),[])});
+test("incomplete marking reports exact task and field without inventing content",()=>{const x=normalizeAssessment({assessmentScenario:oneScenario.assessmentScenario,assessment:[{question:"Choose the method.",answer:"A",marks:"2 marks"}]});assert.deepEqual(assessmentProblems(x),["Assessment task 1: missing explicit scoring criteria (marking)"])});
+test("conflicting marks are rejected instead of guessing",()=>{const x=normalizeAssessment({assessmentScenario:oneScenario.assessmentScenario,assessment:[{question:"Explain your choice.",answer:"Use a fair comparison.",marks:2,points:3,marking:"One mark for evidence."}]});assert(assessmentProblems(x).some(x=>x.includes("marks must be")))});
+let focusCalls=0;
+const firstPlan={...p,assessment:[{question:"Explain the investigation.",answer:"Control variables.",marks:2}]};
+globalThis.fetch=async(u,o)=>{
+ const req=JSON.parse(o.body),input=JSON.parse(req.messages[1].content);let payload;
+ if(focusCalls===0)payload=firstPlan;
+ else if(focusCalls===1){assert(input.validationIssues.every(x=>x.startsWith("Assessment task")));assert(!input.previousDraft.stages);assert(req.messages[0].content.includes("Repair ONLY the assessment item"));payload={changes:{...oneScenario,goal:"Unrelated change must not be applied."}};}
+ else{assert.equal(input.plan.goal,p.goal);assert.deepEqual(input.plan.assessment,oneScenario.assessment);assert.deepEqual(input.plan.stages,p.stages);payload={pass:true,issues:[]};}
+ focusCalls++;
+ return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(payload)}}]});
+};
+const focused=await onRequest({request:request(),env});const focusedBody=await focused.json();assert.equal(focused.status,200,JSON.stringify(focusedBody));assert.equal(focusCalls,3);assert.equal(focusedBody.plan.goal,p.goal);console.log("PASS focused assessment correction preserves remaining lesson and requires independent review");
