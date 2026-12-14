@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="groq-json-v3";
+const VERSION="groq-json-v4";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
 const obj=properties=>({type:"object",properties,required:Object.keys(properties),additionalProperties:false});
@@ -19,9 +19,9 @@ export function validatePlan(p,duration){
  for(const k of ["goal","scenario","priorKnowledge","preparation","safety","homework","homeworkAnswer","adaptations"])if(!isText(p[k]))errors.push("Missing "+k);
  if(!list(p.generalCompetences,1,8,x=>isText(x,3)))errors.push("Missing general competences");
  if(!list(p.materials,2,15,x=>x&&["item","alternative","use"].every(k=>isText(x[k],2))&&isText(x.quantity,1)))errors.push("Incomplete resources");
- if(!list(p.stages,6,6,(s)=>s&&Number.isInteger(s.minutes)&&s.minutes>0&&["teacher","learners","criteria"].every(k=>isText(s[k],25))))errors.push("Incomplete lesson stages");
+ if(!list(p.stages,6,6,(s)=>s&&Number.isInteger(s.minutes)&&s.minutes>0&&["teacher","learners","criteria"].every(k=>isText(s[k],25))))errors.push("Incomplete lesson stages: expected six stages with names, positive integer minutes and detailed teacher, learner and assessment actions; received "+(Array.isArray(p.stages)?p.stages.length:"no stage array"));
  else {if(p.stages.some((s,i)=>s.name!==names[i]))errors.push("Wrong stage order");if(p.stages.reduce((a,s)=>a+s.minutes,0)!==duration)errors.push("Lesson minutes do not equal requested duration");}
- if(!list(p.teachingNotes,2,12,x=>isText(x,15)))errors.push("Missing teaching notes");
+ if(!list(p.teachingNotes,2,12,x=>isText(x,15)))errors.push("Missing teaching notes: expected at least two substantive explanation strings; received "+(Array.isArray(p.teachingNotes)?p.teachingNotes.length:"no notes array"));
  if(!list(p.assessment,3,8,x=>x&&isText(x.question)&&isText(x.answer,2)&&Number.isInteger(x.marks)&&x.marks>0&&x.marks<=20&&isText(x.marking,5)))errors.push("Incomplete assessment answers or marks");
  const t=p.recordingTable;if(!t||!list(t.columns,0,8,x=>isText(x,1))||!list(t.rows,0,15,r=>Array.isArray(r)&&r.length===t.columns.length&&r.every(c=>typeof c==="string")))errors.push("Invalid recording table");
  if(t?.rows?.length&&!t.columns?.length)errors.push("Recording table has no headings");
@@ -32,7 +32,7 @@ export function validatePlan(p,duration){
  if(/\b(?:the experiment showed|the results showed|the results were|learners observed that|observations confirmed|the experiment demonstrated that|foam height increased from)\b/i.test(all))errors.push("Possible invented experimental observation");
  return errors;
 }
-const planShape={goal:"actual goal",scenario:"actual scenario",priorKnowledge:"actual prior knowledge",generalCompetences:["competence"],materials:[{item:"material",quantity:"quantity",alternative:"alternative",use:"actual use"}],preparation:"actual preparation",safety:"actual safety guidance",stages:[{name:"Introduction",minutes:8,teacher:"actual teacher actions",learners:"actual learner actions",criteria:"observable criteria"}],teachingNotes:["actual explanation"],recordingTable:{columns:["Treatment","Measurement"],rows:[["A",""]]},assessment:[{question:"actual question",answer:"correct response",marks:2,marking:"mark allocation"}],homework:"actual task",homeworkAnswer:"correct response",adaptations:"actual adaptations"};
+const planShape={goal:"actual goal",scenario:"actual scenario",priorKnowledge:"actual prior knowledge",generalCompetences:["competence"],materials:[{item:"material",quantity:"quantity",alternative:"alternative",use:"actual use"}],preparation:"actual preparation",safety:"actual safety guidance",stages:names.map((name,i)=>({name,minutes:[8,22,24,16,6,4][i],teacher:"Actual teacher actions and questions for this stage",learners:"Actual specific learner tasks for this stage",criteria:"Observable evidence and success criteria for this stage"})),teachingNotes:["Actual subject explanation 1","Actual subject explanation 2","Actual subject explanation 3"],recordingTable:{columns:["Treatment","Measurement"],rows:[["A",""]]},assessment:[1,2,3].map(i=>({question:"actual distinct question "+i,answer:"correct response",marks:2,marking:"explicit mark allocation"})),homework:"actual task",homeworkAnswer:"correct response",adaptations:"actual adaptations"};
 function unwrap(d,kind){
  if(!d||typeof d!=="object"||Array.isArray(d))return d;
  if(kind==="plan"&&typeof d.goal==="string"||kind==="review"&&typeof d.pass==="boolean")return d;
@@ -42,7 +42,7 @@ function unwrap(d,kind){
 async function groq(env,system,input,format,max){
  const ac=new AbortController();const timer=setTimeout(()=>ac.abort(),45000);
  try{
-  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,messages:[{role:"system",content:system+"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Include all required stages, resources and assessments. "+JSON.stringify(format===schema?planShape:{pass:true,issues:[]})},{role:"user",content:JSON.stringify(input)}],reasoning_effort:"low",reasoning_format:"hidden",temperature:0.3,max_completion_tokens:max,stream:false,response_format:{type:"json_object"}}),signal:ac.signal});
+  const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:MODEL,messages:[{role:"system",content:system+"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Use all six stages shown, in exactly the order shown, with the exact stage names, and use the stage minutes specified in the input. Include at least two detailed teachingNotes strings, at least two materials, and at least three assessment items. Do not omit or rename any fields. "+JSON.stringify(format===schema?planShape:{pass:true,issues:[]})},{role:"user",content:JSON.stringify(input)}],reasoning_effort:"low",reasoning_format:"hidden",temperature:0.3,max_completion_tokens:max,stream:false,response_format:{type:"json_object"}}),signal:ac.signal});
   if(!r.ok){const e=new Error("provider");e.status=r.status;e.retry=r.headers.get("retry-after");try{const b=await r.json();const c=b?.error?.code;e.providerCode=typeof c==="string"&&/^[a-z0-9_-]{1,64}$/i.test(c)?c:"unknown"}catch{}throw e}
   const d=await r.json();const choice=d.choices?.[0];if(choice?.finish_reason!=="stop"||!choice?.message?.content){const e=new Error("Incomplete provider response");e.providerCode=choice?.finish_reason==="length"?"output_limit":"incomplete_response";throw e}
   try{return unwrap(JSON.parse(choice.message.content),format===schema?"plan":"review")}catch{const e=new Error("Invalid JSON");e.providerCode="invalid_json";throw e}
@@ -63,7 +63,8 @@ export async function onRequest({request,env}){
  try{const a=await env.ASSETS.fetch(new URL("/curriculum-bank-v2.json",request.url));if(!a.ok)throw Error("bank");const bank=await a.json();doc=bank.documents.find(d=>d.id===docId);row=doc?.rows.find(r=>r.id===id&&r.form===form)}catch{return reply({error:"Curriculum source unavailable."},503)}
  if(!row||!row.activities?.[activityIndex]||!row.standard)return reply({error:"This syllabus entry needs source verification before AI generation."},422);
  const source={subject:doc.subject,form,topic:row.topic,subtopic:row.subtopic,code:row.code,competence:row.competence,standard:row.standard,activity:row.activities[activityIndex].text,source:doc.pdf+"#page="+row.activities[activityIndex].page};
- const context={duration,classSize:Math.min(150,Math.max(1,Number(b.classSize)||45)),term:clean(b.term,20),focus:clean(b.focus,180),environment:clean(b.environment,120),materials:clean(b.materials,700),priorKnowledge:clean(b.prior,180),adaptation:clean(b.adaptation,180)};
+ const allocation=[Math.round(duration*.1),Math.round(duration*.275),Math.round(duration*.3),Math.round(duration*.2),Math.round(duration*.075)];allocation.push(duration-allocation.reduce((a,x)=>a+x,0));
+ const context={duration,stageMinutes:Object.fromEntries(names.map((name,i)=>[name,allocation[i]])),classSize:Math.min(150,Math.max(1,Number(b.classSize)||45)),term:clean(b.term,20),focus:clean(b.focus,180),environment:clean(b.environment,120),materials:clean(b.materials,700),priorKnowledge:clean(b.prior,180),adaptation:clean(b.adaptation,180)};
  let phase="generation";
  try{
   const plan=await groq(env,instructions,{source,context},schema,5000);
