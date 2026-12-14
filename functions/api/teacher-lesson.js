@@ -67,7 +67,8 @@ export function normalizePrimitive(e){
  if(!e||typeof e!=="object"||Array.isArray(e))return e;
  const kindName=v=>typeof v==="string"?({rectangle:"rect",label:"text",segment:"line"}[v.trim().toLowerCase()]||v.trim().toLowerCase()):null;
  const kinds=[e.kind,e.type,e.shape].filter(v=>v!=null&&v!=="").map(kindName);
- if(!kinds.length||kinds.some(k=>!k||k!==kinds[0]))return e;
+ if(!kinds.length)return e;
+ if(kinds.some(k=>!k||k!==kinds[0]))return {...e,kind:"conflicting shape identifiers"};
  const kind=kinds[0],out={...e,kind};
  const label=e.label??(kind==="text"?e.text:undefined)??(kind==="text"?undefined:"");
  if(typeof label==="string")out.label=label;
@@ -101,7 +102,7 @@ export function linkNamedAids(plan){
    if(title.split(/\s+/).length<2)continue;
    const pattern=title.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+");
    const re=new RegExp("(^|[^\\p{L}\\p{N}])("+pattern+")(?=$|[^\\p{L}\\p{N}])","iu");
-   result=result.replace(re,(_,prefix,matched)=>prefix+matched+" ["+id+"]");
+   result=result.replace(re,(whole,prefix,matched,offset,original)=>{const suffix=original.slice(offset+whole.length);if(/^\s*\[?\s*TA\s*[-\u2010-\u2015]?\s*\d+/i.test(suffix))return whole;return prefix+matched+" ["+id+"]";});
   }
   return result;
  };
