@@ -49,10 +49,31 @@ function renderList(){
  }
  for(const m of pdfOnly){
    const a=el('article');a.className='paper';const tag=el('span','PDF ONLY · INTERACTIVE INDEX PENDING');tag.className='tag';
-   a.append(tag,el('h3',m.title),el('p','Original paper available in the resource library; interactive marking is not ready.'));
-   const link=el('a','Open original paper library →');link.className='button';link.href='/?'+new URLSearchParams({service:'obc',category:'papers',subject:practiceSubject}).toString();a.append(link);host.append(a);
+   a.append(tag,el('h3',m.title),el('p','Interactive marking is not ready for this paper.'));
+   if(m.access_type==='free'&&m.storage_path){
+     const status=el('p','');status.className='muted';status.setAttribute('role','status');
+     const open=button('Open original PDF ↗',()=>openCataloguePDF(m,open,status),'primary');
+     a.append(open,status);
+   }else{
+     a.append(el('p','This paper is not available for free PDF access.'));
+     const link=el('a','View access options in the resource library →');link.className='button';link.href='/?'+new URLSearchParams({service:'obc',category:'papers',subject:practiceSubject}).toString();a.append(link);
+   }
+   host.append(a);
  }
  if(!list.length&&!pdfOnly.length)host.append(el('p','No papers match this subject and paper number. Choose another filter or check the original library.'));
+}
+async function openCataloguePDF(m,control,status){
+ if(m.access_type!=='free'||!m.storage_path||!practiceClient){status.textContent='This paper is not available for free PDF access.';return}
+ let w=null;control.disabled=true;status.textContent='Opening the selected paper…';
+ try{
+   w=window.open('about:blank','_blank');
+   if(w)w.opener=null;
+   const result=await practiceClient.storage.from('zambright-materials').createSignedUrl(m.storage_path,600);
+   if(result.error||!result.data?.signedUrl)throw Error(result.error?.message||'Secure PDF link unavailable.');
+   if(w&&!w.closed)w.location.href=result.data.signedUrl;else location.href=result.data.signedUrl;
+   status.textContent='Original PDF opened.';
+ }catch(e){if(w&&!w.closed)w.close();status.textContent='Could not open this PDF: '+(e.message||'Please retry.')+' Your paper selection is unchanged.'}
+ finally{control.disabled=false}
 }
 function setTab(n){
  const numbers=paperNumbers(practiceSubject);
@@ -70,7 +91,7 @@ async function loadPracticeDatabase(){
   const u=await practiceClient.auth.getUser();if(u.data?.user){const membership=await practiceClient.from('zambright_admins').select('user_id').eq('user_id',u.data.user.id).maybeSingle();if(membership.data){ownerReview=true;practiceUser=u.data.user;$('practiceImport').hidden=false}}
   $('reviewBanner').hidden=false;$('reviewBanner').textContent=ownerReview?'Owner review active. Unapproved answers are visible only to authorised owners. Approval is an explicit action.':'Owner sign-in required to review private question drafts. Open the owner dashboard and sign in first.';
  }
- const sources=[];for(let offset=0;;offset+=500){const result=await practiceClient.from('zambright_materials').select('id,title,subject,exam_year,paper_number,storage_path,page_count,grade').eq('status','published').eq('content_type','Past paper').order('id').range(offset,offset+499);if(result.error)throw result.error;sources.push(...(result.data||[]));if((result.data||[]).length<500)break}sourceCatalogue=sources;
+ const sources=[];for(let offset=0;;offset+=500){const result=await practiceClient.from('zambright_materials').select('id,title,subject,exam_year,paper_number,storage_path,page_count,grade,access_type').eq('status','published').eq('content_type','Past paper').order('id').range(offset,offset+499);if(result.error)throw result.error;sources.push(...(result.data||[]));if((result.data||[]).length<500)break}sourceCatalogue=sources;
  const rows=[];for(let offset=0;offset<100000;offset+=500){let query=practiceClient.from('zambright_practice_questions').select('material_id,question_code,sort_order,source_path,catalogue_path,source_page_count,source_sha256,question_text,regions,question_type,marks,correct_option,answer_text,explanation,source_reference,review_note,answer_status').order('material_id').order('sort_order').range(offset,offset+499);if(!ownerReview)query=query.eq('answer_status','approved');const result=await query;if(result.error)throw result.error;rows.push(...(result.data||[]));if((result.data||[]).length<500)break}
  const byId=new Map(sourceCatalogue.map(m=>[m.id,m])),group=new Map();
  for(const row of rows){const m=byId.get(row.material_id);if(!m||!(m.storage_path===row.source_path||(m.storage_path===row.catalogue_path&&row.source_path.startsWith('papers/practice/'+m.id+'/'))))continue;let p=group.get(m.id);if(!p){p={id:m.id,title:m.title,subject:m.subject,year:m.exam_year,paper:sourcePaperNumber(m),path:row.source_path,pages:row.source_page_count||m.page_count||0,questions:[],guides:{},reviewed:true,dbPractice:true};group.set(m.id,p)}
