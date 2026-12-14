@@ -180,7 +180,7 @@ function bankScheme(){
 }
 const aiPanel=document.createElement("fieldset");
 aiPanel.id="groqLessonPanel";aiPanel.hidden=true;
-aiPanel.innerHTML='<legend>AI planning tools — teacher pilot</legend><p class="hint">Uses the configured free AI provider pool for lesson plans, schemes of work and curriculum skimming. School and teacher names stay on this device. Review generated content before use.</p><p id="zbProviderStatus" class="hint">Checking configured AI providers…</p><label>Teacher pilot access code<input id="groqPilotCode" type="password" autocomplete="off" placeholder="Existing ZamBright teacher pilot code"></label><div class="actions"><button type="button" class="gold" id="groqGenerate">Generate complete lesson with AI</button><button type="button" id="zbAIScheme">Generate scheme of work with AI</button><button type="button" id="zbAISkim">Skim selected syllabus entry</button></div><p id="groqStatus" role="status" aria-live="polite" class="hint"></p>';
+aiPanel.innerHTML='<legend>AI planning tools — teacher pilot</legend><p class="hint">Uses the configured free AI provider pool for lesson plans, schemes of work and curriculum skimming. School and teacher names stay on this device. Review generated content before use.</p><p id="zbProviderStatus" class="hint">Checking configured AI providers…</p><label>Teacher pilot access code<input id="groqPilotCode" type="password" autocomplete="off" placeholder="Existing ZamBright teacher pilot code"></label><div class="actions"><button type="button" class="gold" id="groqGenerate">Generate complete lesson with AI</button><button type="button" id="zbAIScheme">Generate scheme of work with AI</button><button type="button" id="zbAISkim">Skim selected syllabus entry</button><button type="button" id="zbAITest">Test configured AI providers</button></div><p id="groqStatus" role="status" aria-live="polite" class="hint"></p>';
 $("lessonExtras").insertAdjacentElement("afterend",aiPanel);
 let aiBusy=false;
 function updateAI(){aiPanel.hidden=manual||!(mode==="scheme"||mode==="lesson"&&selectedRow);$("groqGenerate").hidden=mode!=="lesson";$("zbAISkim").hidden=mode!=="lesson";$("zbAIScheme").hidden=mode!=="scheme";$("groqGenerate").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;$("zbAISkim").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;$("zbAIScheme").disabled=aiBusy||!doc||!sourceRows.length;}
@@ -282,6 +282,17 @@ async function runCurriculumAI(task){
 }
 $("zbAIScheme").onclick=()=>runCurriculumAI("scheme");
 $("zbAISkim").onclick=()=>runCurriculumAI("skim");
+$("zbAITest").onclick=async()=>{
+ if(aiBusy)return;
+ const code=$("groqPilotCode").value.trim();if(!code){$("groqStatus").textContent="Enter the existing teacher pilot code.";return}
+ aiBusy=true;updateAI();$("zbAITest").disabled=true;$("groqStatus").textContent="Testing each configured provider independently…";
+ try{
+  const r=await fetch("/api/teacher-lesson",{method:"POST",headers:{"Content-Type":"application/json","X-ZamBright-Pilot":code},body:JSON.stringify({task:"test-providers"})});
+  const d=await r.json();if(!r.ok||!Array.isArray(d.results))throw Error(d.error||"Provider test failed.");
+  $("groqStatus").textContent=d.results.map(x=>x.provider+" / "+x.model+": "+(x.pass?"PASS — live JSON response":x.status==="response received"?"FAIL — output did not match test":x.status)).join(" · ")+" · Connectivity test only, not lesson approval.";
+ }catch(e){$("groqStatus").textContent=e.message||"Provider test failed."}finally{aiBusy=false;updateAI();$("zbAITest").disabled=false}
+};
+
 function submit(){
  if(manual){window.zbTeachingAids?.clear();legacy.generate();return}
  try{
