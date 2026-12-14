@@ -39,7 +39,7 @@ function makeAids(d){
  const p=d.plan;
  const aids=(p.teachingAids||[]).map(a=>({...a}));
  if(p.recordingTable?.columns?.length)aids.push({id:"Recording sheet",title:"Observation and recording sheet",audience:"learner",content:"Enter your actual measurements or observations as instructed in the lesson. Do not invent results.",table:p.recordingTable,diagram:[],questions:[]});
- if(p.assessment?.length)aids.push({id:"Assessment sheet",title:"Individual class exercise",audience:"learner",content:"Answer each question. Use the relevant teaching aid or recording sheet when instructed.",table:{columns:[],rows:[]},diagram:[],questions:p.assessment.map(q=>({text:q.question+" ("+q.marks+" marks)",lines:Math.min(6,Math.max(2,q.marks))}))});
+ if(p.assessment?.length)aids.push({id:"Assessment sheet",title:"Scenario-based classroom assessment",audience:"learner",content:"Scenario\n"+(p.assessmentScenario||"")+"\n\nTasks: Use the situation above to answer each part. Show your reasoning where required.",table:{columns:[],rows:[]},diagram:[],questions:p.assessment.map(q=>({text:q.question+" ("+q.marks+" marks)",lines:Math.min(6,Math.max(2,q.marks))}))});
  return aids;
 }
 function aidHTML(a,source){
