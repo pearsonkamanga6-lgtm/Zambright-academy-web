@@ -1,0 +1,36 @@
+// Run: node tests/teacher-lesson-regression.mjs
+// Offline regression suite: no actual API calls or secrets.
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+const src=await fs.readFile(new URL("../functions/api/teacher-lesson.js",import.meta.url),"utf8");
+const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+const names=["Introduction","Exploration","Development and application","Individual assessment","Conclusion","Homework briefing"];
+const t="Learners explain the evidence and justify their decisions in pairs.";
+const aid=(id,title="Example worksheet")=>({id,title,content:"A complete example with a specific learner task and instructions.",audience:"learner",table:{columns:[],rows:[]},diagram:[],questions:[]});
+const p=Object.fromEntries(["goal","scenario","priorKnowledge","preparation","safety","homework","homeworkAnswer","adaptations","crossCutting"].map(k=>[k,t]));
+Object.assign(p,{generalCompetences:["Problem solving"],learningEnvironment:{natural:"Not used in this lesson",artificial:"Classroom and prepared materials",technological:"Not used in this lesson"},teachingAids:[aid("TA-1"),aid("TA-2")],materials:[{item:"cups",quantity:"9",alternative:"jars",use:"compare samples"},{item:"ruler",quantity:"1",alternative:"tape",use:"measure height"}],stages:names.map((name,i)=>({name,minutes:stageAllocation(80)[i],teacher:"Use [TA-"+(i===2?2:1)+"] to ask questions and discuss the learners' responses.",learners:t,criteria:t,bridge:t})),teachingNotes:[t,t],recordingTable:{columns:[],rows:[]},assessment:[1,2,3].map(i=>({question:t,answer:"One control is cup size.",marks:1,marking:"One mark for suitable control."}))});
+let count=0;
+const test=(label,fn)=>{fn();console.log("PASS "+(++count)+" "+label)};
+test("complete baseline",()=>assert.deepEqual(validatePlan(p,80),[]));
+test("one changed stage preserves six",()=>{const next=applyLessonPatch(p,{changes:{stages:[{name:names[2],teacher:"Use [TA-2] to discuss the actual learner evidence."}]}},80);assert.equal(next.stages.length,6);assert.equal(next.stages[0].teacher,p.stages[0].teacher);assert.deepEqual(validatePlan(next,80),[])});
+test("one changed aid preserves all other aids",()=>{const next=applyLessonPatch(p,{changes:{teachingAids:[{id:"TA-2",title:"Revised task cards"}]}},80);assert.equal(next.teachingAids.length,2);assert.equal(next.teachingAids[0].title,p.teachingAids[0].title);assert.deepEqual(validatePlan(next,80),[])});
+const broken={...p,teachingAids:[p.teachingAids[1]],stages:[{...p.stages[2],teacher:"Use [TA-1] to discuss the actual learner evidence."}]};
+test("reported failure is reproduced",()=>{const errors=validatePlan(broken,80);assert(errors.some(x=>x.includes("Missing teaching aid TA-1")));assert(errors.some(x=>x.includes("TA-2 is not connected")));assert(errors.some(x=>x.includes("received 1")))});
+test("missing five stages and exact missing aid recovered without loss",()=>{const next=applyLessonPatch(broken,{changes:{teachingAids:[aid("TA-1")],stages:[...p.stages.filter((_,i)=>i!==2),{name:names[2],teacher:"Use [TA-2] to discuss learner evidence and findings."}]}},80);assert.deepEqual(validatePlan(next,80),[]);assert.equal(next.stages.length,6);assert.equal(next.teachingAids.length,2)});
+test("partial repair still missing stages is rejected",()=>{const next=applyLessonPatch(broken,{changes:{teachingAids:[aid("TA-1")]}},80);assert(validatePlan(next,80).some(x=>x.includes("received 1")))});
+test("referenced aid cannot be removed",()=>assert.equal(applyLessonPatch(p,{changes:{},removeAidIds:["TA-1"]},80),null));
+test("duplicate stage edits rejected",()=>assert.equal(applyLessonPatch(p,{changes:{stages:[{name:names[0]},{name:names[0]}]}},80),null));
+test("invalid stage name rejected",()=>assert.equal(applyLessonPatch(p,{changes:{stages:[{name:"Random stage"}]}},80),null));
+test("typographic dash is not a missing resource",()=>{const q={...p,stages:p.stages.map(s=>({...s,teacher:s.teacher.replace("TA-","TA‑")}))};assert.deepEqual(validateAidLinks(q),[])});
+test("genuinely missing ID remains blocked",()=>{const q={...p,stages:p.stages.map((s,i)=>i===2?{...s,teacher:"Use [TA-9] to discuss evidence."}:s)};assert(validateAidLinks(q).some(x=>x.includes("Missing teaching aid TA-9")))});
+test("server normalizes stage order and timing without inventing content",()=>{const q=normalizeLesson({...p,stages:p.stages.map(s=>({...s,minutes:999})).reverse()},80);assert.deepEqual(q.stages.map(s=>s.name),names);assert.deepEqual(q.stages.map(s=>s.minutes),stageAllocation(80));assert.equal(q.stages[0].teacher,p.stages[0].teacher)});
+const env={GROQ_API_KEY:"test",ZAMBRIGHT_AI_PILOT_CODE:"test",ASSETS:{fetch:async()=>Response.json({documents:[{id:"1",subject:"Chemistry",pdf:"https://example.invalid",rows:[{id:"r",form:1,standard:"Apply inquiry",activities:[{text:"Investigate",page:1}]}]}]})}};
+const request=()=>new Request("https://example.invalid/api/teacher-lesson",{method:"POST",headers:{"X-ZamBright-Pilot":"test"},body:JSON.stringify({duration:80,form:1,id:"r",docId:"1",activityIndex:0,classSize:45})});
+const correctedPatch={changes:{teachingAids:[aid("TA-1")],stages:[...p.stages.filter((_,i)=>i!==2),{name:names[2],teacher:"Use [TA-2] to discuss learner evidence and findings."}]}};
+const reviewPatch={changes:{stages:[{name:names[0],teacher:"Use [TA-1] to ask learners the initial practical question and record their ideas."}]}};
+let i=0;
+const responses=[broken,correctedPatch,{pass:false,issues:["Clarify introductory question."]},reviewPatch,{pass:true,issues:[]}];
+globalThis.fetch=async(url,opts)=>{const input=JSON.parse(JSON.parse(opts.body).messages[1].content);if(i===1)assert.equal(input.previousDraft.stages.length,1);if(i===2||i===4){assert.equal(input.plan.stages.length,6);assert.deepEqual(validatePlan(input.plan,80),[])}return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(responses[i++])}}]})};
+const result=await onRequest({request:request(),env}),body=await result.json();
+test("complete flow repairs structural and review issues before acceptance",()=>{assert.equal(result.status,200,JSON.stringify(body));assert.equal(i,5);assert.equal(body.plan.stages.length,6);assert.equal(body.validation.review,true)});
+console.log(count+" regression tests passed");
