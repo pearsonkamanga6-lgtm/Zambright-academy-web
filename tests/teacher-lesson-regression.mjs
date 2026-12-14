@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const src=await fs.readFile(new URL("../functions/api/teacher-lesson.js",import.meta.url),"utf8");
-const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
 const names=["Introduction","Exploration","Development and application","Individual assessment","Conclusion","Homework briefing"];
 const t="Learners explain the evidence and justify their decisions in pairs.";
 const aid=(id,title="Example worksheet")=>({id,title,content:"A complete example with a specific learner task and instructions.",audience:"learner",table:{columns:[],rows:[]},diagram:[],questions:[]});
@@ -34,3 +34,23 @@ globalThis.fetch=async(url,opts)=>{const input=JSON.parse(JSON.parse(opts.body).
 const result=await onRequest({request:request(),env}),body=await result.json();
 test("complete flow repairs structural and review issues before acceptance",()=>{assert.equal(result.status,200,JSON.stringify(body));assert.equal(i,5);assert.equal(body.plan.stages.length,6);assert.equal(body.validation.review,true)});
 console.log(count+" regression tests passed");
+
+test("Groq reset duration parser",()=>{assert.equal(resetSeconds("7.66s"),7.66);assert.equal(resetSeconds("1m2s"),62);assert.equal(providerDelay({retry:null,tokenReset:null}),62);assert.equal(providerDelay({retry:null,tokenReset:"26s"}),28)});
+const checkpoint=await sealCheckpoint({attempt:0,step:"review",plan:p,issues:[],lastFailure:"structure",generationModel:"openai/gpt-oss-120b"},"binding","test-key",100);
+assert((await openCheckpoint(checkpoint,"binding","test-key",101)).step==="review");
+assert.equal(await openCheckpoint(checkpoint,"other","test-key",101),null);
+assert.equal(await openCheckpoint(checkpoint,"binding","wrong-key",101),null);
+assert.equal(await openCheckpoint(checkpoint+"x","binding","test-key",101),null);
+assert.equal(await openCheckpoint(checkpoint,"binding","test-key",100+31*60000),null);
+console.log("PASS signed checkpoint binding, expiry and tamper rejection");
+let calls=[];
+globalThis.fetch=async(url,opts)=>{
+ const b=JSON.parse(opts.body),input=JSON.parse(b.messages[1].content);calls.push({model:b.model,review:!!input.plan});
+ if(calls.length===1)return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(p)}}]});
+ return Response.json({error:{code:"rate_limit_exceeded"}},{status:429,headers:{"x-ratelimit-reset-tokens":"26s"}});
+};
+let first=await onRequest({request:request(),env});let paused=await first.json();
+assert.equal(first.status,429,JSON.stringify(paused));assert(paused.progressSaved&&paused.checkpoint);assert.equal(paused.retryAfter,28);assert.equal(calls.length,3);
+globalThis.fetch=async(url,opts)=>{const input=JSON.parse(JSON.parse(opts.body).messages[1].content);assert.equal(input.plan.stages.length,6);return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify({pass:true,issues:[]})}}]})};
+const resumedReq=()=>new Request("https://example.invalid/api/teacher-lesson",{method:"POST",headers:{"X-ZamBright-Pilot":"test"},body:JSON.stringify({duration:80,form:1,id:"r",docId:"1",activityIndex:0,classSize:45,checkpoint:paused.checkpoint})});
+let resumed=await onRequest({request:resumedReq(),env});let resumedBody=await resumed.json();assert.equal(resumed.status,200,JSON.stringify(resumedBody));assert(resumedBody.validation.review);assert.equal(resumedBody.plan.stages.length,6);console.log("PASS 429 during review resumes existing lesson directly at review");
