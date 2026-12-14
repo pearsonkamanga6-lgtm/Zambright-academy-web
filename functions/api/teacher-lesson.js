@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="multi-ai-v17";
+const VERSION="multi-ai-v18-verified";
 const BACKUP="openai/gpt-oss-20b";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
@@ -207,6 +207,36 @@ export function worksheetReadinessIssues(a){
  if(promisedData.test(tasks)&&!numeric.test(stimulus)&&!explicitExternal.test(tasks))issues.push(id+" refers to numerical data shown or supplied but no numeric inputs appear in its content, table, diagram or questions. Give the actual labelled hypothetical values and units (not the answers).");
  return issues;
 }
+// Normalize only clearly equivalent table representations. Do not guess missing headings,
+// add unprovided observations, or truncate rows to pass validation.
+export function normalizeTable(t){
+ if(!plain(t))return t;
+ const columns=t.columns??t.headers??t.headings;
+ const rows=t.rows??t.data;
+ if(!Array.isArray(columns)||!Array.isArray(rows))return t;
+ const names=columns.map(c=>typeof c==="string"?c:plain(c)&&typeof c.label==="string"?c.label:c);
+ if(!names.every(c=>typeof c==="string"&&c.trim())||new Set(names).size!==names.length)return {...t,columns:names,rows};
+ const asCell=v=>v===null?"":typeof v==="number"&&Number.isFinite(v)?String(v):v;
+ const data=rows.map(row=>{
+  if(Array.isArray(row))return row.map(asCell);
+  if(plain(row)&&Object.keys(row).length===names.length&&names.every(k=>Object.hasOwn(row,k)))return names.map(k=>asCell(row[k]));
+  return row;
+ });
+ return {columns:names,rows:data};
+}
+export function tableProblems(t,maxColumns,maxRows){
+ if(!plain(t))return ["expected table object with columns and rows"];
+ if(!Array.isArray(t.columns))return ["columns must be a list of heading strings"];
+ if(!Array.isArray(t.rows))return ["rows must be a list of row arrays"];
+ const errors=[];
+ if(t.columns.length>maxColumns)errors.push("too many columns: maximum "+maxColumns);
+ if(t.rows.length>maxRows)errors.push("too many rows: maximum "+maxRows);
+ if(t.columns.some(c=>!isText(c,1)))errors.push("one or more headings are missing or not text");
+ if(new Set(t.columns).size!==t.columns.length)errors.push("duplicate headings");
+ if(!t.columns.length&&t.rows.length)errors.push("rows supplied without headings");
+ t.rows.forEach((row,i)=>{if(!Array.isArray(row))errors.push("row "+(i+1)+" is not an array");else if(row.length!==t.columns.length)errors.push("row "+(i+1)+" has "+row.length+" cells, expected "+t.columns.length);else if(row.some(c=>typeof c!=="string"))errors.push("row "+(i+1)+" contains non-text cells");});
+ return errors;
+}
 export function validatePrintables(p){
  const errors=[];
  const env=p.learningEnvironment;
@@ -215,7 +245,7 @@ export function validatePrintables(p){
  for(const a of Array.isArray(p.teachingAids)?p.teachingAids:[]){
   if(!a||!["learner","teacher","display"].includes(a.audience)){errors.push("Specify learner, teacher or display audience for "+(a?.id||"teaching aid"));continue;}
   const t=a.table;
-  if(!t||!list(t.columns,0,10,x=>isText(x,1))||!list(t.rows,0,30,row=>Array.isArray(row)&&row.length===t.columns.length&&row.every(c=>typeof c==="string"))||(!t.columns.length&&t.rows.length))errors.push("Invalid printable table in "+a.id);
+  for(const issue of tableProblems(t,10,30).slice(0,4))errors.push("Printable table "+a.id+": "+issue);
   for(const issue of diagramProblems(a.diagram).slice(0,6))errors.push("Printable diagram "+a.id+": "+issue);
   if(!list(a.questions,0,20,q=>q&&isText(q.text,5)&&Number.isInteger(q.lines)&&q.lines>=0&&q.lines<=12))errors.push("Invalid worksheet questions or response spaces in "+a.id);
   errors.push(...worksheetReadinessIssues(a));
@@ -251,7 +281,7 @@ export function validatePlan(p,duration){
  }
  if(!list(p.teachingNotes,2,12,x=>isText(x,15)))errors.push("Missing teaching notes: expected at least two substantive explanation strings; received "+(Array.isArray(p.teachingNotes)?p.teachingNotes.length:"no notes array"));
  if(!list(p.assessment,3,8,x=>x&&isText(x.question)&&isText(x.answer,2)&&Number.isInteger(x.marks)&&x.marks>0&&x.marks<=20&&isText(x.marking,5)))errors.push("Incomplete assessment answers or marks");
- const t=p.recordingTable;if(!t||!list(t.columns,0,8,x=>isText(x,1))||!list(t.rows,0,15,r=>Array.isArray(r)&&r.length===t.columns.length&&r.every(c=>typeof c==="string")))errors.push("Invalid recording table");
+ const t=p.recordingTable;for(const issue of tableProblems(t,8,15).slice(0,4))errors.push("Recording table: "+issue);
  if(t?.rows?.length&&!t.columns?.length)errors.push("Recording table has no headings");
  if(Array.isArray(t?.rows)&&t.rows.some(r=>Array.isArray(r)&&r.slice(1).some(c=>typeof c!=="string"||c.trim()!=="")))errors.push("Recording table contains pre-filled observations; all measurement cells must be blank");
  const all=JSON.stringify(p);
@@ -296,7 +326,8 @@ export function normalizeLesson(plan,duration){
   });
   if(out.stages.length===6&&new Set(out.stages.map(s=>s?.name)).size===6&&out.stages.every(s=>names.includes(s?.name)))out.stages.sort((a,b)=>names.indexOf(a.name)-names.indexOf(b.name));
  }
- if(Array.isArray(out.teachingAids))out.teachingAids=out.teachingAids.map(a=>plain(a)&&aidId(a.id)?{...a,id:aidId(a.id),diagram:normalizeDiagram(a.diagram)}:a);
+ if(Array.isArray(out.teachingAids))out.teachingAids=out.teachingAids.map(a=>plain(a)&&aidId(a.id)?{...a,id:aidId(a.id),diagram:normalizeDiagram(a.diagram),table:normalizeTable(a.table)}:a);
+ out.recordingTable=normalizeTable(out.recordingTable);
  return linkNamedAids(out);
 }
 export function applyLessonPatch(plan,patch,duration){
@@ -537,14 +568,27 @@ async function curriculumTask(b,env,request,reply){
   return reply({error:"No configured free provider completed this curriculum task. Check provider availability and try again.",diagnostic:e.providerCode||"provider_failed"},502);
  }
 }
+// Authenticated, low-token provider probes. No secret or provider response body is returned.
+async function testConfiguredProviders(env,reply){
+ const candidates=providerCandidates(env);
+ const results=await Promise.all(candidates.map(async c=>{
+  const started=Date.now();
+  try{
+   const data=await callProvider(env,"Return a JSON object with summary, points and limitations. The summary must be 'A complete circuit permits current to flow.' The points list must contain 'Closed circuit'. The limitations list must be empty.",{source:"A complete circuit permits current to flow."},skimSchema,300,c);
+   return {provider:c.provider,model:c.model,pass:validateSkim(data)&&data.summary==="A complete circuit permits current to flow."&&data.points.includes("Closed circuit"),status:"response received",elapsedMs:Date.now()-started};
+  }catch(e){return {provider:c.provider,model:c.model,pass:false,status:e.status===429?"rate limited":e.status===401||e.status===403?"authentication or access denied":"request or output failed",httpStatus:e.status||null,elapsedMs:Date.now()-started};}
+ }));
+ return reply({task:"test-providers",results,warning:"Connectivity and simple JSON only; this is not a full lesson-quality test."});
+}
 export async function onRequest({request,env}){
  const reply=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  if(request.headers.get("Origin")&&request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Origin not permitted."},403);
- if(request.method==="GET")return reply({ready:providerCandidates(env).length>0&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"JSON output, worksheet stimulus and table preflight, competence-aligned assessment, full independent review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true,tasks:["lesson","scheme","skim"]});
+ if(request.method==="GET")return reply({ready:providerCandidates(env).length>0&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"JSON output, worksheet stimulus and table preflight, competence-aligned assessment, full independent review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true,tasks:["lesson","scheme","skim","test-providers"]});
  if(request.method!=="POST")return reply({error:"Use POST."},405);
  if(!providerCandidates(env).length||!env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"AI teacher pilot is not configured."},503);
  if(request.headers.get("X-ZamBright-Pilot")!==env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"Incorrect or missing teacher pilot code."},401);
  let b;try{if(Number(request.headers.get("Content-Length")||0)>112000)return reply({error:"Request too large."},413);const raw=await request.text();if(raw.length>112000)return reply({error:"Request too large."},413);b=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400)}
+ if(b?.task==="test-providers")return testConfiguredProviders(env,reply);
  if(b?.task==="scheme"||b?.task==="skim")return curriculumTask(b,env,request,reply);
  const duration=Number(b?.duration),form=Number(b?.form),activityIndex=Number(b?.activityIndex),id=clean(b?.id,100),docId=clean(b?.docId,40);
  if(![40,60,80,120].includes(duration)||!Number.isInteger(form)||form<1||form>6||!Number.isInteger(activityIndex)||activityIndex<0||!id||!docId)return reply({error:"Choose a valid curriculum entry, activity and duration."},400);
