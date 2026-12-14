@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const src=await fs.readFile(new URL("../functions/api/teacher-lesson.js",import.meta.url),"utf8");
-const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint,fitDiagram,diagramProblems,normalizeDiagram,linkNamedAids,worksheetReadinessIssues,providerCandidates,providerStatus,callProvider,createRateAwareCaller,validateSchemeRows,validateSkim,normalizeTable,tableProblems,normalizeAssessment,assessmentProblems}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint,fitDiagram,diagramProblems,normalizeDiagram,linkNamedAids,worksheetReadinessIssues,providerCandidates,providerStatus,callProvider,createRateAwareCaller,validateSchemeRows,validateSkim,normalizeTable,tableProblems,normalizeAssessment,assessmentProblems,answerCompletionTargets,applyAnswerCompletions}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
 const names=["Introduction","Exploration","Development and application","Individual assessment","Conclusion","Homework briefing"];
 const t="Learners explain the evidence and justify their decisions in pairs.";
 const aid=(id,title="Example worksheet")=>({id,title,content:"A complete example with a specific learner task and instructions.",audience:"learner",table:{columns:[],rows:[]},diagram:[],questions:[]});
@@ -121,14 +121,42 @@ test("nested scenario item with alternate field names and string marks is normal
 test("explicit structured marking allocations retain all criteria",()=>{const x=normalizeAssessment({assessmentScenario:oneScenario.assessmentScenario,assessment:[{question:"Explain your proposed method.",expectedResponse:"Compare controlled samples.",points:"2",rubric:[{criterion:"Controls",marks:1},{criterion:"Comparison",marks:"1 mark"}]}]});assert.equal(x.assessment[0].marking,"Controls (1 marks); Comparison (1 marks)");assert.equal(x.assessment[0].marks,2);assert.deepEqual(assessmentProblems(x),[])});
 test("incomplete marking reports exact task and field without inventing content",()=>{const x=normalizeAssessment({assessmentScenario:oneScenario.assessmentScenario,assessment:[{question:"Choose the method.",answer:"A",marks:"2 marks"}]});assert.deepEqual(assessmentProblems(x),["Assessment task 1: missing explicit scoring criteria (marking)"])});
 test("conflicting marks are rejected instead of guessing",()=>{const x=normalizeAssessment({assessmentScenario:oneScenario.assessmentScenario,assessment:[{question:"Explain your choice.",answer:"Use a fair comparison.",marks:2,points:3,marking:"One mark for evidence."}]});assert(assessmentProblems(x).some(x=>x.includes("marks must be")))});
-let focusCalls=0;
-const firstPlan={...p,assessment:[{question:"Explain the investigation.",answer:"Control variables.",marks:2}]};
+
+const firstPlan={...p,...oneScenario,assessment:[{...oneScenario.assessment[0],answer:undefined}]};
+test("missing answer repair targets only exact incomplete fields",()=>{const targets=answerCompletionTargets(firstPlan);assert.equal(targets.length,1);assert.equal(targets[0].taskIndex,1);assert.deepEqual(targets[0].missing,["answer"]);assert.equal(targets[0].question,oneScenario.assessment[0].question);});
+test("completion cannot change question marks rubric or other fields",()=>{const fixed=applyAnswerCompletions(firstPlan,{completions:[{taskIndex:1,answer:oneScenario.assessment[0].answer,marking:"wrong replacement",marks:99,question:"changed question"}]});assert.deepEqual(fixed.assessment,oneScenario.assessment);assert.deepEqual(fixed.stages,p.stages);assert.equal(fixed.goal,p.goal);});
+test("empty placeholder or wrong-index completion rejected",()=>{for(const answer of ["","N/A","see above","placeholder"])assert.equal(applyAnswerCompletions(firstPlan,{completions:[{taskIndex:1,answer,marking:""}]}),null);assert.equal(applyAnswerCompletions(firstPlan,{completions:[{taskIndex:2,answer:"Valid answer",marking:""}]}),null);});
+test("a general correction cannot remove a valid assessment answer",()=>{assert.equal(applyLessonPatch({...p,...oneScenario},{changes:{assessment:[{...oneScenario.assessment[0],answer:""}]}},80),null);});
+let focusCalls=0,completionModels=[];
 globalThis.fetch=async(u,o)=>{
  const req=JSON.parse(o.body),input=JSON.parse(req.messages[1].content);let payload;
- if(focusCalls===0)payload=firstPlan;
- else if(focusCalls===1){assert(input.validationIssues.every(x=>x.startsWith("Assessment task")));assert(!input.previousDraft.stages);assert(req.messages[0].content.includes("Repair ONLY the assessment item"));payload={changes:{...oneScenario,goal:"Unrelated change must not be applied."}};}
- else{assert.equal(input.plan.goal,p.goal);assert.deepEqual(input.plan.assessment,oneScenario.assessment);assert.deepEqual(input.plan.stages,p.stages);payload={pass:true,issues:[]};}
+ if(focusCalls===0){assert.equal(req.response_format.type,"json_schema");assert.equal(req.response_format.json_schema.strict,true);assert(req.response_format.json_schema.schema.properties.assessment.items.required.includes("answer"));payload=firstPlan;}
+ else if(focusCalls===1||focusCalls===2){
+  assert.equal(req.response_format.json_schema.name,"assessment_completion");
+  assert.equal(req.response_format.json_schema.strict,true);
+  assert.deepEqual(input.tasks[0].missing,["answer"]);
+  assert(!input.previousDraft);assert.equal(input.tasks[0].question,oneScenario.assessment[0].question);
+  completionModels.push(req.model);
+  payload={completions:[{taskIndex:1,answer:focusCalls===1?"":oneScenario.assessment[0].answer,marking:"replacement ignored"}]};
+ }else{assert.equal(input.plan.goal,p.goal);assert.deepEqual(input.plan.assessment,oneScenario.assessment);assert.deepEqual(input.plan.stages,p.stages);payload={pass:true,issues:[]};}
  focusCalls++;
  return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(payload)}}]});
 };
-const focused=await onRequest({request:request(),env});const focusedBody=await focused.json();assert.equal(focused.status,200,JSON.stringify(focusedBody));assert.equal(focusCalls,3);assert.equal(focusedBody.plan.goal,p.goal);console.log("PASS focused assessment correction preserves remaining lesson and requires independent review");
+const focused=await onRequest({request:request(),env});const focusedBody=await focused.json();assert.equal(focused.status,200,JSON.stringify(focusedBody));assert.equal(focusCalls,4);assert.equal(new Set(completionModels).size,2);assert.equal(focusedBody.plan.goal,p.goal);console.log("PASS exact reported missing answer: incomplete model output falls through to another model, valid lesson preserved, independent review still required");
+let failedCalls=0;
+globalThis.fetch=async(u,o)=>{
+ const req=JSON.parse(o.body);failedCalls++;
+ const payload=req.response_format.json_schema?.name==="cbc_lesson"?firstPlan:{completions:[{taskIndex:1,answer:"",marking:""}]};
+ return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(payload)}}]});
+};
+const pending=await onRequest({request:request(),env});const pendingBody=await pending.json();assert.equal(pending.status,503,JSON.stringify(pendingBody));assert.equal(pendingBody.diagnostic,"assessment_completion_pending");assert(pendingBody.progressSaved&&pendingBody.checkpoint);assert.equal(failedCalls,3);
+let resumedCalls=0;
+globalThis.fetch=async(u,o)=>{
+ const req=JSON.parse(o.body),input=JSON.parse(req.messages[1].content);resumedCalls++;
+ assert.notEqual(req.response_format.json_schema?.name,"cbc_lesson");
+ const payload=req.response_format.json_schema?.name==="assessment_completion"?{completions:[{taskIndex:1,answer:oneScenario.assessment[0].answer,marking:""}]}:{pass:true,issues:[]};
+ if(payload.pass)assert.deepEqual(input.plan.assessment,oneScenario.assessment);
+ return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(payload)}}]});
+};
+const resumedAnswerReq=new Request("https://example.invalid/api/teacher-lesson",{method:"POST",headers:{"X-ZamBright-Pilot":"test"},body:JSON.stringify({duration:80,form:1,id:"r",docId:"1",activityIndex:0,classSize:45,checkpoint:pendingBody.checkpoint})});
+const resumedAnswer=await onRequest({request:resumedAnswerReq,env});assert.equal(resumedAnswer.status,200,JSON.stringify(await resumedAnswer.clone().json()));assert.equal(resumedCalls,2);console.log("PASS all models incomplete: save draft, resume answer completion without regenerating lesson");
