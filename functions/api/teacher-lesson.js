@@ -1,7 +1,7 @@
 // Teacher Studio: authenticated Groq pilot, strict JSON and separate review.
 // No personal names, student records, API keys or pilot codes are sent to Groq.
 const MODEL="openai/gpt-oss-120b";
-const VERSION="multi-ai-v19-simple-cbc";
+const VERSION="multi-ai-v20-assessment-item";
 const BACKUP="openai/gpt-oss-20b";
 const str={type:"string"},integer={type:"integer"};
 const arr=items=>({type:"array",items});
@@ -13,7 +13,7 @@ const instructions="Prepare a concise, classroom-ready Zambian CBC lesson using 
 const continuityInstructions="Maintain a clear progression: elicit prior ideas, explore the problem, develop the concept from evidence, apply it individually, consolidate, and brief homework. Avoid duplicating activities or rewriting the same instructions in every column. A short bridge is optional if the action already makes the connection. Include enough actual subject explanation, instructions and assessment stimulus for a substitute teacher. If a competence requires measuring, constructing, narrating or demonstrating, observe that performance with feasible individual evidence, not just written recall. Oral summaries in closure can be checked formatively; do not require separate formal marks unless oral performance is the competence.";
 const consistencyInstructions="Keep quantities, labels, units, conditions, procedures and answers consistent. For practicals state only necessary equipment, group/station arrangements, safety, repetitions or controls appropriate to the method and available time. Leave measurement cells blank. Distinguish a supplied hypothetical data example from measured results. Provide the necessary numerical inputs and taught method for calculations; do not infer quantitative concentration from subjective colour scores or invent thermochemical facts. Use safe alternatives when needed without substituting a different competence.";
 const printableInstructions="Use TA-1 style IDs only for actual separate aids. Supply the complete content, audience and only relevant table/diagram/questions; unused arrays are empty. Use a real table with column headings, units and response rows when learners must record values. Diagrams use kind, coords, label within a 600x360 canvas: line/arrow [x1,y1,x2,y2], rect [x,y,w,h], circle [cx,cy,r], ellipse [cx,cy,rx,ry], polyline [x1,y1,...], text [x,y]. No arbitrary HTML. If a diagram cannot be faithfully drawn, provide reproducible teacher construction instructions only when suitable. Cite each actual aid at its use. Do not give answers on learner sheets. Use recordingTable only for actual observation tasks (first column known labels, all other cells blank). Classify natural, artificial and technological environments according to actual activities; use 'Not used in this lesson' for unused categories.";
-const worksheetReadiness="ASSESSMENT ITEM: Following ECZ Natural Sciences SBA Guidelines (2026), use one short, fresh but related realistic community/school/home problem as assessmentScenario, with all facts or labelled hypothetical inputs required. Write 2–3 linked tasks in assessment, referring explicitly to the stimulus; no unrelated recall list. Use understanding plus application, analysis, evaluation or a proposed justified solution as appropriate to the selected competence and lesson time. Do not force all cognitive levels into one lesson. Match every task to the taught skill, expected answer and mark allocation; for performance skills include actual observable evidence and a scoring guide. The scenario and all questions are printed together separately without answers. This is a classroom practice item, not a formal recorded SBA. Do not invent an EoC mapping. Homework is one short transfer task with expected answer or criteria. All worksheet tasks must have supplied stimuli and suitable response space; don't reference missing data.";
+const worksheetReadiness="ASSESSMENT ITEM: Following ECZ Natural Sciences SBA Guidelines (2026), use one short, fresh but related realistic community/school/home problem as assessmentScenario, with all facts or labelled hypothetical inputs required. Write one coherent assessment item with one or a few linked tasks in assessment (normally 1–3), referring explicitly to the stimulus; no unrelated recall list. A single substantial problem-solving task is valid if it measures the competence and has a complete marking guide. Use understanding plus application, analysis, evaluation or a proposed justified solution as appropriate to the selected competence and lesson time. Do not force all cognitive levels into one lesson. Match every task to the taught skill, expected answer and mark allocation; for performance skills include actual observable evidence and a scoring guide. The scenario and all questions are printed together separately without answers. This is a classroom practice item, not a formal recorded SBA. Do not invent an EoC mapping. Homework is one short transfer task with expected answer or criteria. All worksheet tasks must have supplied stimuli and suitable response space; don't reference missing data.";
 const reviewPrompt="Independently review this short CBC lesson against the supplied official competence, learning activity and context. Reject only material faults: incorrect or unsafe content, missing essential instructions/resources or data, unworkable time or materials, mismatched competence, invented observations, contradictory quantities, or incomplete answers and marking. Check learner activities progress from the problem to application, and assessmentScenario gives a clear community/school/home problem. Check each assessment part actually uses that stimulus, requires the intended competence and has correct answer, marks and marking guide. At least one part should require application, analysis, evaluation, design or a justified solution at the appropriate level, not just recall. For performance skills ensure actual observable learner evidence; closure may be formative. Check required tables, units, blank observation cells and hypothetical inputs; no answer keys on learner aids. Do not demand extra worksheets, diagrams, formal oral examinations, bridges, or complexity when the existing lesson is complete. Return pass=true only when no material issues remain; otherwise concise specific actionable issues. Do not rewrite the lesson.";
 const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const isText=(v,n=12)=>typeof v==="string"&&v.trim().length>=n;
@@ -252,6 +252,75 @@ export function validatePrintables(p){
  }
  return errors;
 }
+// Normalize equivalent assessment representations, not substantive content.
+// The AI may return a single item, a container with parts, or alternative field names.
+function assessmentText(v){
+ if(typeof v==="string")return v.trim();
+ if(typeof v==="number"&&Number.isFinite(v))return String(v);
+ if(Array.isArray(v)&&v.length&&v.every(x=>typeof x==="string"&&x.trim()))return v.join("\n");
+ return null;
+}
+function markValue(v){
+ if(typeof v==="string"&&/^\s*\d+\s*(?:marks?|points?)?\s*$/i.test(v))return Number(v.match(/\d+/)[0]);
+ return v;
+}
+function rubricText(v){
+ const simple=assessmentText(v);if(simple!==null)return simple;
+ if(Array.isArray(v)&&v.length&&v.every(x=>plain(x)&&typeof (x.criterion??x.description??x.criteria)==="string"&&Number.isInteger(markValue(x.marks??x.points))&&markValue(x.marks??x.points)>0)){
+  return v.map(x=>(x.criterion??x.description??x.criteria)+" ("+markValue(x.marks??x.points)+" marks)").join("; ");
+ }
+ return null;
+}
+function pickEquivalent(obj,keys,convert){
+ const values=keys.filter(k=>obj[k]!=null&&obj[k]!=="").map(k=>convert(obj[k]));
+ if(!values.length)return undefined;
+ // Conflicting values are not silently reconciled.
+ if(values.some(x=>x===null||x===undefined)||values.some(x=>JSON.stringify(x)!==JSON.stringify(values[0])))return undefined;
+ return values[0];
+}
+export function normalizeAssessment(plan){
+ if(!plain(plan))return plan;
+ const out={...plan};
+ let raw=out.assessment??out.assessmentItem??out.testItem;
+ let container=null;
+ if(plain(raw)){
+  container=raw;
+  const parts=raw.tasks??raw.parts??raw.questions??raw.items;
+  if(Array.isArray(parts))raw=parts;
+  else if(raw.question!=null||raw.task!=null||raw.prompt!=null)raw=[raw];
+ }
+ if(!isText(out.assessmentScenario,1)){
+  const stimulus=pickEquivalent(out,["assessmentScenario","assessmentStimulus","testScenario"],assessmentText);
+  const inner=container&&pickEquivalent(container,["scenario","stimulus","assessmentScenario","context"],assessmentText);
+  if(stimulus&&inner&&stimulus!==inner){}else if(stimulus||inner)out.assessmentScenario=stimulus||inner;
+ }
+ if(Array.isArray(raw))out.assessment=raw.map(item=>{
+  if(!plain(item))return item;
+  const q=pickEquivalent(item,["question","task","prompt"],assessmentText);
+  const ans=pickEquivalent(item,["answer","expectedAnswer","expectedResponse","modelAnswer","solution"],assessmentText);
+  const marks=pickEquivalent(item,["marks","points","totalMarks","mark"],markValue);
+  const marking=pickEquivalent(item,["marking","markingCriteria","markingGuide","markScheme","rubric"],rubricText);
+  // Keep missing/ambiguous fields invalid so the focused repair can resolve them.
+  return {question:q,answer:ans,marks,marking};
+ });
+ return out;
+}
+export function assessmentProblems(p){
+ const errors=[];
+ const bad=v=>typeof v!=="string"||!v.trim()||/^(?:n\/?a|none|tbd|same as above|see above|not applicable|answer here|to be added|placeholder)[.! ]*$/i.test(v.trim());
+ if(!isText(p.assessmentScenario,15)||bad(p.assessmentScenario))errors.push("Assessment scenario: supply the complete realistic problem and all required inputs in assessmentScenario.");
+ if(!Array.isArray(p.assessment)||!p.assessment.length){errors.push("Assessment tasks: supply at least one complete problem-solving task in assessment.");return errors;}
+ if(p.assessment.length>6)errors.push("Assessment tasks: combine related parts into no more than six tasks suitable for the allocated time.");
+ p.assessment.forEach((q,i)=>{
+  const label="Assessment task "+(i+1)+": ";
+  if(!plain(q)){errors.push(label+"expected a task object");return;}
+  if(bad(q.question))errors.push(label+"missing question (question)");
+  if(bad(q.answer))errors.push(label+"missing expected answer (answer)");
+  if(!Number.isInteger(q.marks)||q.marks<1||q.marks>40)errors.push(label+"marks must be a positive integer from 1 to 40 (marks)");
+  if(bad(q.marking))errors.push(label+"missing explicit scoring criteria (marking)");
+ });
+ return errors;
+}
 export function validatePlan(p,duration){
  const errors=[];
  if(!p||typeof p!=="object")return ["Missing plan"];
@@ -280,8 +349,7 @@ export function validatePlan(p,duration){
   if(found.length===6&&found.some((n,i)=>n!==names[i]))errors.push("Wrong stage order or invalid stage names; use "+names.join("; "));
  }
  if(!list(p.teachingNotes,2,12,x=>isText(x,15)))errors.push("Missing teaching notes: expected at least two substantive explanation strings; received "+(Array.isArray(p.teachingNotes)?p.teachingNotes.length:"no notes array"));
- if(!isText(p.assessmentScenario,35))errors.push("Missing assessmentScenario: supply one complete realistic community/school/home problem with all necessary information before the linked tasks.");
- if(!list(p.assessment,2,4,x=>x&&isText(x.question)&&isText(x.answer,2)&&Number.isInteger(x.marks)&&x.marks>0&&x.marks<=20&&isText(x.marking,5)))errors.push("Supply 2–4 scenario-linked assessment tasks with complete answers, marks and marking criteria.");
+ errors.push(...assessmentProblems(p));
  const t=p.recordingTable;for(const issue of tableProblems(t,8,15).slice(0,4))errors.push("Recording table: "+issue);
  if(t?.rows?.length&&!t.columns?.length)errors.push("Recording table has no headings");
  if(Array.isArray(t?.rows)&&t.rows.some(r=>Array.isArray(r)&&r.slice(1).some(c=>typeof c!=="string"||c.trim()!=="")))errors.push("Recording table contains pre-filled observations; all measurement cells must be blank");
@@ -310,7 +378,7 @@ function mergeKeyed(previous,updates,keyOf){
 }
 export function normalizeLesson(plan,duration){
  if(!plain(plan))return plan;
- const out={...plan};
+ const out=normalizeAssessment(plan);
  // Names and timing are server-owned metadata. Never manufacture instructional content.
  if(Array.isArray(out.stages)){
   out.stages=out.stages.map(s=>{
@@ -410,7 +478,7 @@ function parseProviderJson(value,format){
 function formatPrompt(system,format){
  if(format===schemeSchema)return system+"\nReturn JSON only: {rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once; no other IDs.";
  if(format===skimSchema)return system+"\nReturn JSON only: {summary:string,points:[string],limitations:[string]}. Only use facts present in the supplied source extract.";
- return system+(format===patchSchema?"\nReturn only JSON {changes:{...},removeAidIds:[]}. Include only fields needing repair. For stages, give ONLY the changed or missing stage objects, each identified by its exact name from the input; the server merges them, preserving all others. For teachingAids, give ONLY changed or missing aid objects with exact IDs; the server preserves other aids. Include complete content for new stages and new aids. Other arrays must be complete replacements if changed. Only use removeAidIds for genuinely redundant aids no longer referenced anywhere. Never remove a required stage or aid. No other keys.":format===schema?"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Use all six stages shown, in exactly the order shown, with the exact stage names, and use the stage minutes specified in the input. Include at least two concise teachingNotes strings, at least one material, one complete assessmentScenario and 2–3 linked assessment task parts. Empty teachingAids is permitted if no separate aid is needed. Do not omit or rename fields. "+JSON.stringify(planShape):"\nReturn only a JSON object with exactly two keys: pass (boolean) and issues (array of strings). If pass is true, issues must be empty. If pass is false, list specific actionable issues. Do not generate a lesson or repeat the schema.");
+ return system+(format===patchSchema?"\nReturn only JSON {changes:{...},removeAidIds:[]}. Include only fields needing repair. For stages, give ONLY the changed or missing stage objects, each identified by its exact name from the input; the server merges them, preserving all others. For teachingAids, give ONLY changed or missing aid objects with exact IDs; the server preserves other aids. Include complete content for new stages and new aids. Other arrays must be complete replacements if changed. Only use removeAidIds for genuinely redundant aids no longer referenced anywhere. Never remove a required stage or aid. No other keys.":format===schema?"\nOutput exactly ONE JSON object, not a schema, not a description, and no enclosing plan or result key. Use the following example of field names and value types; replace example values with actual content. Use all six stages shown, in exactly the order shown, with the exact stage names, and use the stage minutes specified in the input. Include at least two concise teachingNotes strings, at least one material, one complete assessmentScenario and one or a few linked assessment task parts (normally 1–3). A single substantive task is valid. Empty teachingAids is permitted if no separate aid is needed. Do not omit or rename fields. "+JSON.stringify(planShape):"\nReturn only a JSON object with exactly two keys: pass (boolean) and issues (array of strings). If pass is true, issues must be empty. If pass is false, list specific actionable issues. Do not generate a lesson or repeat the schema.");
 }
 export async function callProvider(env,system,input,format,max,candidate){
  const p=PROVIDER_DEFS.find(x=>x.id===candidate.provider);
@@ -584,7 +652,7 @@ async function testConfiguredProviders(env,reply){
 export async function onRequest({request,env}){
  const reply=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  if(request.headers.get("Origin")&&request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Origin not permitted."},403);
- if(request.method==="GET")return reply({ready:providerCandidates(env).length>0&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"Concise CBC lessons, scenario-linked classroom test items, worksheet preflight, independent review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true,tasks:["lesson","scheme","skim","test-providers"]});
+ if(request.method==="GET")return reply({ready:providerCandidates(env).length>0&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"Concise CBC lessons, normalized scenario-based assessment items, focused assessment repair, independent review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true,tasks:["lesson","scheme","skim","test-providers"]});
  if(request.method!=="POST")return reply({error:"Use POST."},405);
  if(!providerCandidates(env).length||!env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"AI teacher pilot is not configured."},503);
  if(request.headers.get("X-ZamBright-Pilot")!==env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"Incorrect or missing teacher pilot code."},401);
@@ -616,8 +684,12 @@ export async function onRequest({request,env}){
     const basePrompt=instructions+"\n"+continuityInstructions+"\n"+consistencyInstructions+"\n"+printableInstructions+"\n"+worksheetReadiness;
     if(attempt>0&&plain(state.plan)&&Object.keys(state.plan).some(k=>Object.hasOwn(schema.properties,k))){
      const repairPrompt="Correct only the specific material issues and dependent fields. Preserve valid concise content, safe feasible activities, exact competence, timing, data and marking. Use the actual required field names and keyed stages/aids; supply missing required resources or remove genuinely unnecessary unreferenced ones. Never invent observations. Keep one complete assessmentScenario and linked problem-solving tasks; do not add unrelated questions or complexity. "+worksheetReadiness;
-     const patch=await generate(repairPrompt,input,patchSchema,3200);
-     const corrected=applyLessonPatch(state.plan,patch,duration);
+     const assessmentOnly=state.issues.length>0&&state.issues.every(issue=>/^Assessment (?:scenario|tasks?|task \d+):/i.test(issue));
+     const repairInput=assessmentOnly?{source,context,lessonScenario:state.plan.scenario,stages:state.plan.stages,teachingNotes:state.plan.teachingNotes,teachingAids:state.plan.teachingAids,previousDraft:{assessmentScenario:state.plan.assessmentScenario,assessment:state.plan.assessment},validationIssues:state.issues}:input;
+     const prompt=assessmentOnly?"Repair ONLY the assessment item. Return {changes:{assessmentScenario:string,assessment:[{question:string,answer:string,marks:integer,marking:string}]}}. Include the complete scenario and all task parts, not just a partial list. A single complete scenario-based problem-solving task is valid. Keep the item aligned to the taught competence and available time; include correct answers and explicit scoring criteria. Use the existing lesson as context. Do not modify stages or teaching aids. "+worksheetReadiness:repairPrompt;
+     const patch=await generate(prompt,repairInput,patchSchema,assessmentOnly?1500:3200);
+     const scoped=assessmentOnly&&plain(patch?.changes)?{changes:Object.fromEntries(Object.entries(patch.changes).filter(([key])=>["assessmentScenario","assessment"].includes(key)))}:patch;
+     const corrected=applyLessonPatch(state.plan,scoped,duration);
      if(!corrected){state.issues=[...state.issues.slice(0,18),"Automatic correction did not return a valid keyed lesson patch."];state.lastFailure="structure";state.attempt++;continue}
      state.plan=corrected;
     }else state.plan=normalizeLesson(await generate(basePrompt,{source,context},schema,4200),duration);
