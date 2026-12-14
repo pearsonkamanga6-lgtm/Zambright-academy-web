@@ -233,6 +233,10 @@ $("groqGenerate").onclick=async()=>{
     if(retry===3||delay>65)throw Error("Your lesson progress is saved. Resume with the same selection after "+new Date(saved.until).toLocaleTimeString()+". No paid service was used.");
     continue;
    }
+   if(d.diagnostic==="assessment_completion_pending"&&d.progressSaved&&typeof d.checkpoint==="string"){
+    saveLessonResume({key,checkpoint:d.checkpoint,until:0,expires:Date.now()+29*60000});
+    throw Error(d.error+" Click Generate again with the same selection to resume.");
+   }
    if(response.ok||d.diagnostic==="checkpoint_invalid"||response.status===422)saveLessonResume(null);
    break;
   }
