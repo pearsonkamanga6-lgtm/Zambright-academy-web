@@ -18,7 +18,7 @@ export function validatePlan(p,duration){
  if(!p||typeof p!=="object")return ["Missing plan"];
  for(const k of ["goal","scenario","priorKnowledge","preparation","safety","homework","homeworkAnswer","adaptations"])if(!isText(p[k]))errors.push("Missing "+k);
  if(!list(p.generalCompetences,1,8,x=>isText(x,3)))errors.push("Missing general competences");
- if(!list(p.materials,2,15,x=>x&&["item","quantity","alternative","use"].every(k=>isText(x[k],2))))errors.push("Incomplete resources");
+ if(!list(p.materials,2,15,x=>x&&["item","alternative","use"].every(k=>isText(x[k],2))&&isText(x.quantity,1)))errors.push("Incomplete resources");
  if(!list(p.stages,6,6,(s)=>s&&Number.isInteger(s.minutes)&&s.minutes>0&&["teacher","learners","criteria"].every(k=>isText(s[k],25))))errors.push("Incomplete lesson stages");
  else {if(p.stages.some((s,i)=>s.name!==names[i]))errors.push("Wrong stage order");if(p.stages.reduce((a,s)=>a+s.minutes,0)!==duration)errors.push("Lesson minutes do not equal requested duration");}
  if(!list(p.teachingNotes,2,12,x=>isText(x,15)))errors.push("Missing teaching notes");
