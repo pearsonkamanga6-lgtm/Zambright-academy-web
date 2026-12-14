@@ -611,6 +611,7 @@
       if(["loans","partners"].includes(route)){try{const b=await client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published").eq("category","Loan updates").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;if((b.data||[]).length)renderPosts(b.data||[],"loan-social-post-list");}catch(e){console.warn("Loan updates",e);}}
     }
     if(route==="digital-learning"){
+      loadPastPaperSubjects();
       const holder=document.getElementById("zb-literature-books");
       if(holder){
         const bookIds=["6251e875-5eaf-4967-acf8-d079d938698a","5844dd6a-8876-4082-ad0d-6182befd02b2"];
@@ -638,6 +639,26 @@
       const area=route==="education-opportunities"?"education":"loans";
       try{const c=await client.from("zambright_links").select("id,name,url,description,category,is_affiliate").eq("status","published").order("created_at",{ascending:false}).limit(100);if(c.error)throw c.error;renderLinks(c.data||[],area);}catch(e){const h=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(h)h.textContent="Partner links temporarily unavailable. Please refresh.";console.warn("Partner links",e);}
     }
+  }
+  async function loadPastPaperSubjects(){
+    const host=document.getElementById("zb-past-paper-subjects"),status=document.getElementById("zb-past-paper-status");
+    if(!host||!status)return;
+    try{
+      const counts=new Map();
+      for(let offset=0;;offset+=500){
+        const r=await client.from("zambright_materials").select("id,subject").eq("status","published").eq("content_type","Past paper").order("id").range(offset,offset+499);
+        if(r.error)throw r.error;
+        for(const row of r.data||[]){const name=String(row.subject||"").trim();if(name)counts.set(name,(counts.get(name)||0)+1);}
+        if((r.data||[]).length<500)break;
+      }
+      const names=[...new Set(["Science","Mathematics","Biology",...counts.keys()])].sort((a,b)=>a.localeCompare(b));
+      const cards=names.map(name=>{
+        const a=el("a");a.href="/digital-learning-practice?"+new URLSearchParams({subject:name}).toString();
+        a.append(el("strong","",name),el("span","",name==="Science"?"Physics and Chemistry paper collections":"Browse by paper number and examination year"),el("b","","Choose paper →"));return a;
+      });
+      host.replaceChildren(...cards);
+      status.textContent=counts.size+" subjects with published past-paper records. Select a subject to see interactive and PDF-only papers.";
+    }catch(e){status.textContent="Additional subjects could not be loaded. Use Browse all interactive papers or refresh.";console.warn("Past-paper subjects",e);}
   }
   init();
 })();
