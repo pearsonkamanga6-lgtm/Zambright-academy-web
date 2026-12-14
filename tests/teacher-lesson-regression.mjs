@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const src=await fs.readFile(new URL("../functions/api/teacher-lesson.js",import.meta.url),"utf8");
-const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+const {applyLessonPatch,normalizeLesson,validatePlan,validateAidLinks,stageAllocation,onRequest,providerDelay,resetSeconds,sealCheckpoint,openCheckpoint,fitDiagram,diagramProblems}=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
 const names=["Introduction","Exploration","Development and application","Individual assessment","Conclusion","Homework briefing"];
 const t="Learners explain the evidence and justify their decisions in pairs.";
 const aid=(id,title="Example worksheet")=>({id,title,content:"A complete example with a specific learner task and instructions.",audience:"learner",table:{columns:[],rows:[]},diagram:[],questions:[]});
@@ -54,3 +54,13 @@ assert.equal(first.status,429,JSON.stringify(paused));assert(paused.progressSave
 globalThis.fetch=async(url,opts)=>{const input=JSON.parse(JSON.parse(opts.body).messages[1].content);assert.equal(input.plan.stages.length,6);return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify({pass:true,issues:[]})}}]})};
 const resumedReq=()=>new Request("https://example.invalid/api/teacher-lesson",{method:"POST",headers:{"X-ZamBright-Pilot":"test"},body:JSON.stringify({duration:80,form:1,id:"r",docId:"1",activityIndex:0,classSize:45,checkpoint:paused.checkpoint})});
 let resumed=await onRequest({request:resumedReq(),env});let resumedBody=await resumed.json();assert.equal(resumed.status,200,JSON.stringify(resumedBody));assert(resumedBody.validation.review);assert.equal(resumedBody.plan.stages.length,6);console.log("PASS 429 during review resumes existing lesson directly at review");
+
+const originalDiagram=[{kind:"rect",coords:[-30,40,680,370],label:""},{kind:"circle",coords:[120,130,40],label:""},{kind:"arrow",coords:[140,140,620,380],label:""},{kind:"text",coords:[570,385],label:"Sample label"}];
+test("oversized diagram is fitted without dropping elements or changing labels",()=>{const d=fitDiagram(originalDiagram);assert.equal(d.length,4);assert.deepEqual(d.map(x=>x.label),originalDiagram.map(x=>x.label));assert.deepEqual(diagramProblems(d),[]);const scale=d[0].coords[2]/680;assert(Math.abs(d[1].coords[2]/40-scale)<.0001);assert(Math.abs(d[0].coords[3]/370-scale)<.0001)});
+test("invalid geometry remains rejected with element-specific reason",()=>{const d=[{kind:"circle",coords:[100,100,-3],label:""}];assert.deepEqual(fitDiagram(d),d);assert(diagramProblems(d)[0].includes("positive radius"))});
+test("unsupported diagram shapes are not silently removed",()=>{const d=[{kind:"triangle",coords:[0,0,20,20,10,30],label:""}];assert(diagramProblems(fitDiagram(d))[0].includes("unsupported"))});
+test("six complete stages allow concise concrete criteria",()=>{const q={...p,stages:p.stages.map(s=>({...s,criteria:"Names three indicators."}))};assert.deepEqual(validatePlan(q,80),[])});
+test("six stages with missing field identify exact stage and field",()=>{const q={...p,stages:p.stages.map((s,i)=>i===2?{...s,bridge:""}:s)};assert(validatePlan(q,80).some(x=>x.includes("Development and application")&&x.includes("bridge")))});
+test("unfilled stage fields are still rejected",()=>{const q={...p,stages:p.stages.map((s,i)=>i===4?{...s,criteria:"same as above"}:s)};assert(validatePlan(q,80).some(x=>x.includes("Conclusion")&&x.includes("criteria")))});
+test("known field aliases are normalized without fabricating lesson content",()=>{const q={...p,stages:p.stages.map((s,i)=>i===2?{...s,teacher:undefined,teacherActivities:s.teacher}:s)};const normalized=normalizeLesson(q,80);assert.equal(normalized.stages[2].teacher,p.stages[2].teacher);assert.deepEqual(validatePlan(normalized,80),[])});
+test("exact reported error scenario repaired by fitting and accepting concise criteria",()=>{const q={...p,teachingAids:p.teachingAids.map((a,i)=>i===0?{...a,diagram:originalDiagram}:a),stages:p.stages.map(s=>({...s,criteria:"Identifies two hazards."}))};assert.deepEqual(validatePlan(normalizeLesson(q,80),80),[])});
