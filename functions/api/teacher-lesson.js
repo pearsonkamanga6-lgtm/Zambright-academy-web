@@ -476,6 +476,7 @@ const PROVIDER_DEFS=[
  {id:"cloudflare",label:"Cloudflare Workers AI",flag:"CF_AI_FREE_ONLY",binding:"AI",models:["@cf/openai/gpt-oss-20b"]},
  {id:"gemini",label:"Google Gemini",flag:"GEMINI_FREE_ONLY",key:"GEMINI_API_KEY",setting:"GEMINI_MODEL",models:[]},
  {id:"openrouter",label:"OpenRouter",flag:"OPENROUTER_FREE_ONLY",key:"OPENROUTER_API_KEY",url:"https://openrouter.ai/api/v1/chat/completions",setting:"OPENROUTER_MODEL",models:["openrouter/free"]},
+ {id:"vaaya",label:"Vaaya AI",flag:"VAAYA_FREE_ONLY",key:"VAAYA_API_KEY",url:"https://vaaya.ai/api/llm/v1/chat/completions",models:["vaaya/free"]},
  {id:"zai",label:"Z.ai",flag:"ZAI_FREE_ONLY",key:"ZAI_API_KEY",url:"https://api.z.ai/api/paas/v4/chat/completions",models:["glm-4.7-flash","glm-4.5-flash"]},
  {id:"vercel",label:"Vercel AI Gateway",flag:"VERCEL_AI_FREE_ONLY",key:"VERCEL_AI_GATEWAY_API_KEY",url:"https://ai-gateway.vercel.sh/v1/chat/completions",setting:"VERCEL_AI_MODEL",models:[]},
  {id:"ollama",label:"Ollama Cloud",flag:"OLLAMA_FREE_ONLY",key:"OLLAMA_API_KEY",url:"https://ollama.com/v1/chat/completions",setting:"OLLAMA_MODEL",models:[]},
