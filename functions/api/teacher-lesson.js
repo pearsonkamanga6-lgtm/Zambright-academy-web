@@ -476,7 +476,7 @@ const PROVIDER_DEFS=[
  {id:"cloudflare",label:"Cloudflare Workers AI",flag:"CF_AI_FREE_ONLY",binding:"AI",models:["@cf/openai/gpt-oss-20b"]},
  {id:"gemini",label:"Google Gemini",flag:"GEMINI_FREE_ONLY",key:"GEMINI_API_KEY",setting:"GEMINI_MODEL",models:[]},
  {id:"openrouter",label:"OpenRouter",flag:"OPENROUTER_FREE_ONLY",key:"OPENROUTER_API_KEY",url:"https://openrouter.ai/api/v1/chat/completions",setting:"OPENROUTER_MODEL",models:["openrouter/free"]},
- {id:"vaaya",label:"Vaaya AI",flag:"VAAYA_FREE_ONLY",key:"VAAYA_API_KEY",url:"https://vaaya.ai/api/llm/v1/chat/completions",models:["vaaya/free"]},
+ {id:"vaaya",label:"Vaaya AI",flag:"VAAYA_FREE_ONLY",key:"VAAYA_API_KEY",url:"https://vaaya.ai/api/llm/v1/chat/completions",models:["vaaya/free","google/gemma-4-26b-a4b-it:free","openai/gpt-oss-20b:free"]},
  {id:"agnes",label:"Agnes AI",flag:"AGNES_FREE_ONLY",key:"AGNES_API_KEY",url:"https://apihub.agnes-ai.com/v1/chat/completions",models:["agnes-2.5-flash"]},
  {id:"zai",label:"Z.ai",flag:"ZAI_FREE_ONLY",key:"ZAI_API_KEY",url:"https://api.z.ai/api/paas/v4/chat/completions",models:["glm-4.7-flash","glm-4.5-flash"]},
  {id:"vercel",label:"Vercel AI Gateway",flag:"VERCEL_AI_FREE_ONLY",key:"VERCEL_AI_GATEWAY_API_KEY",url:"https://ai-gateway.vercel.sh/v1/chat/completions",setting:"VERCEL_AI_MODEL",models:[]},
@@ -536,6 +536,7 @@ export async function callProvider(env,system,input,format,max,candidate){
    }
   }
   if(p.id==="openrouter"){body.provider={max_price:{prompt:0,completion:0},allow_fallbacks:false};}
+  if(p.id==="vaaya"){delete body.response_format;} // Vaaya prompt already requires JSON; validate it server-side.
   if(p.id==="gemini"){
    url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
    headers={"x-goog-api-key":env[p.key],"Content-Type":"application/json"};
@@ -683,9 +684,9 @@ async function testConfiguredProviders(env,reply){
  const results=await Promise.all(candidates.map(async c=>{
   const started=Date.now();
   try{
-   const data=await callProvider(env,"Return a JSON object with summary, points and limitations. The summary must be 'A complete circuit permits current to flow.' The points list must contain 'Closed circuit'. The limitations list must be empty.",{source:"A complete circuit permits current to flow."},skimSchema,300,c);
+   const data=await callProvider(env,"Return a JSON object with summary, points and limitations. The summary must be 'A complete circuit permits current to flow.' The points list must contain 'Closed circuit'. The limitations list must be empty.",{source:"A complete circuit permits current to flow."},skimSchema,c.provider==="vaaya"?1024:300,c);
    return {provider:c.provider,model:c.model,pass:validateSkim(data)&&data.summary==="A complete circuit permits current to flow."&&data.points.includes("Closed circuit"),status:"response received",elapsedMs:Date.now()-started};
-  }catch(e){return {provider:c.provider,model:c.model,pass:false,status:e.status===429?"rate limited":e.status===401||e.status===403?"authentication or access denied":"request or output failed",httpStatus:e.status||null,elapsedMs:Date.now()-started};}
+  }catch(e){return {provider:c.provider,model:c.model,pass:false,status:e.status===429?"rate limited":e.status===401||e.status===403?"authentication or access denied":"request or output failed",httpStatus:e.status||null,diagnostic:typeof e.providerCode==="string"&&/^[a-z0-9_-]{1,64}$/i.test(e.providerCode)?e.providerCode:"unknown",elapsedMs:Date.now()-started};}
  }));
  return reply({task:"test-providers",results,warning:"Connectivity and simple JSON only; this is not a full lesson-quality test."});
 }
