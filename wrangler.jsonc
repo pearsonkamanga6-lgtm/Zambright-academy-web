@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config",
+  "name": "zambright-academy-web",
+  "main": "./dist/worker/index.js",
+  "compatibility_date": "2026-12-17",
+  "upload_source_maps": true,
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  }
+}
