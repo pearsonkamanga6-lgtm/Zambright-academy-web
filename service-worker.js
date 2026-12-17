@@ -1,6 +1,7 @@
-const CACHE_NAME = 'zambright-pwa-v1';
+const CACHE_NAME = 'zambright-pwa-v2';
+const HOME_URL = new URL('./', self.registration.scope);
 const APP_SHELL = [
-  './index.html',
+  HOME_URL.href,
   './manifest.webmanifest',
   './practice.css',
   './pwa.css',
@@ -17,7 +18,11 @@ const APP_SHELL = [
 self.addEventListener('install', function(event){
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(function(cache){ return cache.addAll(APP_SHELL); })
+      // An unavailable asset must not prevent a broken worker from being replaced.
+      .then(function(cache){
+        return Promise.allSettled(APP_SHELL.map(function(path){ return cache.add(path); }));
+      })
+      .catch(function(){ /* Browsing still works without offline storage. */ })
       .then(function(){ return self.skipWaiting(); })
   );
 });
@@ -27,9 +32,10 @@ self.addEventListener('activate', function(event){
     caches.keys()
       .then(function(keys){
         return Promise.all(keys
-          .filter(function(key){ return key.indexOf('zambright-pwa-') === 0 && key !== CACHE_NAME; })
+          .filter(function(key){ return key === 'zambright-pwa-v1'; })
           .map(function(key){ return caches.delete(key); }));
       })
+      .catch(function(){ /* Cache cleanup should not block activation. */ })
       .then(function(){ return self.clients.claim(); })
   );
 });
@@ -42,7 +48,10 @@ self.addEventListener('fetch', function(event){
   if(url.origin !== self.location.origin) return;
 
   if(request.mode === 'navigate'){
-    event.respondWith(networkFirstDocument());
+    // Let the browser navigate to other pages, downloads and redirects normally.
+    if(url.pathname === HOME_URL.pathname){
+      event.respondWith(networkFirstDocument(event));
+    }
     return;
   }
 
@@ -53,28 +62,39 @@ self.addEventListener('fetch', function(event){
   event.respondWith(cacheFirstAsset(request));
 });
 
-function networkFirstDocument(){
-  return fetch('./index.html')
-    .then(function(response){
-      if(response && response.ok){
-        var copy = response.clone();
-        caches.open(CACHE_NAME).then(function(cache){ cache.put('./index.html', copy); });
-      }
-      return response;
-    })
-    .catch(function(){
-      return caches.match('./index.html');
-    });
+async function networkFirstDocument(event){
+  // Keep the requested URL and redirect mode. Fetching /index.html here follows
+  // Cloudflare's redirect to / and makes the result invalid for navigation.
+  let response;
+  try {
+    response = await fetch(event.request);
+  } catch (error) {
+    const cached = await caches.match(HOME_URL.href, {cacheName: CACHE_NAME});
+    if(cached && !cached.redirected) return cached;
+    throw error;
+  }
+
+  // Only the public homepage can refresh the shared offline fallback.
+  if(event.request.url === HOME_URL.href && response.ok && !response.redirected &&
+     (response.headers.get('Content-Type') || '').includes('text/html')){
+    const copy = response.clone();
+    event.waitUntil(caches.open(CACHE_NAME)
+      .then(function(cache){ return cache.put(HOME_URL.href, copy); })
+      .catch(function(){ /* Storage failures must not interrupt the response. */ }));
+  }
+  return response;
 }
 
 function cacheFirstAsset(request){
-  return caches.match(request, {ignoreSearch:true})
+  return caches.match(request, {cacheName:CACHE_NAME, ignoreSearch:true})
+    .catch(function(){ return undefined; })
     .then(function(cached){
       if(cached) return cached;
       return fetch(request).then(function(response){
         if(response && response.ok){
           var copy = response.clone();
-          caches.open(CACHE_NAME).then(function(cache){ cache.put(request, copy); });
+          caches.open(CACHE_NAME).then(function(cache){ return cache.put(request, copy); })
+            .catch(function(){ /* Asset caching is optional. */ });
         }
         return response;
       });
