@@ -27,7 +27,14 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="assets/zambright-logo.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/zambright-app-icon-192.svg">
+  <meta name="application-name" content="ZamBright Academy">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="practice.css?v=3-20261119-a">
+  <link rel="stylesheet" href="pwa.css?v=1">
   <style>
     :root{--navy:#082d73;--deep:#061e4a;--gold:#f5b400;--pale:#edf4ff;--ink:#203049;--muted:#5c6e87;--border:#dce5f3}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f8faff;font-family:Arial,Helvetica,sans-serif;color:var(--ink);line-height:1.55}a{text-decoration:none;color:inherit}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -240,6 +247,7 @@
   <script defer src="traffic.js?v=5.1-20261128"></script>
   <script defer src="public.js?v=9.5-20261214-subjects"></script>
   <script defer src="practice.js?v=4-20261128"></script>
+  <script defer src="pwa.js?v=1"></script>
 </head>
 <body>
   <div class="tinybar"><div class="wrap"><span>🇿🇲 Education, professional support and opportunities in Zambia</span><span class="extra">Questions? <b>0973731979</b></span></div></div>
@@ -251,7 +259,7 @@
       <a class="zb-home-link" href="./" aria-label="Go to homepage"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
       <button id="menu" class="menu" aria-expanded="false" aria-controls="links" type="button">☰ Menu</button>
       <nav class="links" id="links" aria-label="Main navigation">
-        <a class="zb-nav-edu zb-nav-gateway" href="?service=services">Education</a><a class="zb-nav-edu" href="?service=digital-learning">Digital Learning</a><a class="zb-nav-edu" href="?service=obc">OBC Resources</a><a class="zb-nav-edu" href="?service=teacher-services">Teacher Services</a><a class="zb-nav-edu" href="cbc.html">CBC Resources</a><a class="zb-nav-edu zb-nav-gateway" href="teacher-studio.html" style="font-weight:800">CBC Teacher Studio</a><a class="zb-nav-edu" href="?service=education-opportunities">Study Opportunities</a><a class="zb-nav-edu zb-nav-gateway" href="?service=articles">Articles</a><a class="zb-nav-loans zb-nav-gateway" href="?service=loans">Loan Services</a><a href="?service=contact" class="cta">Contact</a><a href="admin.html" class="admin-link" aria-label="Administrator sign in">🔒 Admin</a>
+        <a class="zb-nav-edu zb-nav-gateway" href="?service=services">Education</a><a class="zb-nav-edu" href="?service=digital-learning">Digital Learning</a><a class="zb-nav-edu" href="?service=obc">OBC Resources</a><a class="zb-nav-edu" href="?service=teacher-services">Teacher Services</a><a class="zb-nav-edu" href="cbc.html">CBC Resources</a><a class="zb-nav-edu zb-nav-gateway" href="teacher-studio.html" style="font-weight:800">CBC Teacher Studio</a><a class="zb-nav-edu" href="?service=education-opportunities">Study Opportunities</a><a class="zb-nav-edu zb-nav-gateway" href="?service=articles">Articles</a><a class="zb-nav-loans zb-nav-gateway" href="?service=loans">Loan Services</a><button id="zb-install-app" class="zb-install-btn" type="button" hidden aria-label="Install ZamBright Academy as an app">Install app</button><a href="?service=contact" class="cta">Contact</a><a href="admin.html" class="admin-link" aria-label="Administrator sign in">🔒 Admin</a>
       </nav>
     </div>
   </header>

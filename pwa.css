@@ -1,0 +1,5 @@
+.zb-install-btn{border:1px solid #082d73;border-radius:9px;background:#082d73;color:#fff;padding:9px 12px;white-space:nowrap;font-weight:800;line-height:1.2}
+.zb-install-btn:hover{background:#1650a8}
+.zb-install-btn:focus-visible{outline:3px solid #f5b400;outline-offset:3px}
+.zb-install-btn[hidden]{display:none!important}
+@media(max-width:670px){.zb-install-btn{width:100%;text-align:left;padding:12px 14px}}
