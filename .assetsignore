@@ -1,0 +1,7 @@
+functions/
+dist/
+.wrangler/
+.git/
+.github/
+wrangler.jsonc
+.assetsignore
