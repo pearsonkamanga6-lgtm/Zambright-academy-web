@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zambright-pwa-v2';
+const CACHE_NAME = 'zambright-pwa-v3';
 const HOME_URL = new URL('./', self.registration.scope);
 const APP_SHELL = [
   HOME_URL.href,
@@ -20,7 +20,7 @@ self.addEventListener('install', function(event){
     caches.open(CACHE_NAME)
       // An unavailable asset must not prevent a broken worker from being replaced.
       .then(function(cache){
-        return Promise.allSettled(APP_SHELL.map(function(path){ return cache.add(path); }));
+        return Promise.allSettled(APP_SHELL.map(function(path){ return cache.add(new Request(path, {cache:'reload'})); }));
       })
       .catch(function(){ /* Browsing still works without offline storage. */ })
       .then(function(){ return self.skipWaiting(); })
@@ -32,7 +32,7 @@ self.addEventListener('activate', function(event){
     caches.keys()
       .then(function(keys){
         return Promise.all(keys
-          .filter(function(key){ return key === 'zambright-pwa-v1'; })
+          .filter(function(key){ return key.startsWith('zambright-pwa-') && key !== CACHE_NAME; })
           .map(function(key){ return caches.delete(key); }));
       })
       .catch(function(){ /* Cache cleanup should not block activation. */ })
@@ -67,7 +67,7 @@ async function networkFirstDocument(event){
   // Cloudflare's redirect to / and makes the result invalid for navigation.
   let response;
   try {
-    response = await fetch(event.request);
+    response = await fetch(event.request, {cache:'reload'});
   } catch (error) {
     const cached = await caches.match(HOME_URL.href, {cacheName: CACHE_NAME});
     if(cached && !cached.redirected) return cached;
