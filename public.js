@@ -280,34 +280,24 @@
     if(/\b(education|educational|university|scholarship|college|training|study|learning)\b/.test(category))return "education";
     return "";
   }
-  const loanCardInfo={"zamloan":{"name":"ZamLoan","tag":"Payroll loans","headline":"A payroll loan without the journey","summary":"Are you a civil servant or salaried employee looking for a loan without travelling to a branch? Apply directly from your phone and receive funds if the lender approves your application.","benefits":["Advertised loans from K5,000 to K100,000","Repayment periods of 6 to 48 months","Apply online from home or work","Salary-linked repayments"],"cost":"Check your approved amount, monthly deductions, interest and total repayment before accepting."},"zamcash":{"name":"Zamcash","tag":"Short-term mobile loans","headline":"Apply for a small loan from your phone","summary":"Are you a Zambian citizen aged 21–60 with a valid NRC and an active mobile-money account? If you meet Zamcash's employment and credit requirements, you can check your loan eligibility online.","benefits":["Published range: K200–K2,000","First-time customer limit advertised as K500; availability varies","Online application without a branch visit","Mobile-money disbursement after approval"],"cost":"Example advertised: K500 with K600 repayment in 14 days. A processing fee may be deducted; check the net amount received, all charges and your due date."},"biumoney":{"name":"BIU Money","tag":"Mobile salary advances","headline":"A mobile borrowing option for government workers","summary":"Are you a government worker or service member looking for a short-term salary advance? Check your eligibility from your phone without travelling to a branch. Funds are sent to your supported mobile wallet after approval.","benefits":["Online application for eligible civil servants","Have your NRC and mobile-money number ready","14- or 28-day options advertised","Receive funds through supported mobile money"],"cost":"Illustrative offer: K1,000 with K1,200 repayment in 14 days. Check origination and late-payment fees, the amount received and your actual offer."},"zeedloans":{"name":"ZeedLoans","tag":"Online personal loans","headline":"Explore a personal loan from your smartphone","summary":"Are you a Zambian adult with a valid ID and an active mobile number? ZeedLoans lets eligible applicants submit their details online and check available credit without visiting a branch.","benefits":["Published product range: K200–K5,000","Apply using your smartphone","Upload required identity documents directly to the lender","Disbursement after credit approval"],"cost":"Illustrative referral-page offer: K500 with K600 repayment in 15 days. Other advertised terms differ; confirm the exact interest, service fee and due date offered to you."}};
   function renderLinks(links,area){
-    const holder=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(!holder)return;
+    const holder=document.getElementById("education-affiliate-list");if(!holder)return;
     clear(holder);
     links=links.filter(item=>classifyPartner(item)===area);
     const unicafSlot=area==="education"?document.getElementById("unicaf-apply"):null;
     if(unicafSlot){clear(unicafSlot);unicafSlot.append(el("p","desc","Application link unavailable. Enquire on WhatsApp below."));}
-    if(area==="loans"){const order=["Zamloan","Zamcash","BIU Money","ZeedLoans"];const rank=x=>{const n=order.indexOf(x.name);return n<0?order.length:n;};links.sort((a,b)=>rank(a)-rank(b));}
-    if(!links.length){holder.append(el("p","desc",area==="education"?"No education application links have been published yet.":"No loan application links have been published yet."));return;}
+    if(!links.length){holder.append(el("p","desc","No education application links have been published yet."));return;}
     links.forEach(function(item){
       let target;
       try {target=new URL(item.url);if(target.protocol!=="https:")return;} catch(_){return;}
       const card=el("article","catalogue-card");
       const key=String(item.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-      const details=area==="loans"?loanCardInfo[key]:null;
-      if(details){
-        card.classList.add("zb-loan-card");
-        const hero=el("div","zb-loan-hero zb-loan-"+key);
-        const heading=el("div","zb-loan-heading");heading.append(el("span","zb-loan-label","Independent referral"),el("strong","zb-loan-name",details.name),el("span","zb-loan-subtitle",details.tag));
-        const photo=el("img","zb-loan-photo");photo.src="images/loan-referrals/"+key+".jpg";photo.alt="Original illustrative promotional portrait for "+details.name;photo.loading="lazy";photo.decoding="async";hero.append(heading,photo);card.append(hero,el("p","zb-loan-image-note","ZamBright Academy illustration · not an official lender advertisement"),el("h3","",details.headline),el("p","",details.summary),el("p","zb-loan-cost",details.cost));
-        const benefits=el("ul","zb-loan-benefits");for(const benefit of details.benefits){benefits.append(el("li","",benefit));}card.insertBefore(benefits,card.querySelector(".zb-loan-cost"));
-      }else card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
-      if(item.is_affiliate)card.append(el("p","disclosure",area==="loans"?"Affiliate link: ZamBright Academy may earn a referral commission. We do not provide or approve loans.":"Affiliate link: ZamBright Academy may earn a referral commission. The institution determines admission and eligibility."));
+      card.append(el("span","catalogue-tag",item.category||"Partner"),el("h3","",item.name),el("p","",item.description||"View more information on the provider's own website."));
+      if(item.is_affiliate)card.append(el("p","disclosure","Affiliate link: ZamBright Academy may earn a referral commission. The institution determines admission and eligibility."));
       const eduBridge=area==="education"&&/^edubridge/i.test(item.name||"");
       const unicaf=area==="education"&&/^unicaf/i.test(item.name||"");
-      const link=el("a","btn gold",area==="loans"?"Apply on "+(details?details.name:item.name)+" ↗":eduBridge?"Register interest on WhatsApp ↗":unicaf?"Apply here — Unicaf referral ↗":"Visit provider ↗");
+      const link=el("a","btn gold",eduBridge?"Register interest on WhatsApp ↗":unicaf?"Apply here — Unicaf referral ↗":"Visit provider ↗");
       link.href=target.href;link.dataset.zbProvider=item.id;link.target="_blank";link.rel=item.is_affiliate?"sponsored nofollow noopener noreferrer":"noopener noreferrer";
-      if(details)card.append(el("p","zb-loan-image-note","Apply directly on "+target.hostname+" using our referral link. Approval and terms depend on the lender."));
       card.append(link);holder.append(card);
       if(unicaf&&unicafSlot&&!unicafSlot.querySelector("a")){clear(unicafSlot);unicafSlot.append(link.cloneNode(true));if(item.is_affiliate)unicafSlot.append(el("p","disclosure","ZamBright Academy may earn a referral commission. Unicaf determines admission and eligibility."));}
     });
@@ -606,9 +596,8 @@
     const route=document.documentElement.dataset.zbRoute||"home";
     if(onLibrary())drawMaterials();
     if(route==="home")loadLatestEducationArticles();
-    if(["home","articles","loans","partners"].includes(route)){
+    if(route==="articles"){
       try{const financial=route!=="articles";let q=client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published");q=financial?q.eq("category","Financial literacy"):q.in("category",["Education","Academy news"]);if(route==="home")q=q.is("facebook_post_id",null);const b=await q.order("created_at",{ascending:false}).limit(route==="home"?6:30);if(b.error)throw b.error;if(route!=="home"||(b.data||[]).length)renderPosts(b.data||[],route==="home"?"home-finance-post-list":financial?"finance-post-list":"post-list");if(route==="articles"&&/^#(?:research-guide|post-[0-9a-f-]{36})$/.test(location.hash)){document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start"});}}catch(e){console.warn("Articles",e);}
-      if(["loans","partners"].includes(route)){try{const b=await client.from("zambright_posts").select("id,title,category,body,facebook_permalink").eq("status","published").eq("category","Loan updates").order("created_at",{ascending:false}).limit(30);if(b.error)throw b.error;if((b.data||[]).length)renderPosts(b.data||[],"loan-social-post-list");}catch(e){console.warn("Loan updates",e);}}
     }
     if(route==="digital-learning"){
       loadPastPaperSubjects();
@@ -635,8 +624,8 @@
       const holder=document.getElementById("edubridge-documents");
       if(holder){try{const r=await client.from("zambright_materials").select(catalogueFields).eq("status","published").in("storage_path",["papers/study-opportunities/edubridge-2026-27/prospectus.pdf","papers/study-opportunities/edubridge-2026-27/blank-agent-referral-form.pdf"]);if(r.error)throw r.error;clear(holder);for(const item of (r.data||[]).sort((a,b)=>Number(a.storage_path.endsWith("blank-agent-referral-form.pdf"))-Number(b.storage_path.endsWith("blank-agent-referral-form.pdf")))){const card=el("article","catalogue-card");card.append(el("h3","",item.title),el("p","",item.description));const actions=el("div","catalogue-actions");const view=el("button","btn gold","View PDF");view.type="button";view.addEventListener("click",()=>viewPdf(item,view));const save=el("button","btn","Download PDF");save.type="button";save.addEventListener("click",()=>downloadPdf(item,save));actions.append(view,save);card.append(actions);holder.append(card);}if(!r.data?.length)holder.append(el("p","desc","Documents are not yet available."));}catch(e){clear(holder);holder.append(el("p","desc","Documents could not be loaded. Contact ZamBright Academy."));}}
     }
-    if(["loans","partners","education-opportunities"].includes(route)){
-      const area=route==="education-opportunities"?"education":"loans";
+    if(route==="education-opportunities"){
+      const area="education";
       try{const c=await client.from("zambright_links").select("id,name,url,description,category,is_affiliate").eq("status","published").order("created_at",{ascending:false}).limit(100);if(c.error)throw c.error;renderLinks(c.data||[],area);}catch(e){const h=document.getElementById(area==="education"?"education-affiliate-list":"affiliate-list");if(h)h.textContent="Partner links temporarily unavailable. Please refresh.";console.warn("Partner links",e);}
     }
   }
