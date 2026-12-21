@@ -1586,6 +1586,32 @@
             P4: "Danger — WRONG! Slot P4 is in PARALLEL across Bulb 1. Never connect an ammeter in parallel — it causes a short circuit!",
             P5: "Correct! Slot P5 is on the main return line after both branches rejoin — the total current returns through it (I_P5 = I_P1)."
           }
+        },
+        {
+          id: "b3",
+          title: "Challenge 4: Measure Bulb 3 (Main Line)",
+          prompt: "Bulb 3 sits on the main return line after Branches 1 and 2 rejoin. Tap the slot(s) that measure the current passing through Bulb 3.",
+          correctSlots: ["P5", "P1"],
+          feedback: {
+            P1: "Correct! Because Bulb 3 is on the main loop, the total current leaving the battery at P1 equals the total current passing through Bulb 3.",
+            P2: "Not quite! Slot P2 measures Branch 1 (Bulb 1) only — it misses the current from Bulb 2 that joins back before Bulb 3.",
+            P3: "Not quite! Slot P3 measures Branch 2 (Bulb 2) only — it misses the current from Bulb 1 that joins back before Bulb 3.",
+            P4: "Danger — WRONG! Slot P4 is in parallel across Bulb 1 and creates a short circuit.",
+            P5: "Correct! Slot P5 sits directly in series with Bulb 3 on the main return line, so it reads the exact current through Bulb 3."
+          }
+        },
+        {
+          id: "trap",
+          title: "Challenge 5: Spot the Short-Circuit Trap!",
+          prompt: "CBC Safety Test: Which single slot (P1–P5) MUST you NEVER use for an ammeter because it causes a dangerous short circuit?",
+          correctSlot: "P4",
+          feedback: {
+            P1: "Safe! Slot P1 is in series on the main line — that is a valid ammeter position.",
+            P2: "Safe! Slot P2 is in series inside Branch 1 — a valid ammeter position for Bulb 1.",
+            P3: "Safe! Slot P3 is in series inside Branch 2 — a valid ammeter position for Bulb 2.",
+            P4: "Correct — trap spotted! Slot P4 is wired in PARALLEL across Bulb 1. An ammeter has very low resistance, so current bypasses Bulb 1 and surges dangerously.",
+            P5: "Safe! Slot P5 is in series on the main return line — a valid ammeter position."
+          }
         }
       ];
 
@@ -1612,7 +1638,7 @@
       ];
 
       const pickedCorrect = picked ? isCorrect(picked) : false;
-      const pickedShort = picked === "P4";
+      const pickedShort = picked === "P4" && ch.id !== "trap";
 
       return (
         <div className="sim-box no-print" style={{ marginTop: 14, borderColor: "#0f766e" }}>
