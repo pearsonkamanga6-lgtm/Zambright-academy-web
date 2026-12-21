@@ -2101,7 +2101,7 @@
                     </div>
                     <p style={{ margin: "6px 0 0", fontSize: "0.92rem", color: "var(--muted)" }}>
                       {idx === 0
-                        ? "In order: Part A Electric Charge → Part B Electric Current → Part C Ammeters & Simulator → Part D 5 Past-Paper Screenshot Examples."
+                        ? "In order: Part A Electric Charge → Part B Electric Current → Part C Ammeters & CBC Placement Labs → Part D 3 Pure Charge & Current Screenshot Examples."
                         : (o.picture || "Concept picture, core rule, worked example, practical setup, and exam trap.")}
                     </p>
                   </div>
@@ -2305,9 +2305,9 @@
                     <AmmeterPlacementChallengeLab />
 
                     <section className="stage-box">
-                      <h3>Part D: Five Past-Paper Worked Examples (From Saved Screenshots)</h3>
+                      <h3>Part D: Three Past-Paper Worked Examples (Pure Charge &amp; Current)</h3>
                       <p style={{ color: "var(--muted)", marginTop: 4 }}>
-                        Examples 1–3 test only Charge &amp; Current (Q, I, t). Examples 4–5 are saved here for later review after you finish Voltage, Resistance, and Parallel Circuits (Outcomes 2–4).
+                        Only Charge, Current, and Time (Q, I, t) are used here. Questions that also need E.M.F., Voltage, or Resistance have been moved to Outcome 4 (Series &amp; Parallel Circuits) so you learn those variables first.
                       </p>
 
                       <div className="worked-box">
@@ -2368,46 +2368,6 @@
                         </div>
                       </div>
 
-                      <div className="worked-box">
-                        <div className="worked-head">
-                          <span>Screenshot Example 4 — Charge Delivered Over 1.5 Hours (Opposing E.M.F.)</span>
-                          <span className="formula-badge">Pure Physics 5054/2</span>
-                        </div>
-                        <div className="worked-body">
-                          <div className="worked-q">A 5.0 V d.c. power supply charges a 3.7 V rechargeable battery in series with a 5.2 Ω resistor. Their e.m.f.s act against each other. Calculate (i) the resultant e.m.f., (ii) the current, and (iii) the charge passing through the resistor in 1.5 hours.</div>
-                          <div className="worked-given">
-                            <strong>Given:</strong>
-                            <span>V_supply = 5.0 V</span>
-                            <span>V_battery = 3.7 V (opposing)</span>
-                            <span>R = 5.2 Ω</span>
-                            <span>t = 1.5 hours = 1.5 × 3 600 = 5 400 s</span>
-                          </div>
-                          <div className="worked-step">(i) V_resultant = 5.0 − 3.7 = 1.3 V</div>
-                          <div className="worked-step">(ii) I = <Frac top="V" bottom="R" /> = <Frac top="1.3" bottom="5.2" /> = 0.25 A</div>
-                          <div className="worked-step">(iii) Q = I × t = 0.25 × 5 400</div>
-                          <div className="worked-ans">Q = 1 350 C</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p139.png</code> (Q9b &amp; Q9c)</div>
-                        </div>
-                      </div>
-
-                      <div className="worked-box">
-                        <div className="worked-head">
-                          <span>Screenshot Example 5 — Reading Branch &amp; Total Current (Parallel Circuit)</span>
-                          <span className="formula-badge">Science 5124/1 (2025)</span>
-                        </div>
-                        <div className="worked-body">
-                          <div className="worked-q">A 12.0 V battery is connected to a switch S and two resistors R₁ = 6.0 Ω and R₂ = 6.0 Ω in parallel. Calculate the current flowing through (a) resistor R₁, and (b) the battery (total current).</div>
-                          <div className="worked-given">
-                            <strong>Given:</strong>
-                            <span>V = 12.0 V (same across both parallel branches)</span>
-                            <span>R₁ = 6.0 Ω, R₂ = 6.0 Ω</span>
-                          </div>
-                          <div className="worked-step">(a) I₁ = <Frac top="V" bottom="R₁" /> = <Frac top="12.0" bottom="6.0" /> = 2.0 A</div>
-                          <div className="worked-step">(b) Since R₂ = 6.0 Ω, I₂ = 2.0 A → I_total = I₁ + I₂ = 2.0 + 2.0</div>
-                          <div className="worked-ans">I₁ = 2.0 A &nbsp;|&nbsp; I_battery = 4.0 A</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p385.png</code> (Q B8)</div>
-                        </div>
-                      </div>
                     </section>
                   </div>
                 ) : (
@@ -2456,6 +2416,54 @@
                             </div>
                           </div>
                         </div>
+                      </section>
+                    )}
+                    {sec.id === "outcome-4" && (
+                      <section className="stage-box" style={{ marginTop: 14 }}>
+                        <h3>Past-Paper Worked Examples (Moved from Outcome 1 — Uses E.M.F., Resistance &amp; Parallel Circuits)</h3>
+                        <p style={{ color: "var(--muted)", marginTop: 4 }}>
+                          Now that you have covered Voltage/E.M.F. (Outcome 2), Resistance &amp; Ohm's Law (Outcome 3), and Series &amp; Parallel Circuits, you have all the variables needed for these two ECZ screenshot questions.
+                        </p>
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 4 — Charge Delivered Over 1.5 Hours (Opposing E.M.F.)</span>
+                          <span className="formula-badge">Pure Physics 5054/2</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A 5.0 V d.c. power supply charges a 3.7 V rechargeable battery in series with a 5.2 Ω resistor. Their e.m.f.s act against each other. Calculate (i) the resultant e.m.f., (ii) the current, and (iii) the charge passing through the resistor in 1.5 hours.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>V_supply = 5.0 V</span>
+                            <span>V_battery = 3.7 V (opposing)</span>
+                            <span>R = 5.2 Ω</span>
+                            <span>t = 1.5 hours = 1.5 × 3 600 = 5 400 s</span>
+                          </div>
+                          <div className="worked-step">(i) V_resultant = 5.0 − 3.7 = 1.3 V</div>
+                          <div className="worked-step">(ii) I = <Frac top="V" bottom="R" /> = <Frac top="1.3" bottom="5.2" /> = 0.25 A</div>
+                          <div className="worked-step">(iii) Q = I × t = 0.25 × 5 400</div>
+                          <div className="worked-ans">Q = 1 350 C</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p139.png</code> (Q9b &amp; Q9c)</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 5 — Reading Branch &amp; Total Current (Parallel Circuit)</span>
+                          <span className="formula-badge">Science 5124/1 (2025)</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A 12.0 V battery is connected to a switch S and two resistors R₁ = 6.0 Ω and R₂ = 6.0 Ω in parallel. Calculate the current flowing through (a) resistor R₁, and (b) the battery (total current).</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>V = 12.0 V (same across both parallel branches)</span>
+                            <span>R₁ = 6.0 Ω, R₂ = 6.0 Ω</span>
+                          </div>
+                          <div className="worked-step">(a) I₁ = <Frac top="V" bottom="R₁" /> = <Frac top="12.0" bottom="6.0" /> = 2.0 A</div>
+                          <div className="worked-step">(b) Since R₂ = 6.0 Ω, I₂ = 2.0 A → I_total = I₁ + I₂ = 2.0 + 2.0</div>
+                          <div className="worked-ans">I₁ = 2.0 A &nbsp;|&nbsp; I_battery = 4.0 A</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p385.png</code> (Q B8)</div>
+                        </div>
+                      </div>
                       </section>
                     )}
                     {sec.id === "outcome-6" && <ThreePinPlugSVG />}
