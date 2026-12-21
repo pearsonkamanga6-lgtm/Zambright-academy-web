@@ -1156,18 +1156,75 @@
     }
 
     function CircuitPartsBuilderSimulator() {
-      const PARTS = [
-        { id: "cell", label: "Dry Cell (4.5 V)", short: "Cell 4.5 V", color: "#0f5c8e" },
-        { id: "bulb", label: "Torch Bulb (3 Ω)", short: "Bulb 3 Ω", color: "#d97706" },
-        { id: "ammeter", label: "DC Ammeter (A)", short: "Ammeter (A)", color: "#0f766e" },
-        { id: "switch", label: "Switch", short: "Switch", color: "#6d28d9" },
-        { id: "wire", label: "Connecting Wire", short: "Wire", color: "#475569" }
+      const LEVELS = [
+        {
+          id: 1,
+          title: "Level 1: Basic Series Ammeter Loop",
+          goal: "Assemble 1 cell, 1 torch bulb, 1 switch, and 1 DC ammeter in series to measure current.",
+          voltage: 4.5,
+          slotNames: ["Slot 1 (Top)", "Slot 2 (Right)", "Slot 3 (Bottom)", "Slot 4 (Left)"],
+          coords: [[370, 46], [610, 130], [370, 214], [130, 130]],
+          parts: [
+            { id: "cell", label: "Dry Cell (4.5 V)", color: "#0f5c8e" },
+            { id: "bulb1", label: "Torch Bulb (3 Ω)", color: "#d97706" },
+            { id: "ammeter1", label: "DC Ammeter (A)", color: "#0f766e" },
+            { id: "switch", label: "Switch", color: "#6d28d9" },
+            { id: "wire", label: "Connecting Wire", color: "#475569" }
+          ],
+          autoSlots: ["ammeter1", "bulb1", "switch", "cell"]
+        },
+        {
+          id: 2,
+          title: "Level 2: Two-Bulb Series Current Check",
+          goal: "CBC Task: Connect 2 bulbs (6 Ω each) and 2 ammeters (A₁ before, A₂ after) in ONE loop to prove current is the SAME everywhere in series.",
+          voltage: 6.0,
+          slotNames: ["Slot 1 (Top-L: A₁)", "Slot 2 (Top-R: Bulb 1)", "Slot 3 (Right: A₂)", "Slot 4 (Bottom: Bulb 2)", "Slot 5 (Left: Cell)"],
+          coords: [[250, 46], [490, 46], [625, 130], [370, 214], [115, 130]],
+          parts: [
+            { id: "cell", label: "Battery (6.0 V)", color: "#0f5c8e" },
+            { id: "bulb1", label: "Bulb 1 (6 Ω)", color: "#d97706" },
+            { id: "bulb2", label: "Bulb 2 (6 Ω)", color: "#b45309" },
+            { id: "resistor", label: "Resistor (3 Ω)", color: "#9333ea" },
+            { id: "ammeter1", label: "Ammeter A₁", color: "#0f766e" },
+            { id: "ammeter2", label: "Ammeter A₂", color: "#0e7490" },
+            { id: "switch", label: "Switch", color: "#6d28d9" },
+            { id: "wire", label: "Wire", color: "#475569" }
+          ],
+          autoSlots: ["ammeter1", "bulb1", "ammeter2", "bulb2", "cell"]
+        },
+        {
+          id: 3,
+          title: "Level 3: Parallel Branch & Total Ammeters",
+          goal: "CBC Task: Wire a 6.0 V battery with a Main Ammeter (A_T) feeding TWO parallel branches (Branch 1 & Branch 2) to prove I_total = I₁ + I₂.",
+          voltage: 6.0,
+          slotNames: ["Main: Cell (6 V)", "Main: A_total", "Branch 1: Bulb 1 (6 Ω)", "Branch 1: A₁", "Branch 2: Bulb 2 (6 Ω)", "Branch 2: A₂"],
+          coords: [[110, 140], [260, 46], [440, 108], [600, 108], [440, 198], [600, 198]],
+          parts: [
+            { id: "cell", label: "Battery (6.0 V)", color: "#0f5c8e" },
+            { id: "ammeterT", label: "Main Ammeter (A_T)", color: "#0f766e" },
+            { id: "bulb1", label: "Bulb 1 (6 Ω)", color: "#d97706" },
+            { id: "ammeter1", label: "Branch A₁", color: "#0e7490" },
+            { id: "bulb2", label: "Bulb 2 (6 Ω)", color: "#b45309" },
+            { id: "ammeter2", label: "Branch A₂", color: "#0284c7" },
+            { id: "resistor", label: "Resistor (3 Ω)", color: "#9333ea" },
+            { id: "wire", label: "Wire", color: "#475569" }
+          ],
+          autoSlots: ["cell", "ammeterT", "bulb1", "ammeter1", "bulb2", "ammeter2"]
+        }
       ];
-      const SLOT_NAMES = ["Slot 1 (Top)", "Slot 2 (Right)", "Slot 3 (Bottom)", "Slot 4 (Left)"];
 
-      const [selectedPart, setSelectedPart] = useState("cell");
-      const [slots, setSlots] = useState([null, null, null, null]);
-      const [switchClosed, setSwitchClosed] = useState(false);
+      const [levelIdx, setLevelIdx] = useState(0);
+      const level = LEVELS[levelIdx];
+      const [selectedPart, setSelectedPart] = useState(level.parts[0].id);
+      const [slots, setSlots] = useState(level.coords.map(() => null));
+      const [switchClosed, setSwitchClosed] = useState(true);
+
+      const switchLevel = (idx) => {
+        setLevelIdx(idx);
+        setSelectedPart(LEVELS[idx].parts[0].id);
+        setSlots(LEVELS[idx].coords.map(() => null));
+        setSwitchClosed(true);
+      };
 
       const placeInSlot = (idx) => {
         setSlots((prev) => {
@@ -1178,130 +1235,246 @@
       };
 
       const autoBuild = () => {
-        setSlots(["ammeter", "bulb", "switch", "cell"]);
+        setSlots([...level.autoSlots]);
         setSwitchClosed(true);
       };
 
       const resetBoard = () => {
-        setSlots([null, null, null, null]);
+        setSlots(level.coords.map(() => null));
         setSwitchClosed(false);
       };
 
-      const filledCount = slots.filter(Boolean).length;
-      const hasCell = slots.includes("cell");
-      const hasBulb = slots.includes("bulb");
-      const hasAmmeter = slots.includes("ammeter");
-      const hasSwitch = slots.includes("switch");
-      const loopComplete = filledCount === 4;
-      const isClosed = loopComplete && (!hasSwitch || switchClosed);
-      const currentValue = (isClosed && hasCell && hasBulb) ? (4.5 / 3.0) : (isClosed && hasCell && !hasBulb ? 9.0 : 0.0);
-      const isShort = isClosed && hasCell && !hasBulb;
-      const bulbLit = isClosed && hasCell && hasBulb;
+      const resistanceOf = (partId) => {
+        if (level.id === 1 && partId === "bulb1") return 3;
+        if (partId === "bulb1" || partId === "bulb2") return 6;
+        if (partId === "resistor") return 3;
+        return 0;
+      };
 
-      let statusText = "Tap a part below, then tap any empty slot to join the circuit loop.";
+      const hasPart = (id) => slots.includes(id);
+      const partMeta = (id) => level.parts.find((p) => p.id === id) || { label: id, color: "#475569" };
+
+      let totalI = 0, i1 = 0, i2 = 0;
+      let statusText = "Select a practical part below and tap any dashed slot to assemble the circuit.";
       let statusColor = "#475569";
-      if (filledCount === 4) {
-        if (!hasCell) {
-          statusText = "No power source — replace one part with the Dry Cell (4.5 V).";
-          statusColor = "#b45309";
-        } else if (isShort) {
-          statusText = "Short circuit warning! Add a Torch Bulb (3 Ω) to limit current safely.";
+      let isShort = false;
+      let activeFlow = false;
+      let checklist = [];
+
+      if (level.id === 1 || level.id === 2) {
+        const filled = slots.filter(Boolean).length;
+        const loopComplete = filled === slots.length;
+        const hasCell = hasPart("cell");
+        const hasSw = hasPart("switch");
+        const isClosed = loopComplete && (!hasSw || switchClosed);
+        const totalR = slots.reduce((sum, p) => sum + resistanceOf(p), 0);
+        const hasA1 = hasPart("ammeter1");
+        const hasA2 = hasPart("ammeter2");
+        const loadCount = slots.filter((p) => resistanceOf(p) > 0).length;
+
+        if (isClosed && hasCell && totalR === 0) {
+          isShort = true;
+          totalI = 9.0;
+          statusText = "Short circuit! Add a bulb or resistor so the cell is not shorted.";
           statusColor = "#b91c1c";
-        } else if (hasSwitch && !switchClosed) {
-          statusText = "Loop joined! Click 'Close Switch' to let current flow.";
+        } else if (isClosed && hasCell && totalR > 0) {
+          totalI = level.voltage / totalR;
+          i1 = totalI;
+          i2 = totalI;
+          activeFlow = true;
+          if (level.id === 2 && hasA1 && hasA2 && loadCount >= 2) {
+            statusText = `CBC Passed! Both A₁ and A₂ read ${totalI.toFixed(2)} A — current is identical everywhere in a series loop.`;
+            statusColor = "#0f766e";
+          } else if (level.id === 1 && hasA1) {
+            statusText = `Complete series circuit! Bulb is ON and the DC Ammeter reads ${totalI.toFixed(2)} A (${level.voltage.toFixed(1)} V ÷ ${totalR} Ω).`;
+            statusColor = "#0f766e";
+          } else {
+            statusText = `Current flowing: ${totalI.toFixed(2)} A. Add the required ammeter(s) to verify the reading.`;
+            statusColor = "#0f5c8e";
+          }
+        } else if (loopComplete && !hasCell) {
+          statusText = "No power source — place the Battery/Dry Cell into the loop.";
+          statusColor = "#b45309";
+        } else if (loopComplete && hasSw && !switchClosed) {
+          statusText = "Loop assembled! Click 'Close Switch' to turn the circuit ON.";
           statusColor = "#0f5c8e";
-        } else if (bulbLit && hasAmmeter) {
-          statusText = "Complete series circuit! Bulb is ON and the DC Ammeter reads 1.50 A.";
-          statusColor = "#0f766e";
-        } else if (bulbLit && !hasAmmeter) {
-          statusText = "Bulb is ON! Tip: swap one part for the DC Ammeter to measure current.";
-          statusColor = "#0f766e";
+        } else if (filled > 0) {
+          statusText = `${slots.length - filled} slot(s) remaining — keep joining parts in order.`;
+          statusColor = "#0f5c8e";
         }
-      } else if (filledCount > 0) {
-        statusText = `${4 - filledCount} slot${4 - filledCount === 1 ? "" : "s"} left — keep joining parts to close the loop.`;
-        statusColor = "#0f5c8e";
+
+        checklist = level.id === 1 ? [
+          { ok: hasCell, text: "Dry Cell (4.5 V) joined" },
+          { ok: hasPart("bulb1"), text: "Torch Bulb (3 Ω) joined" },
+          { ok: hasA1, text: "DC Ammeter in series" },
+          { ok: loopComplete, text: "Closed loop (no gaps)" }
+        ] : [
+          { ok: hasCell, text: "Battery (6.0 V) joined" },
+          { ok: loadCount >= 2, text: "2 loads in series" },
+          { ok: hasA1 && hasA2, text: "Ammeters A₁ & A₂ placed" },
+          { ok: activeFlow && !isShort, text: "Same current proven (A₁ = A₂)" }
+        ];
+      } else {
+        const mainHasCell = slots[0] === "cell";
+        const mainHasAT = slots[1] === "ammeterT";
+        const mainClosed = Boolean(slots[0] && slots[1]);
+
+        const b1R = resistanceOf(slots[2]) + resistanceOf(slots[3]);
+        const b1Closed = Boolean(slots[2] && slots[3]);
+        const b1HasA = slots[2] === "ammeter1" || slots[3] === "ammeter1";
+        const b1Short = b1Closed && b1R === 0;
+
+        const b2R = resistanceOf(slots[4]) + resistanceOf(slots[5]);
+        const b2Closed = Boolean(slots[4] && slots[5]);
+        const b2HasA = slots[4] === "ammeter2" || slots[5] === "ammeter2";
+        const b2Short = b2Closed && b2R === 0;
+
+        if (mainHasCell && mainClosed && (b1Short || b2Short)) {
+          isShort = true;
+          totalI = 12.0;
+          statusText = "Short circuit in a parallel branch! Put a bulb or resistor in each closed branch.";
+          statusColor = "#b91c1c";
+        } else if (mainHasCell && mainClosed) {
+          i1 = b1Closed && b1R > 0 ? level.voltage / b1R : 0;
+          i2 = b2Closed && b2R > 0 ? level.voltage / b2R : 0;
+          totalI = i1 + i2;
+          activeFlow = totalI > 0;
+          if (activeFlow && mainHasAT && b1HasA && b2HasA && b1Closed && b2Closed) {
+            statusText = `CBC Passed! A₁ = ${i1.toFixed(2)} A, A₂ = ${i2.toFixed(2)} A, and Main A_total = ${totalI.toFixed(2)} A (I_T = I₁ + I₂).`;
+            statusColor = "#0f766e";
+          } else if (activeFlow) {
+            statusText = `Parallel active: Branch 1 = ${i1.toFixed(2)} A, Branch 2 = ${i2.toFixed(2)} A, Total = ${totalI.toFixed(2)} A.`;
+            statusColor = "#0f5c8e";
+          } else {
+            statusText = "Main branch ready — complete Branch 1 and/or Branch 2 with a bulb + ammeter.";
+            statusColor = "#0f5c8e";
+          }
+        } else {
+          statusText = "Start by placing Battery (6.0 V) and Main Ammeter (A_T) on the main line.";
+          statusColor = "#475569";
+        }
+
+        checklist = [
+          { ok: mainHasCell, text: "Battery (6.0 V) in main line" },
+          { ok: mainHasAT, text: "Main Ammeter (A_T) in main line" },
+          { ok: b1Closed && b1R > 0 && b1HasA, text: "Branch 1 complete (Bulb + A₁)" },
+          { ok: b2Closed && b2R > 0 && b2HasA, text: "Branch 2 complete (Bulb + A₂)" }
+        ];
       }
 
-      const renderSlotIcon = (partId, cx, cy) => {
+      const renderNode = (partId, cx, cy, slotIdx) => {
+        const w = level.id === 3 ? 106 : 114;
+        const h = 42;
         if (!partId) {
           return (
             <g>
-              <rect x={cx - 56} y={cy - 22} width="112" height="44" rx="8" fill="#f8fafc" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5 4" />
-              <text x={cx} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="#64748b">+ Tap to join</text>
+              <rect x={cx - w/2} y={cy - h/2} width={w} height={h} rx="8" fill="#f8fafc" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5 4" />
+              <text x={cx} y={cy + 4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#64748b">+ Tap to join</text>
             </g>
           );
         }
-        const meta = PARTS.find((p) => p.id === partId);
+        const meta = partMeta(partId);
+        const isBulb = partId === "bulb1" || partId === "bulb2";
+        const isAmmeter = partId.startsWith("ammeter");
+        const bulbOn = activeFlow && isBulb && (
+          level.id !== 3 ? true : (slotIdx <= 3 ? i1 > 0 : i2 > 0)
+        );
+        const ammeterReading = partId === "ammeterT" ? totalI
+          : partId === "ammeter1" ? (level.id === 3 ? i1 : totalI)
+          : (level.id === 3 ? i2 : totalI);
+
         return (
           <g>
-            <rect x={cx - 56} y={cy - 22} width="112" height="44" rx="8" fill="#ffffff" stroke={meta.color} strokeWidth="2.5" />
+            <rect x={cx - w/2} y={cy - h/2} width={w} height={h} rx="8" fill="#ffffff" stroke={meta.color} strokeWidth="2.5" />
             {partId === "cell" && (
               <g>
-                <line x1={cx - 18} y1={cy - 10} x2={cx - 18} y2={cy + 10} stroke={meta.color} strokeWidth="3.5" />
-                <line x1={cx - 10} y1={cy - 5} x2={cx - 10} y2={cy + 5} stroke={meta.color} strokeWidth="2.5" />
-                <text x={cx + 16} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={meta.color}>4.5 V</text>
+                <line x1={cx - 22} y1={cy - 10} x2={cx - 22} y2={cy + 10} stroke={meta.color} strokeWidth="3.5" />
+                <line x1={cx - 14} y1={cy - 5} x2={cx - 14} y2={cy + 5} stroke={meta.color} strokeWidth="2.5" />
+                <text x={cx + 15} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={meta.color}>{level.voltage.toFixed(1)} V</text>
               </g>
             )}
-            {partId === "bulb" && (
+            {isBulb && (
               <g>
-                <circle cx={cx - 24} cy={cy} r="10" fill={bulbLit ? "#fef08a" : "#f1f5f9"} stroke={bulbLit ? "#d97706" : "#475569"} strokeWidth="2" />
-                <line x1={cx - 30} y1={cy - 6} x2={cx - 18} y2={cy + 6} stroke={bulbLit ? "#b45309" : "#64748b"} strokeWidth="1.6" />
-                <line x1={cx - 18} y1={cy - 6} x2={cx - 30} y2={cy + 6} stroke={bulbLit ? "#b45309" : "#64748b"} strokeWidth="1.6" />
-                <text x={cx + 18} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={bulbLit ? "#b45309" : "#334155"}>Bulb 3 Ω</text>
+                <circle cx={cx - 25} cy={cy} r="9.5" fill={bulbOn ? "#fef08a" : "#f1f5f9"} stroke={bulbOn ? "#d97706" : "#475569"} strokeWidth="2" />
+                <line x1={cx - 31} y1={cy - 6} x2={cx - 19} y2={cy + 6} stroke={bulbOn ? "#b45309" : "#64748b"} strokeWidth="1.5" />
+                <line x1={cx - 19} y1={cy - 6} x2={cx - 31} y2={cy + 6} stroke={bulbOn ? "#b45309" : "#64748b"} strokeWidth="1.5" />
+                <text x={cx + 17} y={cy + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={bulbOn ? "#b45309" : "#334155"}>
+                  {level.id === 1 ? "Bulb 3Ω" : (partId === "bulb1" ? "B1 6Ω" : "B2 6Ω")}
+                </text>
               </g>
             )}
-            {partId === "ammeter" && (
+            {partId === "resistor" && (
               <g>
-                <circle cx={cx - 26} cy={cy} r="11" fill="#ecfeff" stroke={meta.color} strokeWidth="2" />
-                <text x={cx - 26} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill={meta.color}>A</text>
-                <text x={cx + 18} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={meta.color}>{isShort ? "SURGE!" : currentValue.toFixed(2) + " A"}</text>
+                <rect x={cx - 36} y={cy - 7} width="26" height="14" rx="2" fill="#f3e8ff" stroke={meta.color} strokeWidth="2" />
+                <text x={cx + 17} y={cy + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={meta.color}>R 3Ω</text>
+              </g>
+            )}
+            {isAmmeter && (
+              <g>
+                <circle cx={cx - 28} cy={cy} r="10.5" fill="#ecfeff" stroke={meta.color} strokeWidth="2" />
+                <text x={cx - 28} y={cy + 4} textAnchor="middle" fontSize="10" fontWeight="800" fill={meta.color}>
+                  {partId === "ammeterT" ? "Aᵀ" : partId === "ammeter2" ? "A₂" : "A₁"}
+                </text>
+                <text x={cx + 16} y={cy + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={isShort ? "#dc2626" : meta.color}>
+                  {isShort ? "SURGE" : ammeterReading.toFixed(2) + " A"}
+                </text>
               </g>
             )}
             {partId === "switch" && (
               <g>
                 <circle cx={cx - 28} cy={cy} r="3.5" fill={meta.color} />
-                <circle cx={cx - 6} cy={cy} r="3.5" fill={meta.color} />
-                <line x1={cx - 28} y1={cy} x2={cx - 6} y2={switchClosed ? cy : cy - 11} stroke={meta.color} strokeWidth="2.5" />
-                <text x={cx + 22} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={meta.color}>{switchClosed ? "CLOSED" : "OPEN"}</text>
+                <circle cx={cx - 8} cy={cy} r="3.5" fill={meta.color} />
+                <line x1={cx - 28} y1={cy} x2={cx - 8} y2={switchClosed ? cy : cy - 10} stroke={meta.color} strokeWidth="2.5" />
+                <text x={cx + 21} y={cy + 4} textAnchor="middle" fontSize="10" fontWeight="700" fill={meta.color}>{switchClosed ? "CLOSED" : "OPEN"}</text>
               </g>
             )}
             {partId === "wire" && (
               <g>
-                <line x1={cx - 36} y1={cy} x2={cx + 36} y2={cy} stroke="#475569" strokeWidth="3.5" />
-                <text x={cx} y={cy - 7} textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">Wire</text>
+                <line x1={cx - 32} y1={cy} x2={cx + 32} y2={cy} stroke="#475569" strokeWidth="3.5" />
+                <text x={cx} y={cy - 7} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#475569">Wire</text>
               </g>
             )}
           </g>
         );
       };
 
-      const slotCoords = [
-        [370, 44],   // Top
-        [610, 128],  // Right
-        [370, 212],  // Bottom
-        [130, 128]   // Left
-      ];
+      const hasSwitch = hasPart("switch");
 
       return (
         <div className="sim-box no-print" style={{ marginTop: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <div>
-              <strong style={{ color: "#0f5c8e" }}>Interactive Build-a-Circuit Lab (Join the Parts)</strong>
-              <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>Pick a part, tap any slot to join it, and close the switch to test your loop.</div>
+              <strong style={{ color: "#0f5c8e" }}>Competence-Based (CBC) Circuit Assembly Lab — 3 Practical Levels</strong>
+              <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>{level.goal}</div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {hasSwitch && (
+              {hasSwitch && level.id !== 3 && (
                 <button className={`tab ${switchClosed ? "active" : ""}`} onClick={() => setSwitchClosed((s) => !s)}>
                   {switchClosed ? "Open Switch" : "Close Switch"}
                 </button>
               )}
-              <button className="tab" onClick={autoBuild}>Auto-Join Loop</button>
+              <button className="tab" onClick={autoBuild}>Auto-Assemble</button>
               <button className="tab" onClick={resetBoard}>Reset</button>
             </div>
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-            {PARTS.map((p) => (
+            {LEVELS.map((lv, idx) => (
+              <button
+                key={lv.id}
+                className={`tab ${levelIdx === idx ? "active" : ""}`}
+                onClick={() => switchLevel(idx)}
+              >
+                {lv.title}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 6, fontWeight: 600 }}>
+            1. Pick a component &nbsp;→&nbsp; 2. Tap any dashed slot on the diagram to join it:
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+            {level.parts.map((p) => (
               <button
                 key={p.id}
                 className={`tab ${selectedPart === p.id ? "active" : ""}`}
@@ -1313,40 +1486,65 @@
             ))}
           </div>
 
-          <svg viewBox="0 0 740 256" width="100%" style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 10 }} role="img" aria-label="Interactive circuit builder with four joinable slots">
-            {/* Wire frame */}
-            <rect
-              x="130" y="44" width="480" height="168" rx="14"
-              fill="none"
-              stroke={isShort ? "#dc2626" : (bulbLit ? "#0f766e" : "#64748b")}
-              strokeWidth={bulbLit || isShort ? "4" : "3"}
-              strokeDasharray={loopComplete && !isClosed ? "8 6" : "none"}
-            />
-            {bulbLit && (
-              <circle cx="610" cy="128" r="46" fill="#fef08a" opacity="0.45" />
+          <svg viewBox="0 0 740 264" width="100%" style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 10 }} role="img" aria-label={level.title}>
+            {level.id !== 3 ? (
+              <rect
+                x={level.id === 1 ? "130" : "115"} y="46"
+                width={level.id === 1 ? "480" : "510"} height="168" rx="14"
+                fill="none"
+                stroke={isShort ? "#dc2626" : (activeFlow ? "#0f766e" : "#64748b")}
+                strokeWidth={activeFlow || isShort ? "4" : "3"}
+              />
+            ) : (
+              <g fill="none" strokeWidth="3.5">
+                <path d="M110,140 L110,46 L350,46 L350,236 L110,236 L110,140" stroke={activeFlow ? "#0f766e" : (isShort ? "#dc2626" : "#64748b")} />
+                <path d="M350,108 L680,108 L680,236 L350,236" stroke={i1 > 0 ? "#0e7490" : (isShort ? "#dc2626" : "#94a3b8")} />
+                <path d="M350,198 L680,198" stroke={i2 > 0 ? "#0284c7" : (isShort ? "#dc2626" : "#94a3b8")} />
+                <text x="358" y="96" fontSize="10" fontWeight="700" fill="#0e7490">Branch 1 (6.0 V)</text>
+                <text x="358" y="186" fontSize="10" fontWeight="700" fill="#0284c7">Branch 2 (6.0 V)</text>
+              </g>
             )}
-            {/* Slot buttons */}
-            {slotCoords.map(([cx, cy], idx) => (
+
+            {level.coords.map(([cx, cy], idx) => (
               <g key={idx} style={{ cursor: "pointer" }} onClick={() => placeInSlot(idx)}>
-                {renderSlotIcon(slots[idx], cx, cy)}
-                <text x={cx} y={idx === 0 ? cy - 28 : idx === 2 ? cy + 36 : cy + 36} textAnchor="middle" fontSize="10" fill="#64748b" fontWeight="600">
-                  {SLOT_NAMES[idx]}
+                {renderNode(slots[idx], cx, cy, idx)}
+                <text x={cx} y={cy === 46 ? cy - 26 : cy + 34} textAnchor="middle" fontSize="9.5" fill="#475569" fontWeight="600">
+                  {level.slotNames[idx]}
                 </text>
               </g>
             ))}
-            <text x="370" y="132" textAnchor="middle" fontSize="13" fontWeight="700" fill={statusColor}>
-              {isShort ? "⚠ SHORT CIRCUIT!" : bulbLit ? "⚡ CURRENT FLOWING: 1.50 A" : loopComplete ? "LOOP READY" : "JOIN 4 PARTS"}
-            </text>
+
+            {level.id !== 3 && (
+              <text x="370" y="135" textAnchor="middle" fontSize="12.5" fontWeight="700" fill={statusColor}>
+                {isShort ? "⚠ SHORT CIRCUIT!" : activeFlow ? `⚡ CURRENT: ${totalI.toFixed(2)} A` : "ASSEMBLE IN ORDER"}
+              </text>
+            )}
           </svg>
 
           <div className="sim-hud" style={{ marginTop: 8 }}>
             <div className="sim-stat" style={{ flex: "1 1 280px", color: statusColor }}>{statusText}</div>
-            <div className="sim-stat">Ammeter: {isShort ? "SURGE!" : hasAmmeter ? currentValue.toFixed(2) + " A" : "Not joined"}</div>
-            <div className="sim-stat">Bulb: {bulbLit ? "ON (Bright)" : "OFF"}</div>
+            {level.id === 3 ? (
+              <>
+                <div className="sim-stat">A_total: {isShort ? "SURGE" : totalI.toFixed(2) + " A"}</div>
+                <div className="sim-stat">A₁: {i1.toFixed(2)} A</div>
+                <div className="sim-stat">A₂: {i2.toFixed(2)} A</div>
+              </>
+            ) : (
+              <div className="sim-stat">Loop Current: {isShort ? "SURGE!" : totalI.toFixed(2) + " A"}</div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, fontSize: "0.82rem" }}>
+            {checklist.map((item, i) => (
+              <span key={i} style={{ padding: "4px 10px", borderRadius: 999, background: item.ok ? "#dcfce7" : "#f1f5f9", color: item.ok ? "#166534" : "#475569", fontWeight: 600 }}>
+                {item.ok ? "✓ " : "○ "}{item.text}
+              </span>
+            ))}
           </div>
         </div>
       );
     }
+
 
     function ChargeCurrentSVG() {
       return (
