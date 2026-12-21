@@ -2106,6 +2106,32 @@
       );
     }
 
+    function RevealSolution({ children }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <div style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="tab"
+            onClick={() => setOpen((o) => !o)}
+            style={{
+              background: open ? "#e2e8f0" : "#0f5c8e",
+              color: open ? "#0f172a" : "#ffffff",
+              borderColor: open ? "#cbd5e1" : "#0f5c8e",
+              fontWeight: 700
+            }}
+          >
+            {open ? "Hide Solution" : "Try First — Show Solution"}
+          </button>
+          {open && (
+            <div style={{ marginTop: 10 }}>
+              {children}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     function ChargeCurrentSVG() {
       return (
         <div className="diagram-box">
@@ -2694,7 +2720,7 @@
                     <section className="stage-box">
                       <h3>Part D: Three Past-Paper Worked Examples (Pure Charge &amp; Current)</h3>
                       <p style={{ color: "var(--muted)", marginTop: 4 }}>
-                        Only Charge, Current, and Time (Q, I, t) are used here. Questions that also need E.M.F., Voltage, or Resistance have been moved to Outcome 4 (Series &amp; Parallel Circuits) so you learn those variables first.
+                        Try each past-paper question on your own first—solutions are hidden until you tap <strong>Show Solution</strong>. Only Charge, Current, and Time (Q, I, t) are used here. Questions that also need E.M.F., Voltage, or Resistance have been moved to Outcome 4 (Series &amp; Parallel Circuits) so you learn those variables first.
                       </p>
 
                       <div className="worked-box">
@@ -2704,7 +2730,8 @@
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">A charge of 240 C flows through a filament lamp in 10 minutes. Calculate the number of electrons that flow through the lamp, given that 1 C of charge contains 6.24 × 10¹⁸ electrons.</div>
-                          <div className="worked-given">
+                          <RevealSolution>
+<div className="worked-given">
                             <strong>Given:</strong>
                             <span>Q = 240 C</span>
                             <span>1 C = 6.24 × 10¹⁸ electrons</span>
@@ -2712,8 +2739,10 @@
                           <div className="worked-step">n = Q × (6.24 × 10¹⁸)</div>
                           <div className="worked-step">n = 240 × 6.24 × 10¹⁸</div>
                           <div className="worked-ans">n ≈ 1.50 × 10²¹ electrons (exact: 1.4976 × 10²¹)</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c iii)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c iii)
+                          </RevealSolution>
                         </div>
+                      </div>
                       </div>
 
                       <div className="worked-box">
@@ -2723,7 +2752,8 @@
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">A charge of 240 C flows through a filament lamp for 10 minutes after the switch is closed. Calculate the steady current through the lamp.</div>
-                          <div className="worked-given">
+                          <RevealSolution>
+<div className="worked-given">
                             <strong>Given:</strong>
                             <span>Q = 240 C</span>
                             <span>t = 10 minutes = 10 × 60 = 600 s</span>
@@ -2731,8 +2761,10 @@
                           <div className="worked-step">I = <Frac top="Q" bottom="t" /></div>
                           <div className="worked-step">I = <Frac top="240" bottom="600" /></div>
                           <div className="worked-ans">I = 0.40 A</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c i)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c i)
+                          </RevealSolution>
                         </div>
+                      </div>
                       </div>
 
                       <div className="worked-box">
@@ -2742,7 +2774,8 @@
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">How long will it take to charge a cell phone battery to a charge of 54 C using a voltage of 6 V and a current of 2.5 mA?</div>
-                          <div className="worked-given">
+                          <RevealSolution>
+<div className="worked-given">
                             <strong>Given:</strong>
                             <span>Q = 54 C</span>
                             <span>I = 2.5 mA = 2.5 × 10⁻³ A = 0.0025 A</span>
@@ -2751,8 +2784,10 @@
                           <div className="worked-step">t = <Frac top="Q" bottom="I" /> = <Frac top="54" bottom="0.0025" /> = 21 600 s</div>
                           <div className="worked-step">t (hours) = <Frac top="21 600" bottom="3 600" /></div>
                           <div className="worked-ans">t = 6.0 hours (21 600 s)</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p364.png</code> (Q A14) — always convert mA to A before dividing, and s to hours when asked. (Note: the original 2024 MCQ paper prints 21.6 hours due to a factor error in the distractor options; exact calculation gives 6.0 hours.)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p364.png</code> (Q A14) — always convert mA to A before dividing, and s to hours when asked. (Note: the original 2024 MCQ paper prints 21.6 hours due to a factor error in the distractor options; exact calculation gives 6.0 hours.)
+                          </RevealSolution>
                         </div>
+                      </div>
                       </div>
 
                     </section>
