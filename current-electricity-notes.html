@@ -1869,6 +1869,243 @@
     }
 
 
+    function Outcome1ExerciseQuiz() {
+      const QUESTIONS = [
+        {
+          id: "q1",
+          type: "mcq",
+          label: "Question 1 — Electric Charge (Q = n × e)",
+          text: "If 2.5 × 10¹⁸ electrons pass a point in a copper wire (e = 1.6 × 10⁻¹⁹ C), what is the size of the electric charge?",
+          options: ["0.2 C", "0.4 C", "2.5 C", "4.0 C"],
+          answer: "0.4 C",
+          working: "Q = n × e = (2.5 × 10¹⁸) × (1.6 × 10⁻¹⁹) = 0.4 C"
+        },
+        {
+          id: "q2",
+          type: "mcq",
+          label: "Question 2 — Electric Current (I = Q ÷ t)",
+          text: "A charge of 180 C flows through a torch bulb in 3 minutes. Calculate the electric current.",
+          options: ["0.6 A", "1.0 A", "60 A", "540 A"],
+          answer: "1.0 A",
+          working: "Convert time first: t = 3 × 60 = 180 s. Then I = Q ÷ t = 180 ÷ 180 = 1.0 A."
+        },
+        {
+          id: "q3",
+          type: "mcq",
+          label: "Question 3 — Finding Charge (Q = I × t)",
+          text: "A dry cell supplies a steady current of 0.25 A for 4 minutes. How much electric charge is delivered?",
+          options: ["1.0 C", "16 C", "60 C", "240 C"],
+          answer: "60 C",
+          working: "Convert time: t = 4 × 60 = 240 s. Then Q = I × t = 0.25 × 240 = 60 C."
+        },
+        {
+          id: "q4",
+          type: "mcq",
+          label: "Question 4 — Time with mA Conversion (t = Q ÷ I)",
+          text: "How many seconds does it take a steady current of 50 mA to deliver a charge of 15 C?",
+          options: ["0.3 s", "30 s", "300 s", "750 s"],
+          answer: "300 s",
+          working: "Convert mA to A: I = 50 mA = 0.05 A. Then t = Q ÷ I = 15 ÷ 0.05 = 300 s."
+        },
+        {
+          id: "q5",
+          type: "mcq",
+          label: "Question 5 — Connecting a DC Ammeter Safely",
+          text: "To measure the current passing through a single bulb safely without causing a short circuit, how must a DC ammeter be connected?",
+          options: [
+            "In parallel across the bulb",
+            "In series with the bulb",
+            "In parallel across the battery",
+            "Directly between the two battery terminals with no bulb"
+          ],
+          answer: "In series with the bulb",
+          working: "An ammeter has very low resistance, so it must ALWAYS be connected in series so the current passes through it safely."
+        }
+      ];
+
+      const STORAGE_KEY = "zambright_o1_exercise_submission_v1";
+      const [pupilName, setPupilName] = useState("");
+      const [pupilClass, setPupilClass] = useState("");
+      const [picked, setPicked] = useState({});
+      const [submitted, setSubmitted] = useState(null);
+      const [copied, setCopied] = useState(false);
+
+      React.useEffect(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (saved && saved.answers) {
+            setPupilName(saved.pupilName || "");
+            setPupilClass(saved.pupilClass || "");
+            setPicked(saved.answers);
+            setSubmitted(saved);
+          }
+        } catch (e) {}
+      }, []);
+
+      const answeredCount = Object.keys(picked).length;
+
+      const handleSubmit = () => {
+        let score = 0;
+        QUESTIONS.forEach((q) => {
+          if (picked[q.id] === q.answer) score += 1;
+        });
+        const record = {
+          pupilName: pupilName.trim() || "Learner",
+          pupilClass: pupilClass.trim() || "Not specified",
+          answers: { ...picked },
+          score,
+          total: QUESTIONS.length,
+          percent: Math.round((score / QUESTIONS.length) * 100),
+          submittedAt: new Date().toLocaleString()
+        };
+        setSubmitted(record);
+        setCopied(false);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+        } catch (e) {}
+      };
+
+      const handleReset = () => {
+        setPicked({});
+        setSubmitted(null);
+        setCopied(false);
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      };
+
+      const copyResult = () => {
+        if (!submitted) return;
+        const summary = [
+          `ZamBright Academy — Outcome 1 Exercise Submission`,
+          `Name: ${submitted.pupilName}`,
+          `Class: ${submitted.pupilClass}`,
+          `Score: ${submitted.score}/${submitted.total} (${submitted.percent}%)`,
+          `Time: ${submitted.submittedAt}`,
+          ...QUESTIONS.map((q, idx) => `Q${idx + 1}: ${submitted.answers[q.id] || "No answer"} (${submitted.answers[q.id] === q.answer ? "Correct" : "Wrong — ans: " + q.answer})`)
+        ].join("\n");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).then(() => setCopied(true)).catch(() => {});
+        }
+      };
+
+      return (
+        <section className="stage-box" style={{ marginTop: 14, borderTop: "4px solid #0f5c8e" }}>
+          <h3>Part E: Five Exercise Questions (Submit Your Answers)</h3>
+          <p style={{ color: "var(--muted)", marginTop: 4 }}>
+            Answer all 5 questions on Electric Charge, Current, Time &amp; Ammeters, then click <strong>Submit Answers</strong> to mark your work and save your score.
+          </p>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+            <label style={{ flex: "1 1 200px", fontSize: "0.85rem", fontWeight: 600 }}>
+              Full Name
+              <input
+                type="text"
+                value={pupilName}
+                onChange={(e) => setPupilName(e.target.value)}
+                placeholder="Enter your name"
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1", marginTop: 4, fontSize: "0.92rem" }}
+              />
+            </label>
+            <label style={{ flex: "1 1 160px", fontSize: "0.85rem", fontWeight: 600 }}>
+              Class / Form
+              <input
+                type="text"
+                value={pupilClass}
+                onChange={(e) => setPupilClass(e.target.value)}
+                placeholder="e.g., Grade 10A / Form 2"
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1", marginTop: 4, fontSize: "0.92rem" }}
+              />
+            </label>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {QUESTIONS.map((q) => {
+              const userAns = picked[q.id];
+              const isMarked = Boolean(submitted);
+              const isRight = isMarked && userAns === q.answer;
+              return (
+                <div
+                  key={q.id}
+                  style={{
+                    border: `1.5px solid ${!isMarked ? "#cbd5e1" : isRight ? "#16a34a" : "#dc2626"}`,
+                    borderRadius: 10,
+                    padding: "12px 14px",
+                    background: !isMarked ? "#ffffff" : isRight ? "#f0fdf4" : "#fef2f2"
+                  }}
+                >
+                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0f5c8e", marginBottom: 4 }}>{q.label}</div>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 600, marginBottom: 8 }}>{q.text}</div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+                    {q.options.map((opt) => {
+                      const active = userAns === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setPicked((prev) => ({ ...prev, [q.id]: opt }))}
+                          style={{
+                            textAlign: "left",
+                            padding: "8px 10px",
+                            borderRadius: 8,
+                            border: `1.5px solid ${active ? "#0f5c8e" : "#cbd5e1"}`,
+                            background: active ? "#e0f2fe" : "#ffffff",
+                            fontWeight: active ? 700 : 500,
+                            cursor: "pointer",
+                            fontSize: "0.88rem"
+                          }}
+                        >
+                          {active ? "● " : "○ "}{opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {isMarked && (
+                    <div style={{ marginTop: 8, fontSize: "0.85rem", color: isRight ? "#166534" : "#991b1b" }}>
+                      <strong>{isRight ? "✓ Correct!" : `✗ Correct answer: ${q.answer}`}</strong> — {q.working}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 14 }}>
+            <button
+              className="btn"
+              onClick={handleSubmit}
+              disabled={answeredCount < QUESTIONS.length}
+              style={{ opacity: answeredCount < QUESTIONS.length ? 0.6 : 1 }}
+            >
+              Submit Answers ({answeredCount}/{QUESTIONS.length} answered)
+            </button>
+            <button className="tab" onClick={handleReset}>Clear &amp; Retry</button>
+            {submitted && (
+              <button className="tab" onClick={copyResult}>
+                {copied ? "✓ Result Copied!" : "Copy Result to Send to Teacher"}
+              </button>
+            )}
+          </div>
+
+          {submitted && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: "12px 14px",
+                borderRadius: 10,
+                background: submitted.score >= 4 ? "#dcfce7" : "#fef9c3",
+                color: submitted.score >= 4 ? "#166534" : "#854d0e",
+                fontWeight: 600,
+                fontSize: "0.94rem"
+              }}
+            >
+              Saved for <strong>{submitted.pupilName}</strong> ({submitted.pupilClass}) — Score: <strong>{submitted.score} / {submitted.total} ({submitted.percent}%)</strong> &nbsp;•&nbsp; Submitted {submitted.submittedAt}
+            </div>
+          )}
+        </section>
+      );
+    }
+
     function ChargeCurrentSVG() {
       return (
         <div className="diagram-box">
@@ -2251,7 +2488,7 @@
                     </div>
                     <p style={{ margin: "6px 0 0", fontSize: "0.92rem", color: "var(--muted)" }}>
                       {idx === 0
-                        ? "In order: Part A Electric Charge → Part B Electric Current → Part C Ammeters & CBC Placement Labs → Part D 3 Pure Charge & Current Screenshot Examples."
+                        ? "In order: Part A Electric Charge → Part B Electric Current → Part C Ammeters & 5-Circuit Labs → Part D 3 Worked Examples → Part E 5 Exercise Questions (Submit)."
                         : (o.picture || "Concept picture, core rule, worked example, practical setup, and exam trap.")}
                     </p>
                   </div>
@@ -2519,6 +2756,7 @@
                       </div>
 
                     </section>
+                    <Outcome1ExerciseQuiz />
                   </div>
                 ) : (
                   <>
