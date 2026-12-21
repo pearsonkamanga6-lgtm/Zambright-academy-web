@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZamBright Academy — Current Electricity (React Study Notes)</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="./zambright_gallery_data.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #132238;
+      --muted: #4b5d73;
+      --accent: #0f5c8e;
+      --accent-soft: #e6f2fa;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --border: #d7e2ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 64px;
+    }
+    header.hero {
+      background: linear-gradient(135deg, #0b3c5d, #0f5c8e 60%, #1d7874);
+      color: #fff;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 28px rgba(11, 60, 93, 0.18);
+    }
+    header.hero h1 { margin: 0 0 8px; font-size: 1.9rem; }
+    header.hero p { margin: 0 0 16px; opacity: 0.95; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      background: #fff;
+      color: #0b3c5d;
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+    }
+    .btn.active {
+      background: #ffd166;
+      color: #132238;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 20px 0;
+    }
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(19, 34, 56, 0.05);
+    }
+    .outcome-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .stage-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .stage-box {
+      border-radius: 12px;
+      padding: 15px;
+      border: 1px solid var(--border);
+      background: #f9fbfe;
+    }
+    .stage-box h4 { margin: 0 0 6px; color: var(--accent); }
+    .diagram-box {
+      background: #fcfdff;
+      border: 1px dashed #9bb4ce;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 16px 0;
+    }
+    .sim-box {
+      background: #f8fbff;
+      border: 2px solid #bae6fd;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 14px 0;
+    }
+    .sim-hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .sim-stat {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .trap {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    .calc-panel {
+      background: var(--accent-soft);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .demo-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 0.94rem;
+    }
+    label { font-size: 0.9rem; font-weight: 600; display: block; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; }
+    input[type="text"], select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    .pill {
+      display: inline-block;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .tag-pill {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .gallery-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .shot-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #f9fbfe;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+    }
+    .shot-card img {
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      background: #eef2f6;
+      display: block;
+    }
+    .shot-meta {
+      padding: 10px 12px;
+      font-size: 0.8rem;
+    }
+    .shot-meta .title {
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .shot-meta .sub {
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 30, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+    .lightbox-inner {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 960px;
+      width: 100%;
+      max-height: 92vh;
+      overflow: auto;
+      padding: 18px;
+    }
+    .lightbox-inner img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .toc-table {
+      display: none;
+    }
+    @media print {
+      .toolbar, .tabs, .no-print, .lightbox { display: none !important; }
+      body { background: #fff; }
+      .card { break-inside: avoid; box-shadow: none; }
+    }
+    /* ZamBright Academy Vertical Formulas, Stacked Fractions & Worked Examples */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 5px;
+      line-height: 1.15;
+    }
+    .frac-top {
+      padding: 0 6px 2px;
+      border-bottom: 2px solid currentColor;
+      font-weight: 700;
+    }
+    .frac-bot {
+      padding: 2px 6px 0;
+      font-weight: 700;
+    }
+    .formula-box {
+      margin: 14px 0;
+      border-radius: 12px;
+      border: 2px solid #0f5c8e;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e6f2fa 60%, #ecfdf5 100%);
+      box-shadow: 0 6px 16px rgba(11, 60, 93, 0.10);
+      overflow: hidden;
+    }
+    .formula-head {
+      background: linear-gradient(135deg, #0b3c5d, #0f5c8e 65%, #1d7874);
+      color: #ffffff;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #ffd166;
+    }
+    .formula-badge {
+      background: #ffd166;
+      color: #0b3c5d;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .formula-body {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .formula-line {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0b3c5d;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.85);
+      border-left: 4px solid #1d7874;
+      border-radius: 8px;
+    }
+    .formula-note {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #4b5d73;
+      margin-left: 8px;
+    }
+    .worked-box {
+      margin: 14px 0;
+      border-radius: 12px;
+      border: 1.5px solid #1d7874;
+      background: #ffffff;
+      box-shadow: 0 5px 14px rgba(15, 92, 142, 0.08);
+      overflow: hidden;
+    }
+    .worked-head {
+      background: linear-gradient(135deg, #0f5c8e, #1d7874);
+      color: #ffffff;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .worked-body {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .worked-q {
+      font-weight: 600;
+      color: #132238;
+      background: #f4f7fb;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border-left: 4px solid #0f5c8e;
+      margin-bottom: 4px;
+    }
+    .worked-given {
+      font-size: 0.94rem;
+      color: #334155;
+      padding-left: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .worked-step {
+      font-size: 1.06rem;
+      font-weight: 600;
+      color: #0b3c5d;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .worked-ans {
+      display: inline-flex;
+      align-items: center;
+      background: #dcfce7;
+      color: #14532d;
+      border-left: 4px solid #15803d;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 1.06rem;
+      margin-top: 4px;
+      width: fit-content;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    function CircuitSVG({ mode, r1, r2, voltage, fuseOn }) {
+      const iSeries = (voltage / (r1 + r2)).toFixed(2);
+      const v1Series = (iSeries * r1).toFixed(1);
+      const v2Series = (iSeries * r2).toFixed(1);
+
+      const rParallel = ((r1 * r2) / (r1 + r2)).toFixed(2);
+      const iParallelTotal = (voltage / rParallel).toFixed(2);
+
+      return (
+        <div className="diagram-box">
+          <svg viewBox="0 0 760 230" width="100%" role="img" aria-label="Interactive circuit diagram">
+            <rect x="28" y="65" width="76" height="100" rx="10" fill="#eef6fc" stroke="#0f5c8e" strokeWidth="2" />
+            <text x="66" y="92" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f5c8e">CELL / V</text>
+            <text x="66" y="116" textAnchor="middle" fontSize="16" fontWeight="700" fill="#132238">{voltage} V</text>
+            <text x="66" y="142" textAnchor="middle" fontSize="11" fill="#4b5d73">Push (Pump)</text>
+
+            <line x1="104" y1="80" x2="210" y2="80" stroke="#132238" strokeWidth="3" />
+            <rect x="210" y="66" width="84" height="28" rx="5" fill={fuseOn ? "#fef3c7" : "#fee2e2"} stroke={fuseOn ? "#b45309" : "#dc2626"} strokeWidth="2" />
+            <text x="252" y="84" textAnchor="middle" fontSize="12" fontWeight="700" fill={fuseOn ? "#92400e" : "#991b1b"}>
+              {fuseOn ? "FUSE OK" : "FUSE BLOWN"}
+            </text>
+            <line x1="294" y1="80" x2="430" y2="80" stroke="#132238" strokeWidth="3" />
+
+            {mode === "series" ? (
+              <>
+                <rect x="430" y="60" width="110" height="40" rx="6" fill="#e6f2fa" stroke="#0f5c8e" strokeWidth="2" />
+                <text x="485" y="78" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f5c8e">R1 = {r1} Ω</text>
+                <text x="485" y="94" textAnchor="middle" fontSize="11" fill="#132238">Drop: {fuseOn ? v1Series : "0.0"} V</text>
+
+                <line x1="540" y1="80" x2="585" y2="80" stroke="#132238" strokeWidth="3" />
+                <rect x="585" y="60" width="145" height="40" rx="6" fill="#e6f2fa" stroke="#0f5c8e" strokeWidth="2" />
+                <text x="657" y="78" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f5c8e">R2 = {r2} Ω</text>
+                <text x="657" y="94" textAnchor="middle" fontSize="11" fill="#132238">Drop: {fuseOn ? v2Series : "0.0"} V</text>
+
+                <polyline points="730,80 742,80 742,175 66,175 66,165" fill="none" stroke="#132238" strokeWidth="3" />
+                <text x="415" y="205" textAnchor="middle" fontSize="13" fontWeight="700" fill="#15803d">
+                  Series Total R = {(r1 + r2).toFixed(1)} Ω  |  Current I = {fuseOn ? iSeries : "0.00"} A (same in both)
+                </text>
+              </>
+            ) : (
+              <>
+                <line x1="430" y1="80" x2="475" y2="48" stroke="#132238" strokeWidth="3" />
+                <rect x="475" y="28" width="195" height="40" rx="6" fill="#dcfce7" stroke="#15803d" strokeWidth="2" />
+                <text x="572" y="52" textAnchor="middle" fontSize="12" fontWeight="700" fill="#14532d">Branch 1: R1 = {r1} Ω ({voltage} V)</text>
+                <line x1="670" y1="48" x2="715" y2="80" stroke="#132238" strokeWidth="3" />
+
+                <line x1="430" y1="80" x2="475" y2="128" stroke="#132238" strokeWidth="3" />
+                <rect x="475" y="108" width="195" height="40" rx="6" fill="#dcfce7" stroke="#15803d" strokeWidth="2" />
+                <text x="572" y="132" textAnchor="middle" fontSize="12" fontWeight="700" fill="#14532d">Branch 2: R2 = {r2} Ω ({voltage} V)</text>
+                <line x1="670" y1="128" x2="715" y2="80" stroke="#132238" strokeWidth="3" />
+
+                <polyline points="715,80 742,80 742,175 66,175 66,165" fill="none" stroke="#132238" strokeWidth="3" />
+                <text x="415" y="205" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f5c8e">
+                  Parallel Total R = {rParallel} Ω  |  Total Current I = {fuseOn ? iParallelTotal : "0.00"} A
+                </text>
+              </>
+            )}
+          </svg>
+        </div>
+      );
+    }
+
+    function Frac({ top, bottom }) {
+      return (
+        <span className="frac">
+          <span className="frac-top">{top}</span>
+          <span className="frac-bot">{bottom}</span>
+        </span>
+      );
+    }
+
+    function DCAmmeterElectronSimulator({ defaultCurrent = 3, compactLabel = "DC Ammeter & Electron Door Simulator" }) {
+      const [currentA, setCurrentA] = useState(defaultCurrent);
+      const [cellVolts, setCellVolts] = useState(4.5);
+      const [flowMode, setFlowMode] = useState("steady");
+      const [switchClosed, setSwitchClosed] = useState(false);
+      const [elapsed, setElapsed] = useState(0);
+      const [electronsPassed, setElectronsPassed] = useState(0);
+      const [ratePerSec, setRatePerSec] = useState(0);
+      const [liveI, setLiveI] = useState(0);
+      const canvasRef = React.useRef(null);
+
+      const stRef = React.useRef({
+        running: false,
+        currentA: defaultCurrent,
+        cellVolts: 4.5,
+        flowMode: "steady",
+        elapsed: 0,
+        passed: 0,
+        effectiveCurrent: defaultCurrent,
+        windowEvents: [],
+        electrons: Array.from({ length: 24 }, (_, i) => ({
+          x: 195 + (i % 12) * 42,
+          lane: i < 12 ? 0 : 1,
+          phase: i * 0.45
+        }))
+      });
+
+      React.useEffect(() => {
+        const derivedA = Number((cellVolts / 3.0).toFixed(2));
+        setCurrentA(derivedA);
+        stRef.current.running = switchClosed;
+        stRef.current.currentA = derivedA;
+        stRef.current.cellVolts = cellVolts;
+        stRef.current.flowMode = flowMode;
+      }, [switchClosed, cellVolts, flowMode]);
+
+      const startSim = () => {
+        stRef.current.running = true;
+        setSwitchClosed(true);
+      };
+      const stopSim = () => {
+        stRef.current.running = false;
+        setSwitchClosed(false);
+      };
+      const resetSim = () => {
+        stRef.current.running = false;
+        stRef.current.elapsed = 0;
+        stRef.current.passed = 0;
+        stRef.current.windowEvents = [];
+        stRef.current.effectiveCurrent = 0;
+        stRef.current.electrons = Array.from({ length: 24 }, (_, i) => ({
+          x: 195 + (i % 12) * 42,
+          lane: i < 12 ? 0 : 1,
+          phase: i * 0.45
+        }));
+        setSwitchClosed(false);
+        setElapsed(0);
+        setElectronsPassed(0);
+        setRatePerSec(0);
+        setLiveI(0);
+      };
+
+      React.useEffect(() => {
+        let raf;
+        let prev = performance.now();
+        let uiAcc = 0;
+
+        const draw = (now) => {
+          const dt = Math.min(0.05, (now - prev) / 1000);
+          prev = now;
+          const st = stRef.current;
+          const doorX = 415;
+          const wireLeft = 182;
+          const wireRight = 696;
+
+          let activeI = 0;
+          if (st.running) {
+            st.elapsed += dt;
+            if (st.flowMode === "steady") {
+              activeI = st.currentA;
+            } else {
+              const wave = 1 + 0.35 * Math.sin(st.elapsed * 3.2);
+              activeI = Math.max(0.5, st.currentA * wave);
+            }
+            st.effectiveCurrent = activeI;
+
+            const speed = activeI * 44;
+            for (const e of st.electrons) {
+              const oldX = e.x;
+              e.x -= speed * dt;
+              if (oldX >= doorX && e.x < doorX) {
+                st.passed += 1;
+                st.windowEvents.push(st.elapsed);
+              }
+              if (e.x < wireLeft) {
+                e.x = wireRight - (wireLeft - e.x);
+              }
+            }
+            st.windowEvents = st.windowEvents.filter((t) => st.elapsed - t <= 1.0);
+          } else {
+            st.effectiveCurrent = 0;
+          }
+
+          const c = canvasRef.current;
+          if (c) {
+            const ctx = c.getContext("2d");
+            ctx.clearRect(0, 0, c.width, c.height);
+
+            const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
+            grad.addColorStop(0, "#f8fbff");
+            grad.addColorStop(1, st.running ? "#eefaf3" : "#f1f5f9");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, c.width, c.height);
+
+            ctx.fillStyle = "#0b3c5d";
+            ctx.strokeStyle = "#0f5c8e";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(14, 30, 126, 142, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffd166";
+            ctx.font = "bold 12px Segoe UI, Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("DRY CELL (DC)", 77, 54);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 18px Segoe UI, Arial";
+            ctx.fillText(st.cellVolts.toFixed(1) + " V", 77, 84);
+            ctx.fillStyle = "#93c5fd";
+            ctx.font = "11px Segoe UI, Arial";
+            ctx.fillText(st.flowMode === "steady" ? "Steady Push" : "Pulsing Push", 77, 105);
+            ctx.fillStyle = "#fca5a5";
+            ctx.font = "bold 11px Segoe UI, Arial";
+            ctx.fillText("+ Top (Live)", 77, 134);
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillText("- Bottom (Return)", 77, 156);
+
+            ctx.strokeStyle = st.running ? "#0f5c8e" : "#64748b";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(140, 44, 578, 120, 24);
+            ctx.stroke();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.roundRect(210, 8, 178, 44, 9);
+            ctx.fill();
+            ctx.fillStyle = "#4ade80";
+            ctx.font = "bold 14px Consolas, monospace";
+            ctx.fillText("DC A: " + activeI.toFixed(2) + " A", 299, 28);
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "10px Segoe UI, Arial";
+            ctx.fillText("I = Q / t (Series)", 299, 44);
+
+            ctx.fillStyle = st.running ? "#dcfce7" : "#fee2e2";
+            ctx.strokeStyle = st.running ? "#15803d" : "#dc2626";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(475, 26, 96, 30, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = st.running ? "#14532d" : "#991b1b";
+            ctx.font = "bold 11px Segoe UI, Arial";
+            ctx.fillText(st.running ? "SWITCH: ON" : "SWITCH: OFF", 523, 45);
+
+            const glowRadius = st.running ? 30 + activeI * 2.5 : 24;
+            const glow = ctx.createRadialGradient(664, 104, 6, 664, 104, glowRadius);
+            glow.addColorStop(0, st.running ? "rgba(254, 240, 138, 0.98)" : "rgba(226, 232, 240, 0.9)");
+            glow.addColorStop(1, "rgba(250, 204, 21, 0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(664, 104, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = st.running ? "#facc15" : "#e2e8f0";
+            ctx.strokeStyle = "#b45309";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(664, 104, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#132238";
+            ctx.font = "bold 10px Segoe UI, Arial";
+            ctx.fillText(st.running ? "TORCH" : "OFF", 664, 108);
+
+            ctx.save();
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = "#dc2626";
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(doorX, 58);
+            ctx.lineTo(doorX, 152);
+            ctx.stroke();
+            ctx.restore();
+            ctx.fillStyle = "#fee2e2";
+            ctx.fillRect(doorX - 42, 60, 84, 18);
+            ctx.fillStyle = "#991b1b";
+            ctx.font = "bold 10px Segoe UI, Arial";
+            ctx.fillText("DOOR GATE", doorX, 73);
+
+            ctx.fillStyle = "#0b3c5d";
+            ctx.beginPath();
+            ctx.roundRect(584, 8, 134, 32, 8);
+            ctx.fill();
+            ctx.fillStyle = "#ffd166";
+            ctx.font = "bold 13px Segoe UI, Arial";
+            ctx.fillText("Clock: " + st.elapsed.toFixed(1) + " s", 651, 29);
+
+            for (const e of st.electrons) {
+              const y = e.lane === 0 ? 94 : 134;
+              ctx.beginPath();
+              ctx.arc(e.x, y, 10.5, 0, Math.PI * 2);
+              ctx.fillStyle = st.running ? "#0f5c8e" : "#94a3b8";
+              ctx.fill();
+              ctx.strokeStyle = "#ffffff";
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.fillStyle = "#ffffff";
+              ctx.font = "bold 9px Segoe UI, Arial";
+              ctx.fillText("e-", e.x, y + 3.5);
+            }
+
+            ctx.fillStyle = "#15803d";
+            ctx.font = "bold 12px Segoe UI, Arial";
+            ctx.fillText(
+              "Electrons drift left past the Door  |  Real 1 C ≈ 6.25 × 10^18 electrons  |  I = Q ÷ t",
+              430,
+              186
+            );
+          }
+
+          uiAcc += dt;
+          if (uiAcc >= 0.08) {
+            uiAcc = 0;
+            setElapsed(st.elapsed);
+            setElectronsPassed(st.passed);
+            setRatePerSec(st.windowEvents.length);
+            setLiveI(activeI);
+          }
+          raf = requestAnimationFrame(draw);
+        };
+
+        raf = requestAnimationFrame(draw);
+        return () => cancelAnimationFrame(raf);
+      }, []);
+
+      const qCoulombs = (liveI * elapsed).toFixed(2);
+      const realElectronsApprox = (Number(qCoulombs) * 6.25).toFixed(2);
+
+      return (
+        <div className="sim-box no-print">
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong>{compactLabel} — {switchClosed ? "FLOWING" : "STOPPED"}</strong>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button className="btn" style={{ background: "#15803d", color: "#fff" }} onClick={startSim}>Start</button>
+              <button className="btn" style={{ background: "#dc2626", color: "#fff" }} onClick={stopSim}>Stop</button>
+              <button className="tab" onClick={resetSim}>Reset</button>
+              <button
+                className={`tab ${flowMode === "steady" ? "active" : ""}`}
+                onClick={() => setFlowMode("steady")}
+              >
+                Steady DC
+              </button>
+              <button
+                className={`tab ${flowMode === "pulsing" ? "active" : ""}`}
+                onClick={() => setFlowMode("pulsing")}
+              >
+                Pulsing / Weak Cell
+              </button>
+            </div>
+          </div>
+
+          <p style={{ margin: "6px 0 10px", fontSize: "0.92rem", color: "var(--muted)" }}>
+            <strong>Teacher note (Zambia simple English):</strong> A healthy dry cell gives a <strong>steady push</strong>, so current stays nearly constant. If you switch to <strong>Pulsing / Weak Cell</strong>, the flow rises and drops so pupils see the difference between steady DC and changing current.
+          </p>
+
+          <canvas
+            ref={canvasRef}
+            width={740}
+            height={198}
+            style={{ width: "100%", height: "auto", borderRadius: 10, background: "#fff", border: "1px solid #cbd5e1" }}
+          />
+
+          <div className="sim-hud">
+            <div style={{ flex: "1 1 190px" }}>
+              <label>Dry Cell Push: {cellVolts.toFixed(1)} V (I = V ÷ 3.0 Ω = {(cellVolts / 3.0).toFixed(2)} A)</label>
+              <input type="range" min="1.5" max="9.5" step="0.5" value={cellVolts} onChange={(e) => setCellVolts(Number(e.target.value))} />
+            </div>
+            <div className="sim-stat">Clock: {elapsed.toFixed(1)} s</div>
+            <div className="sim-stat">Live I: {liveI.toFixed(2)} A</div>
+            <div className="sim-stat">Door Crossings (1 s): {ratePerSec} e-</div>
+            <div className="sim-stat">Total Crossed: {electronsPassed} e-</div>
+            <div className="sim-stat">Charge Q: {qCoulombs} C (~{realElectronsApprox}×10¹⁸ e-)</div>
+          </div>
+        </div>
+      );
+    }
+
+    function AmmeterConnectionSimulator() {
+      const [mode, setMode] = useState("series");
+      const [switchClosed, setSwitchClosed] = useState(false);
+      const [cellVolts, setCellVolts] = useState(4.5);
+      const [fuseBlown, setFuseBlown] = useState(false);
+      const [shortTimer, setShortTimer] = useState(0);
+      const canvasRef = React.useRef(null);
+
+      const stRef = React.useRef({
+        mode: "series",
+        switchClosed: false,
+        cellVolts: 4.5,
+        fuseBlown: false,
+        shortTime: 0,
+        phase: 0,
+      });
+
+      React.useEffect(() => {
+        stRef.current.mode = mode;
+        stRef.current.switchClosed = switchClosed;
+        stRef.current.cellVolts = cellVolts;
+        stRef.current.fuseBlown = fuseBlown;
+      }, [mode, switchClosed, cellVolts, fuseBlown]);
+
+      const selectMode = (newMode) => {
+        setMode(newMode);
+        setSwitchClosed(false);
+        setFuseBlown(false);
+        setShortTimer(0);
+        stRef.current.shortTime = 0;
+        stRef.current.fuseBlown = false;
+      };
+
+      const toggleSwitch = () => {
+        if (fuseBlown) return;
+        setSwitchClosed((prev) => {
+          const next = !prev;
+          if (!next) {
+            stRef.current.shortTime = 0;
+            setShortTimer(0);
+          }
+          return next;
+        });
+      };
+
+      const resetSim = () => {
+        setSwitchClosed(false);
+        setFuseBlown(false);
+        setShortTimer(0);
+        stRef.current.shortTime = 0;
+        stRef.current.fuseBlown = false;
+      };
+
+      React.useEffect(() => {
+        let raf;
+        let last = performance.now();
+
+        const draw = (now) => {
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          const st = stRef.current;
+          const canvas = canvasRef.current;
+
+          if (st.switchClosed && !st.fuseBlown) {
+            if (st.mode === "series") {
+              const iSeries = st.cellVolts / 3.0;
+              st.phase = (st.phase + dt * iSeries * 48) % 1000;
+            } else {
+              st.shortTime += dt;
+              st.phase = (st.phase + dt * 420) % 1000;
+              if (st.shortTime >= 1.2) {
+                st.fuseBlown = true;
+                setFuseBlown(true);
+                setShortTimer(1.2);
+              } else {
+                setShortTimer(st.shortTime);
+              }
+            }
+          }
+
+          if (canvas) {
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(0, 0, W, H);
+
+            const L = 90, R = 650, T = 58, B = 178;
+
+            ctx.strokeStyle = st.mode === "parallel" && st.switchClosed && !st.fuseBlown ? "#dc2626" : "#334155";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(L, T);
+            ctx.lineTo(R, T);
+            ctx.lineTo(R, B);
+            ctx.lineTo(L, B);
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(L - 28, 86, 56, 62);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(L - 22, 92, 44, 50);
+            ctx.fillStyle = "#f59e0b";
+            ctx.fillRect(L - 22, 92, 44, 14);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 11px Segoe UI, Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("+", L, 103);
+            ctx.fillText("CELL", L, 121);
+            ctx.fillText(st.cellVolts.toFixed(1) + " V", L, 136);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillText("−", L - 30, 142);
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(204, B - 16, 72, 32);
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.arc(212, B, 4.5, 0, Math.PI * 2);
+            ctx.arc(268, B, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = st.switchClosed ? "#15803d" : "#dc2626";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(212, B);
+            if (st.switchClosed) {
+              ctx.lineTo(268, B);
+            } else {
+              ctx.lineTo(260, B - 22);
+            }
+            ctx.stroke();
+            ctx.fillStyle = "#334155";
+            ctx.font = "bold 11px Segoe UI, Arial";
+            ctx.fillText(st.switchClosed ? "SWITCH: ON" : "SWITCH: OFF", 240, B + 22);
+
+            const bulbGlowing = st.switchClosed && !st.fuseBlown && st.mode === "series";
+            const bulbGlowR = bulbGlowing ? 26 + (st.cellVolts / 9.5) * 14 : 0;
+            if (bulbGlowing) {
+              const g = ctx.createRadialGradient(R, 118, 4, R, 118, bulbGlowR);
+              g.addColorStop(0, "rgba(250, 204, 21, 0.95)");
+              g.addColorStop(1, "rgba(250, 204, 21, 0)");
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(R, 118, bulbGlowR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = bulbGlowing ? "#fef08a" : "#e2e8f0";
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(R, 118, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = bulbGlowing ? "#b45309" : "#64748b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(R - 10, 108);
+            ctx.lineTo(R + 10, 128);
+            ctx.moveTo(R + 10, 108);
+            ctx.lineTo(R - 10, 128);
+            ctx.stroke();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 11px Segoe UI, Arial";
+            ctx.fillText("BULB (3.0 Ω)", R, 152);
+            ctx.fillStyle = bulbGlowing ? "#15803d" : "#64748b";
+            ctx.fillText(bulbGlowing ? "GLOWING" : (st.mode === "parallel" && st.switchClosed && !st.fuseBlown ? "BYPASSED!" : "OFF"), R, 165);
+
+            const iSeries = st.cellVolts / 3.0;
+            const iShort = st.cellVolts / 0.05;
+
+            if (st.mode === "series") {
+              const ax = 370, ay = T;
+              ctx.fillStyle = "#ffffff";
+              ctx.strokeStyle = "#0f5c8e";
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(ax, ay, 24, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = "#0f5c8e";
+              ctx.font = "bold 18px Segoe UI, Arial";
+              ctx.fillText("A", ax, ay + 6);
+              ctx.fillStyle = "#0f172a";
+              ctx.fillRect(ax - 54, ay - 48, 108, 20);
+              ctx.fillStyle = "#4ade80";
+              ctx.font = "bold 12px Consolas, monospace";
+              ctx.fillText("DC A: " + (st.switchClosed ? iSeries.toFixed(2) : "0.00") + " A", ax, ay - 34);
+              ctx.fillStyle = "#15803d";
+              ctx.font = "bold 12px Segoe UI, Arial";
+              ctx.fillText("IN SERIES (Single Path — Correct)", ax, ay + 40);
+
+              if (st.switchClosed) {
+                const dots = 16;
+                const perim = 2 * ((R - L) + (B - T));
+                for (let k = 0; k < dots; k++) {
+                  const d = ((k / dots) * perim + st.phase * 1.4) % perim;
+                  let px, py;
+                  if (d < (R - L)) { px = L + d; py = T; }
+                  else if (d < (R - L) + (B - T)) { px = R; py = T + (d - (R - L)); }
+                  else if (d < 2 * (R - L) + (B - T)) { px = R - (d - (R - L) - (B - T)); py = B; }
+                  else { px = L; py = B - (d - 2 * (R - L) - (B - T)); }
+                  if (Math.hypot(px - ax, py - ay) < 26 || Math.hypot(px - R, py - 118) < 24 || (px === L && py > 85 && py < 150)) continue;
+                  ctx.fillStyle = "#0284c7";
+                  ctx.beginPath();
+                  ctx.arc(px, py, 5, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              }
+            } else {
+              const ax = 500, ay = 118;
+              ctx.strokeStyle = st.fuseBlown ? "#94a3b8" : "#dc2626";
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(ax, T);
+              ctx.lineTo(ax, B);
+              ctx.stroke();
+
+              ctx.fillStyle = "#dc2626";
+              ctx.beginPath();
+              ctx.arc(ax, T, 5, 0, Math.PI * 2);
+              ctx.arc(ax, B, 5, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = st.fuseBlown ? "#fee2e2" : (st.switchClosed ? "#fef2f2" : "#ffffff");
+              ctx.strokeStyle = "#dc2626";
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(ax, ay, 24, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = "#dc2626";
+              ctx.font = "bold 18px Segoe UI, Arial";
+              ctx.fillText(st.fuseBlown ? "X" : "A", ax, ay + 6);
+
+              ctx.fillStyle = "#0f172a";
+              ctx.fillRect(ax - 155, ay - 14, 122, 26);
+              ctx.fillStyle = st.fuseBlown ? "#f87171" : (st.switchClosed ? "#fbbf24" : "#94a3b8");
+              ctx.font = "bold 12px Consolas, monospace";
+              const txt = st.fuseBlown ? "FUSE BLOWN!" : (st.switchClosed ? "SURGE: " + iShort.toFixed(0) + " A!" : "DC A: 0.00 A");
+              ctx.fillText(txt, ax - 94, ay + 3);
+
+              ctx.fillStyle = "#dc2626";
+              ctx.font = "bold 12px Segoe UI, Arial";
+              ctx.fillText("IN PARALLEL (Wrong — Short Circuit!)", 350, T - 14);
+
+              if (st.switchClosed && !st.fuseBlown) {
+                const loopW = ax - L;
+                const loopH = B - T;
+                const perim = 2 * (loopW + loopH);
+                for (let k = 0; k < 18; k++) {
+                  const d = ((k / 18) * perim + st.phase * 1.6) % perim;
+                  let px, py;
+                  if (d < loopW) { px = L + d; py = T; }
+                  else if (d < loopW + loopH) { px = ax; py = T + (d - loopW); }
+                  else if (d < 2 * loopW + loopH) { px = ax - (d - loopW - loopH); py = B; }
+                  else { px = L; py = B - (d - 2 * loopW - loopH); }
+                  if (Math.hypot(px - ax, py - ay) < 26 || (px === L && py > 85 && py < 150)) continue;
+                  ctx.fillStyle = "#ef4444";
+                  ctx.beginPath();
+                  ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+                for (let s = 0; s < 6; s++) {
+                  const ang = (now / 80 + s * 1.05) % (Math.PI * 2);
+                  const r1 = 27, r2 = 36 + (s % 2) * 5;
+                  ctx.strokeStyle = "#f97316";
+                  ctx.lineWidth = 2;
+                  ctx.beginPath();
+                  ctx.moveTo(ax + Math.cos(ang) * r1, ay + Math.sin(ang) * r1);
+                  ctx.lineTo(ax + Math.cos(ang) * r2, ay + Math.sin(ang) * r2);
+                  ctx.stroke();
+                }
+              }
+            }
+
+            ctx.textAlign = "left";
+            ctx.font = "bold 12px Segoe UI, Arial";
+            if (st.mode === "series") {
+              ctx.fillStyle = "#15803d";
+              ctx.fillText("Series connection: Low-resistance ammeter measures the exact bulb current safely without disturbing the circuit.", 24, H - 10);
+            } else if (st.fuseBlown) {
+              ctx.fillStyle = "#b91c1c";
+              ctx.fillText("FUSE BLOWN! Huge current took the easy 0.05 Ω path through the parallel ammeter and skipped the bulb.", 24, H - 10);
+            } else if (st.switchClosed) {
+              ctx.fillStyle = "#b91c1c";
+              ctx.fillText("DANGER: Short circuit! Current is surging through the parallel ammeter — bulb is starved and fuse is blowing...", 24, H - 10);
+            } else {
+              ctx.fillStyle = "#b45309";
+              ctx.fillText("Parallel ammeter attached across the bulb. Close the switch to see why this is WRONG in an exam or lab!", 24, H - 10);
+            }
+          }
+
+          raf = requestAnimationFrame(draw);
+        };
+
+        raf = requestAnimationFrame(draw);
+        return () => cancelAnimationFrame(raf);
+      }, []);
+
+      const seriesI = (cellVolts / 3.0).toFixed(2);
+      const shortI = (cellVolts / 0.05).toFixed(0);
+      const ammeterReadout = fuseBlown
+        ? "FUSE BLOWN (0.00 A)"
+        : !switchClosed
+        ? "0.00 A"
+        : mode === "series"
+        ? seriesI + " A"
+        : shortI + " A (SURGE!)";
+
+      return (
+        <div className="sim-box no-print" style={{ borderColor: mode === "parallel" ? "#fca5a5" : "#bae6fd" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong>Ammeter Connection Lab: Series (Correct) vs. Parallel (Wrong)</strong>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <button
+                className={`tab ${mode === "series" ? "active" : ""}`}
+                onClick={() => selectMode("series")}
+              >
+                Attach in Series (Correct)
+              </button>
+              <button
+                className={`tab ${mode === "parallel" ? "active" : ""}`}
+                style={mode === "parallel" ? { background: "#dc2626", color: "#fff", borderColor: "#dc2626" } : {}}
+                onClick={() => selectMode("parallel")}
+              >
+                Attach in Parallel (Wrong)
+              </button>
+              <button
+                className="btn"
+                style={{ background: switchClosed && !fuseBlown ? "#dc2626" : "#15803d", color: "#fff" }}
+                onClick={toggleSwitch}
+                disabled={fuseBlown}
+              >
+                {switchClosed && !fuseBlown ? "Open Switch (OFF)" : "Close Switch (ON)"}
+              </button>
+              <button className="tab" onClick={resetSim}>
+                {fuseBlown ? "Replace Fuse & Reset" : "Reset"}
+              </button>
+            </div>
+          </div>
+
+          <p style={{ margin: "6px 0 10px", fontSize: "0.92rem", color: "var(--muted)" }}>
+            <strong>Classroom Test:</strong> First attach the ammeter <strong>in Series</strong> and close the switch to see normal bulb glow and a safe reading. Then click <strong>Attach in Parallel (Wrong)</strong> and close the switch to show pupils why a low-resistance ammeter across a component creates a short circuit and blows the fuse.
+          </p>
+
+          <canvas
+            ref={canvasRef}
+            width={740}
+            height={224}
+            style={{ width: "100%", height: "auto", borderRadius: 10, background: "#fff", border: "1px solid #cbd5e1" }}
+          />
+
+          <div className="sim-hud">
+            <div style={{ flex: "1 1 200px" }}>
+              <label>Dry Cell Push: {cellVolts.toFixed(1)} V</label>
+              <input type="range" min="1.5" max="9.5" step="0.5" value={cellVolts} onChange={(e) => setCellVolts(Number(e.target.value))} />
+            </div>
+            <div className="sim-stat">Connection: {mode === "series" ? "Series (Correct)" : "Parallel (Wrong)"}</div>
+            <div className="sim-stat">Ammeter: {ammeterReadout}</div>
+            <div className="sim-stat">
+              Bulb: {switchClosed && !fuseBlown && mode === "series" ? "Bright ON (" + seriesI + " A)" : mode === "parallel" && switchClosed && !fuseBlown ? "OFF (Shorted!)" : "OFF"}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function ChargeCurrentSVG() {
+      return (
+        <div className="diagram-box">
+          <svg viewBox="0 0 740 165" width="100%" role="img" aria-label="Charge and current diagram">
+            <rect x="60" y="55" width="620" height="52" rx="26" fill="#e6f2fa" stroke="#0f5c8e" strokeWidth="2.5" />
+            {[120, 210, 300, 390, 480, 570].map((cx, i) => (
+              <g key={i}>
+                <circle cx={cx} cy="81" r="14" fill="#0f5c8e" />
+                <text x={cx} y="86" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">e⁻</text>
+              </g>
+            ))}
+            <text x="370" y="34" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f5c8e">
+              Electron Flow (left to right in metal wire) ← Opposite to Conventional Current (I)
+            </text>
+            <line x1="150" y1="134" x2="590" y2="134" stroke="#15803d" strokeWidth="3" />
+            <text x="370" y="155" textAnchor="middle" fontSize="12" fontWeight="700" fill="#15803d">
+              Conventional Current I = Q ÷ t  (Ammeter connects in series)
+            </text>
+          </svg>
+        </div>
+      );
+    }
+
+    function VoltmeterEMFSVG() {
+      return (
+        <div className="diagram-box">
+          <svg viewBox="0 0 740 185" width="100%" role="img" aria-label="Voltmeter and EMF diagram">
+            <rect x="70" y="56" width="170" height="72" rx="10" fill="#eef6fc" stroke="#0f5c8e" strokeWidth="2" />
+            <text x="155" y="86" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f5c8e">Cell / Battery</text>
+            <text x="155" y="109" textAnchor="middle" fontSize="12" fill="#132238">Total Push = e.m.f. (ε)</text>
+            <line x1="240" y1="92" x2="450" y2="92" stroke="#132238" strokeWidth="3" />
+            <rect x="450" y="64" width="180" height="56" rx="10" fill="#dcfce7" stroke="#15803d" strokeWidth="2" />
+            <text x="540" y="96" textAnchor="middle" fontSize="13" fontWeight="700" fill="#14532d">Lamp / Resistor (R)</text>
+            <path d="M 450 120 L 450 156 L 630 156 L 630 120" fill="none" stroke="#0f5c8e" strokeWidth="2.5" />
+            <circle cx="540" cy="156" r="20" fill="#fff" stroke="#0f5c8e" strokeWidth="2.5" />
+            <text x="540" y="161" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0f5c8e">V</text>
+          </svg>
+        </div>
+      );
+    }
+
+    function IVGraphsSVG() {
+      return (
+        <div className="diagram-box">
+          <svg viewBox="0 0 740 190" width="100%" role="img" aria-label="I-V characteristic graphs">
+            <line x1="70" y1="155" x2="230" y2="155" stroke="#132238" strokeWidth="2" />
+            <line x1="70" y1="155" x2="70" y2="30" stroke="#132238" strokeWidth="2" />
+            <line x1="70" y1="155" x2="220" y2="42" stroke="#0f5c8e" strokeWidth="3" />
+            <text x="150" y="178" textAnchor="middle" fontSize="12" fontWeight="700" fill="#132238">Fixed Resistor (Ohmic)</text>
+
+            <line x1="300" y1="155" x2="460" y2="155" stroke="#132238" strokeWidth="2" />
+            <line x1="300" y1="155" x2="300" y2="30" stroke="#132238" strokeWidth="2" />
+            <path d="M 300 155 Q 360 85 455 62" fill="none" stroke="#15803d" strokeWidth="3" />
+            <text x="380" y="178" textAnchor="middle" fontSize="12" fontWeight="700" fill="#132238">Filament Lamp (Curves)</text>
+
+            <line x1="530" y1="155" x2="690" y2="155" stroke="#132238" strokeWidth="2" />
+            <line x1="530" y1="155" x2="530" y2="30" stroke="#132238" strokeWidth="2" />
+            <path d="M 530 155 L 615 155 L 622 145 L 675 38" fill="none" stroke="#b45309" strokeWidth="3" />
+            <text x="610" y="178" textAnchor="middle" fontSize="12" fontWeight="700" fill="#132238">Diode (One-way)</text>
+          </svg>
+        </div>
+      );
+    }
+
+    function ThreePinPlugSVG() {
+      return (
+        <div className="diagram-box">
+          <svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Three-pin plug safety diagram">
+            <rect x="190" y="18" width="260" height="174" rx="26" fill="#f8fafc" stroke="#334155" strokeWidth="3" />
+            <circle cx="320" cy="58" r="22" fill="#fef08a" stroke="#15803d" strokeWidth="3" />
+            <text x="320" y="63" textAnchor="middle" fontSize="12" fontWeight="700" fill="#14532d">E</text>
+            <text x="320" y="100" textAnchor="middle" fontSize="11" fontWeight="700" fill="#14532d">Earth (Green/Yellow)</text>
+
+            <circle cx="250" cy="142" r="22" fill="#fed7aa" stroke="#b45309" strokeWidth="3" />
+            <text x="250" y="147" textAnchor="middle" fontSize="12" fontWeight="700" fill="#92400e">L</text>
+            <text x="112" y="146" textAnchor="middle" fontSize="12" fontWeight="700" fill="#92400e">Live + Fuse</text>
+            <line x1="175" y1="142" x2="226" y2="142" stroke="#b45309" strokeWidth="3" />
+
+            <circle cx="390" cy="142" r="22" fill="#dbeafe" stroke="#1d4ed8" strokeWidth="3" />
+            <text x="390" y="147" textAnchor="middle" fontSize="12" fontWeight="700" fill="#1e3a8a">N</text>
+            <text x="530" y="146" textAnchor="middle" fontSize="12" fontWeight="700" fill="#1e3a8a">Neutral (Return)</text>
+            <line x1="414" y1="142" x2="465" y2="142" stroke="#1d4ed8" strokeWidth="3" />
+          </svg>
+        </div>
+      );
+    }
+
+    const OUTCOMES = [
+      {
+        id: "outcome-1",
+        folder: "01_Electric_Charge_and_Current",
+        code: "Outcome 1",
+        title: "Electric Charge, Current & Ammeters",
+        track: "Science 5124 & Pure Physics",
+        picture: "",
+        rule: "",
+        example: "",
+        demo: "Part C Practical Setup: Connect 1 dry cell, 1 torch bulb, and a digital ammeter set to DC in one single loop; close the switch and read the steady current. Start on a higher range if unsure, then step down to mA for small currents.",
+        trap: "Part A Exam Trap: Pupils often write C for charge instead of Q. Part B Exam Trap: Forgetting to convert minutes or hours into seconds. Part C Exam Trap: Connecting an ammeter in parallel causes a short circuit."
+      },
+      {
+        id: "outcome-2",
+        folder: "02_Potential_Difference_and_EMF",
+        code: "Outcome 2",
+        title: "Potential Difference (p.d.), E.M.F. & Voltmeters",
+        track: "Science 5124 & Pure Physics",
+        picture: "Like a water tank on a stand: e.m.f. is the total push from the cell around the loop; p.d. is the energy dropped across one bulb.",
+        rule: "V = E ÷ Q  (Volts = Joules per Coulomb). Always connect a voltmeter in parallel across the component.",
+        example: "A 12 V battery delivers 12 J to each 1 C of charge. For 3 C passing through, energy = 36 J.",
+        demo: "Measure across an open cell (e.m.f.), then close the switch with a bulb and compare the reading (terminal p.d.).",
+        trap: "Confusing e.m.f. with force—e.m.f. is energy per unit charge (J/C = V), not a Newton force."
+      },
+      {
+        id: "outcome-3",
+        folder: "03_Resistance_and_Ohms_Law",
+        code: "Outcome 3",
+        title: "Resistance, Ohm's Law & I–V Graphs",
+        track: "Science 5124 & Pure Physics",
+        picture: "A narrow, crowded corridor slows people down. Resistance is how strongly a material resists current.",
+        rule: "R = V ÷ I  (Ohm's Law holds at constant temperature). Longer wire = higher R; thicker wire = lower R.",
+        example: "A resistor has V = 9 V and I = 3 A → R = 9 ÷ 3 = 3 Ω.",
+        demo: "Plot V vs I for a fixed nichrome wire (straight line) and compare with a filament bulb (curved line as it heats up).",
+        trap: "Assuming a filament lamp obeys Ohm's Law at all voltages—its resistance increases as temperature rises."
+      },
+      {
+        id: "outcome-4",
+        folder: "04_Series_and_Parallel_Circuits",
+        code: "Outcome 4",
+        title: "Series & Parallel Circuits",
+        track: "Science 5124 & Pure Physics",
+        picture: "Series is one single footpath (if one bulb blows, all go dark). Parallel gives separate roads so each bulb keeps full voltage.",
+        rule: "Series: R_total = R1 + R2. Parallel: 1/R_total = 1/R1 + 1/R2 (always smaller than the smallest branch).",
+        example: "6 Ω and 3 Ω in parallel → R_total = (6 × 3) ÷ (6 + 3) = 2 Ω.",
+        demo: "Wire two bulbs in series vs. parallel, unscrew one bulb, and note which circuit stays lit.",
+        trap: "Forgetting to invert 1/R_total back to R_total at the end of a parallel calculation."
+      },
+      {
+        id: "outcome-5",
+        folder: "05_Electrical_Energy_and_Power",
+        code: "Outcome 5",
+        title: "Electrical Energy, Power & Billing (kWh)",
+        track: "Science 5124 & Pure Physics",
+        picture: "A big cooking pot boils faster than a small cup. Power is the rate of using energy; kWh is what billing meters count.",
+        rule: "P = V × I = I²R = V²/R (Watts, W); E = P × t (Joules, J); Billing kWh = (Watts ÷ 1000) × hours.",
+        example: "2000 W kettle run for 0.5 hours = 2.0 kW × 0.5 h = 1.0 kWh.",
+        demo: "Check the nameplate wattage on a phone charger vs. an electric iron and compare expected energy over 1 hour.",
+        trap: "Using seconds with kW or hours with Watts without converting units first."
+      },
+      {
+        id: "outcome-6",
+        folder: "06_Household_Electricity_and_Safety",
+        code: "Outcome 6",
+        title: "Household Electricity, Fuses, Earthing & Safety",
+        track: "Science 5124 & Pure Physics",
+        picture: "Live brings the danger, Neutral returns it, and Earth is the safety drain that blows the fuse if metal casings go live.",
+        rule: "Fuses and switches always go on the Live wire. Double-insulated appliances need no Earth wire.",
+        example: "A 230 V heater drawing 9.2 A needs a 13 A fuse (not a 3 A fuse, which blows immediately).",
+        demo: "Inspect a dismantled 3-pin plug (with power disconnected) and verify Live (brown/fuse), Neutral (blue), Earth (green/yellow).",
+        trap: "Putting a fuse in the Neutral wire—the appliance stops working, yet the casing can stay live and shock someone."
+      },
+      {
+        id: "outcome-7",
+        folder: "07_Pure_Physics_Extension_and_Practicals",
+        code: "Outcome 7",
+        title: "Pure Physics Extensions, Resistivity & Practicals",
+        track: "Pure Physics (5054 / Extension)",
+        picture: "Real cells have inner chemistry that resists flow slightly (internal resistance, r), lowering terminal voltage under load.",
+        rule: "R = ρL ÷ A (resistivity); ε = I(R + r); V = ε − Ir; Potential divider: V_out = V_in × R2 ÷ (R1 + R2).",
+        example: "If ε = 1.5 V, r = 0.5 Ω, and I = 1.0 A → terminal V = 1.5 − 0.5 = 1.0 V.",
+        demo: "Plot terminal V against I for a dry cell to read y-intercept (ε) and negative gradient (−r).",
+        trap: "Leaving cross-sectional area A in cm² instead of converting to m² before substituting into R = ρL/A."
+      }
+    ];
+
+    function GalleryTab({ items }) {
+      const [tierFilter, setTierFilter] = useState("ALL");
+      const [tagFilter, setTagFilter] = useState("ALL");
+      const [search, setSearch] = useState("");
+      const [limit, setLimit] = useState(48);
+      const [selected, setSelected] = useState(null);
+      const [broken, setBroken] = useState({});
+
+      const tags = useMemo(() => {
+        const s = new Set(items.map((x) => x.tag).filter(Boolean));
+        return ["ALL", ...Array.from(s).sort()];
+      }, [items]);
+
+      const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return items.filter((it) => {
+          if (tierFilter !== "ALL" && it.tier !== tierFilter) return false;
+          if (tagFilter !== "ALL" && it.tag !== tagFilter) return false;
+          if (q && !it.file.toLowerCase().includes(q) && !it.tag.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }, [items, tierFilter, tagFilter, search]);
+
+      const visible = filtered.slice(0, limit);
+
+      return (
+        <section className="card">
+          <div className="pill">Verified Screenshot Bank ({items.length} unique images)</div>
+          <h2 style={{ margin: "4px 0 8px" }}>Past-Paper &amp; Textbook Diagram Gallery</h2>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>
+            Loaded directly from <code>ZamBright_Current_Electricity_Organized/</code>. Click any screenshot to inspect full size.
+          </p>
+
+          <div className="gallery-controls no-print">
+            <input
+              type="text"
+              placeholder="Search source, year, or paper (e.g. 2024, 5054, OpenStax)..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ flex: "1 1 260px" }}
+            />
+            <select value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}>
+              <option value="ALL">All Syllabus Tiers</option>
+              <option value="Pure_and_Science">Pure &amp; Science</option>
+              <option value="Science_5124_and_Pure">Science 5124 &amp; Pure</option>
+              <option value="Pure_Physics_Extension">Pure Physics Extension</option>
+            </select>
+            <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+              {tags.map((t) => (
+                <option key={t} value={t}>{t === "ALL" ? "All Source Folders" : t}</option>
+              ))}
+            </select>
+            <span style={{ fontSize: "0.86rem", color: "var(--muted)", fontWeight: 600 }}>
+              Showing {visible.length} of {filtered.length}
+            </span>
+          </div>
+
+          <div className="gallery-grid">
+            {visible.map((it) => (
+              <div className="shot-card" key={it.file} onClick={() => setSelected(it)}>
+                <img
+                  src={`./${it.rel}`}
+                  alt={it.label}
+                  loading="lazy"
+                  onError={() => setBroken((prev) => ({ ...prev, [it.file]: true }))}
+                />
+                <div className="shot-meta">
+                  <div className="title">{it.label}</div>
+                  <div className="sub">{it.tag} • {it.tier.replaceAll("_", " ")}</div>
+                  {broken[it.file] && (
+                    <div style={{ color: "#b91c1c", marginTop: 4 }}>
+                      Image failed to load — check relative path.
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {filtered.length > limit && (
+            <div style={{ marginTop: 16, textAlign: "center" }} className="no-print">
+              <button className="tab active" onClick={() => setLimit((n) => n + 60)}>
+                Load More Screenshots ({filtered.length - limit} remaining)
+              </button>
+            </div>
+          )}
+
+          {selected && (
+            <div className="lightbox" onClick={() => setSelected(null)}>
+              <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 10 }}>
+                  <div>
+                    <strong>{selected.label}</strong>
+                    <div className="sub">{selected.rel}</div>
+                  </div>
+                  <button className="tab active" onClick={() => setSelected(null)}>Close</button>
+                </div>
+                <img src={`./${selected.rel}`} alt={selected.label} />
+              </div>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    function App() {
+      const [activeId, setActiveId] = useState("all");
+      const [circuitMode, setCircuitMode] = useState("series");
+      const [r1, setR1] = useState(6);
+      const [r2, setR2] = useState(3);
+      const [voltage, setVoltage] = useState(12);
+      const [fuseOn, setFuseOn] = useState(true);
+
+      const galleryItems = Array.isArray(window.ZAMBRIGHT_GALLERY) ? window.ZAMBRIGHT_GALLERY : [];
+      const visibleOutcomes = activeId === "all"
+        ? OUTCOMES
+        : OUTCOMES.filter((o) => o.id === activeId);
+
+      return (
+        <div className="wrap">
+          <header className="hero">
+            <div className="pill">ZamBright Academy • Current Electricity Topics</div>
+            <h1>Current Electricity — Complete React Study Notes</h1>
+            <p>
+              Covers all <strong>Current Electricity topics</strong> for <strong>ECZ Science 5124</strong> and <strong>Pure Physics</strong>:
+              everyday pictures, clean rules, step-by-step examples, SVG diagrams, demonstrations, and live interactive labs.
+            </p>
+            <div className="toolbar">
+              <button className="btn" onClick={() => window.print()}>Print / Save Clean PDF</button>
+              <button
+                className={`btn secondary ${circuitMode === "series" ? "active" : ""}`}
+                onClick={() => { setActiveId("outcome-4"); setCircuitMode("series"); }}
+              >
+                Series Lab
+              </button>
+              <button
+                className={`btn secondary ${circuitMode === "parallel" ? "active" : ""}`}
+                onClick={() => { setActiveId("outcome-4"); setCircuitMode("parallel"); }}
+              >
+                Parallel Lab
+              </button>
+              <button
+                className="btn secondary"
+                onClick={() => setFuseOn((f) => !f)}
+              >
+                {fuseOn ? "Blow Fuse (Test)" : "Replace Fuse"}
+              </button>
+              {galleryItems.length > 0 && (
+                <button
+                  className={`btn secondary ${activeId === "gallery" ? "active" : ""}`}
+                  onClick={() => setActiveId("gallery")}
+                >
+                  Screenshot Gallery ({galleryItems.length})
+                </button>
+              )}
+            </div>
+          </header>
+
+          <nav className="tabs" aria-label="Current Electricity Topics">
+            <button className={`tab ${activeId === "all" ? "active" : ""}`} onClick={() => setActiveId("all")}>
+              Overview
+            </button>
+            {OUTCOMES.map((o) => (
+              <button
+                key={o.id}
+                className={`tab ${activeId === o.id ? "active" : ""}`}
+                onClick={() => setActiveId(o.id)}
+              >
+                {o.title}
+              </button>
+            ))}
+            {galleryItems.length > 0 && (
+              <button className={`tab ${activeId === "gallery" ? "active" : ""}`} onClick={() => setActiveId("gallery")}>
+                Gallery ({galleryItems.length})
+              </button>
+            )}
+          </nav>
+
+          {activeId === "gallery" ? (
+            <GalleryTab items={galleryItems} />
+          ) : activeId === "all" ? (
+            <section className="card">
+              <h2 style={{ marginTop: 0 }}>Contents — Current Electricity</h2>
+              <p style={{ color: "var(--muted)", marginTop: 0 }}>
+                Read the chapters in order like a textbook, or select any topic tab above to open its dedicated notes, diagrams, and simulator.
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>
+                {OUTCOMES.map((o, idx) => (
+                  <div
+                    key={o.id}
+                    style={{
+                      padding: "14px 16px",
+                      borderLeft: "4px solid var(--accent)",
+                      background: "#f9fbfe",
+                      borderRadius: "0 10px 10px 0"
+                    }}
+                  >
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <div>
+                        <strong>Chapter {idx + 1}: {o.title}</strong>
+                        <span style={{ color: "var(--muted)", marginLeft: 8, fontSize: "0.88rem" }}>({o.track})</span>
+                      </div>
+                      <button className="tab active" onClick={() => setActiveId(o.id)}>
+                        Read Chapter
+                      </button>
+                    </div>
+                    <p style={{ margin: "6px 0 0", fontSize: "0.92rem", color: "var(--muted)" }}>
+                      Reference folder: <code>{o.folder}</code>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : (
+            visibleOutcomes.map((sec) => (
+              <article className="card" key={sec.id} id={sec.id}>
+                <div className="outcome-banner">
+                  <span className="pill">{sec.code} • {sec.track}</span>
+                  <span className="tag-pill">Folder: {sec.folder}</span>
+                </div>
+                <h2 style={{ margin: "4px 0 12px" }}>{sec.title}</h2>
+
+                {sec.id === "outcome-1" ? (
+                  <div className="stage-grid">
+                    <section className="stage-box">
+                      <h3>Part A: Electric Charge</h3>
+                      <h4>Stage 1 — Everyday Picture (Coins in Your Pocket)</h4>
+                      <p>Think of electric charge as coins in your pocket. Even when you sit quietly on a bench at school, the coins are still in your pocket—charge already exists inside matter before anything moves. In a copper wire, the tiny moving charge carriers are electrons (carrying negative charge).</p>
+                      <h4>Stage 2 — Core Definition, Symbol, Unit, and Charge Count</h4>
+                      <p><strong>What is electric charge?</strong> The fundamental physical property of matter that causes it to experience a force (push or pull) when placed in an electric or magnetic field or near other charged bodies.</p>
+                      <p><strong>Symbol:</strong> Q (or q in smaller equations and derivations). <strong>SI Unit:</strong> coulomb (C). <strong>Charge of one electron (e):</strong> About 1.6 × 10⁻¹⁹ C in magnitude (−1.6 × 10⁻¹⁹ C).</p>
+
+                      <div className="formula-box">
+                        <div className="formula-head">
+                          <span>How Many Electrons Are in 1 Coulomb?</span>
+                          <span className="formula-badge">ZamBright Formula</span>
+                        </div>
+                        <div className="formula-body">
+                          <div className="formula-line">
+                            n = <Frac top="Q" bottom="e" />
+                          </div>
+                          <div className="formula-line">
+                            n = <Frac top="1 C" bottom="1.6 × 10⁻¹⁹ C" />
+                          </div>
+                          <div className="formula-line">
+                            n ≈ 6.25 × 10¹⁸ electrons
+                            <span className="formula-note">(6,250,000,000,000,000,000 — about 6.25 quintillion)</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p>In ECZ and Pure Physics problems, 1 C is never a single electron—it represents roughly 6.25 × 10¹⁸ elementary charge units grouped together.</p>
+
+                      <h4>Stage 3 — Core Rules &amp; Worked Examples</h4>
+                      <p><strong>Like charges repel; unlike charges attract:</strong> (+) pushes (+) apart; (−) pushes (−) apart; (+) pulls (−) together.</p>
+                      <p><strong>Conservation of charge:</strong> Charge is neither created from nothing nor destroyed in an isolated system; it only transfers or separates from one region to another.</p>
+
+                      <div className="formula-box">
+                        <div className="formula-head">
+                          <span>Quantisation of Charge Formulas</span>
+                          <span className="formula-badge">ZamBright Formula</span>
+                        </div>
+                        <div className="formula-body">
+                          <div className="formula-line">
+                            Q = n × e
+                            <span className="formula-note">(to find total charge Q)</span>
+                          </div>
+                          <div className="formula-line">
+                            n = <Frac top="Q" bottom="e" />
+                            <span className="formula-note">(to find number of electrons n)</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Worked Example 1 — Finding Charge (Q)</span>
+                          <span className="formula-badge">Step-by-Step</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">If 5 × 10¹⁸ electrons pass a point in a wire, calculate the size of the electric charge.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>n = 5 × 10¹⁸ electrons</span>
+                            <span>e = 1.6 × 10⁻¹⁹ C</span>
+                          </div>
+                          <div className="worked-step">Q = n × e</div>
+                          <div className="worked-step">Q = (5 × 10¹⁸) × (1.6 × 10⁻¹⁹)</div>
+                          <div className="worked-ans">Q = 0.8 C</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Worked Example 2 — Finding Number of Electrons (n)</span>
+                          <span className="formula-badge">Step-by-Step</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">How many electrons make up a charge of 2 C?</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>Q = 2 C</span>
+                            <span>e = 1.6 × 10⁻¹⁹ C</span>
+                          </div>
+                          <div className="worked-step">n = <Frac top="Q" bottom="e" /></div>
+                          <div className="worked-step">n = <Frac top="2" bottom="1.6 × 10⁻¹⁹" /></div>
+                          <div className="worked-ans">n = 1.25 × 10¹⁹ electrons</div>
+                        </div>
+                      </div>
+
+                      <div className="trap">
+                        <strong>Exam Trap:</strong> Pupils frequently write C for charge instead of Q. Q is the quantity symbol in the formula; C (coulombs) is the unit written after the number.
+                      </div>
+                    </section>
+
+                    <section className="stage-box">
+                      <h3>Part B: Electric Current</h3>
+                      <h4>Stage 1 — Everyday Picture (Learners Passing a Doorway)</h4>
+                      <p>Imagine standing at a doorway on a busy school corridor while learners walk past. The learners represent electric charge (Q). Electric current (I) is how fast those learners pass your doorway every second. A large group moving slowly and a smaller group moving briskly can produce the same per-second rate—what defines current is the rate (amount per second). Inside a copper wire connected to a dry cell, electrons drift along the conductor, and the clock records the time interval over which you observe them.</p>
+                      <h4>Stage 2 — Core Definition, Symbol, Unit, and Direction</h4>
+                      <p><strong>What is electric current?</strong> The rate of flow of electric charge past a given point in a circuit. <strong>Symbol:</strong> I. <strong>SI Unit:</strong> ampere (A), where 1 A = 1 C s⁻¹.</p>
+
+                      <div className="formula-box">
+                        <div className="formula-head">
+                          <span>Electric Current Formulas</span>
+                          <span className="formula-badge">ZamBright Formula</span>
+                        </div>
+                        <div className="formula-body">
+                          <div className="formula-line">
+                            I = <Frac top="Q" bottom="t" />
+                            <span className="formula-note">(Current in amperes, A)</span>
+                          </div>
+                          <div className="formula-line">
+                            Q = I × t
+                            <span className="formula-note">(Charge in coulombs, C)</span>
+                          </div>
+                          <div className="formula-line">
+                            t = <Frac top="Q" bottom="I" />
+                            <span className="formula-note">(Time in seconds, s)</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p><strong>Direction convention (ECZ, Cambridge &amp; Pure Physics):</strong> Electron flow moves from negative (−) to positive (+) in a metal wire; conventional current (I) is defined from positive (+) to negative (−)—opposite to electron drift.</p>
+
+                      <h4>Stage 3 — Worked Examples</h4>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Worked Example 1 — Finding Current (I)</span>
+                          <span className="formula-badge">Step-by-Step</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A charge of 24 C passes through a lamp in 6 s. Calculate the electric current.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>Q = 24 C</span>
+                            <span>t = 6 s</span>
+                          </div>
+                          <div className="worked-step">I = <Frac top="Q" bottom="t" /></div>
+                          <div className="worked-step">I = <Frac top="24" bottom="6" /></div>
+                          <div className="worked-ans">I = 4 A</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Worked Example 2 — Finding Charge (Q) with Time Conversion</span>
+                          <span className="formula-badge">Step-by-Step</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A dry cell supplies a steady current of 0.5 A for 2 minutes. Calculate the electric charge delivered.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>I = 0.5 A</span>
+                            <span>t = 2 minutes = 2 × 60 = 120 s</span>
+                          </div>
+                          <div className="worked-step">Q = I × t</div>
+                          <div className="worked-step">Q = 0.5 × 120</div>
+                          <div className="worked-ans">Q = 60 C</div>
+                        </div>
+                      </div>
+
+                      <div className="trap">
+                        <strong>Exam Trap:</strong> Forgetting to convert minutes or hours into seconds before substituting into I = <Frac top="Q" bottom="t" />.
+                      </div>
+                    </section>
+
+                    <ChargeCurrentSVG />
+                    <DCAmmeterElectronSimulator defaultCurrent={3} compactLabel="Live Demonstration: Electric Charge (Q), Current (I) & Dry Cell" />
+
+                    <section className="stage-box">
+                      <h3>Part C: Ammeters (Measuring Current)</h3>
+                      <h4>Stage 1 — Everyday Picture (A Turnstile at the Stadium Gate)</h4>
+                      <p>To count everyone entering a stadium, you install a turnstile inside the single entrance line—not off to the side. A DC ammeter serves as that turnstile for electric current. Because it is wired in series, all charge flowing through the lamp must pass through it.</p>
+                      <h4>Stage 2 — Core Rules &amp; Practical Setup</h4>
+                      <p><strong>Symbol:</strong> -(A)- connected <strong>in series</strong>. <strong>Resistance:</strong> Very low, so it does not significantly alter the circuit current.</p>
+                      <div className="demo-box">
+                        <strong>Practical / Demonstration:</strong> Connect 1 dry cell, 1 torch bulb, and a digital ammeter set to DC in one single loop; close the switch and read the steady current. Start on a higher range if unsure, then step down to mA for small currents.
+                      </div>
+                      <div className="trap">
+                        <strong>Exam Trap:</strong> Connecting an ammeter in parallel across a cell or bulb creates a near short circuit, risking heavy current, overheating, or a blown fuse.
+                      </div>
+                    </section>
+
+                    <AmmeterConnectionSimulator />
+                  </div>
+                ) : (
+                  <>
+                    <div className="stage-grid">
+                      <div className="stage-box">
+                        <h4>Stage 1: Everyday Picture</h4>
+                        <div>{sec.picture}</div>
+                      </div>
+                      <div className="stage-box">
+                        <h4>Stage 2: Core Rule</h4>
+                        <div>{sec.rule}</div>
+                      </div>
+                      <div className="stage-box">
+                        <h4>Stage 3: Step-by-Step Example</h4>
+                        <div>{sec.example}</div>
+                      </div>
+                    </div>
+
+                    {sec.id === "outcome-2" && <VoltmeterEMFSVG />}
+                    {sec.id === "outcome-3" && <IVGraphsSVG />}
+                    {sec.id === "outcome-4" && (
+                      <section className="card no-print" style={{ margin: "14px 0" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <h3 style={{ margin: 0 }}>Live Circuit &amp; Resistance Simulator</h3>
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <button className={`tab ${circuitMode === "series" ? "active" : ""}`} onClick={() => setCircuitMode("series")}>Series</button>
+                            <button className={`tab ${circuitMode === "parallel" ? "active" : ""}`} onClick={() => setCircuitMode("parallel")}>Parallel</button>
+                            <button className="tab" onClick={() => setFuseOn((f) => !f)}>{fuseOn ? "Blow Fuse" : "Replace Fuse"}</button>
+                          </div>
+                        </div>
+                        <CircuitSVG mode={circuitMode} r1={r1} r2={r2} voltage={voltage} fuseOn={fuseOn} />
+                        <div className="calc-panel">
+                          <div className="stage-grid">
+                            <div>
+                              <label>Voltage (V): {voltage} V</label>
+                              <input type="range" min="3" max="24" step="3" value={voltage} onChange={(e) => setVoltage(Number(e.target.value))} />
+                            </div>
+                            <div>
+                              <label>Resistor R1 (Ω): {r1} Ω</label>
+                              <input type="range" min="2" max="18" step="1" value={r1} onChange={(e) => setR1(Number(e.target.value))} />
+                            </div>
+                            <div>
+                              <label>Resistor R2 (Ω): {r2} Ω</label>
+                              <input type="range" min="2" max="18" step="1" value={r2} onChange={(e) => setR2(Number(e.target.value))} />
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    )}
+                    {sec.id === "outcome-6" && <ThreePinPlugSVG />}
+
+                    <div className="demo-box">
+                      <strong>Practical / Demonstration:</strong> {sec.demo}
+                    </div>
+
+                    <div className="trap">
+                      <strong>Exam Trap to Avoid:</strong> {sec.trap}
+                    </div>
+                  </>
+                )}
+              </article>
+            ))
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
