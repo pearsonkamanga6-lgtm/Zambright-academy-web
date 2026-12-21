@@ -1536,7 +1536,9 @@
                       </button>
                     </div>
                     <p style={{ margin: "6px 0 0", fontSize: "0.92rem", color: "var(--muted)" }}>
-                      Reference folder: <code>{o.folder}</code>
+                      {idx === 0
+                        ? "In order: Part A Electric Charge → Part B Electric Current → Part C Ammeters & Simulator → Part D 5 Past-Paper Screenshot Examples."
+                        : (o.picture || "Concept picture, core rule, worked example, practical setup, and exam trap.")}
                     </p>
                   </div>
                 ))}
@@ -1735,6 +1737,112 @@
                     </section>
 
                     <AmmeterConnectionSimulator />
+
+                    <section className="stage-box">
+                      <h3>Part D: Five Past-Paper Worked Examples (From Saved Screenshots)</h3>
+                      <p style={{ color: "var(--muted)", marginTop: 4 }}>
+                        Ordered from foundational charge counting to time conversions, resultant e.m.f. charging, and parallel ammeter current readings—drawn directly from your saved ECZ Science 5124 &amp; Pure Physics 5054 question screenshots.
+                      </p>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 1 — Counting Electrons from Charge (Q → n)</span>
+                          <span className="formula-badge">Pure Physics 5054/2</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A charge of 240 C flows through a filament lamp in 10 minutes. Calculate the number of electrons that flow through the lamp, given that 1 C of charge contains 6.24 × 10¹⁸ electrons.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>Q = 240 C</span>
+                            <span>1 C = 6.24 × 10¹⁸ electrons</span>
+                          </div>
+                          <div className="worked-step">n = Q × (6.24 × 10¹⁸)</div>
+                          <div className="worked-step">n = 240 × 6.24 × 10¹⁸</div>
+                          <div className="worked-ans">n ≈ 1.50 × 10²¹ electrons (exact: 1.4976 × 10²¹)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c iii)</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 2 — Current Through a Lamp with Time Conversion (I = Q ÷ t)</span>
+                          <span className="formula-badge">Pure Physics 5054/2</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A charge of 240 C flows through a filament lamp for 10 minutes after the switch is closed. Calculate the steady current through the lamp.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>Q = 240 C</span>
+                            <span>t = 10 minutes = 10 × 60 = 600 s</span>
+                          </div>
+                          <div className="worked-step">I = <Frac top="Q" bottom="t" /></div>
+                          <div className="worked-step">I = <Frac top="240" bottom="600" /></div>
+                          <div className="worked-ans">I = 0.40 A</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c i)</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 3 — Charging Time with mA Conversion (t = Q ÷ I)</span>
+                          <span className="formula-badge">Science 5124/1 (2024)</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">How long will it take to charge a cell phone battery to a charge of 54 C using a voltage of 6 V and a current of 2.5 mA?</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>Q = 54 C</span>
+                            <span>I = 2.5 mA = 2.5 × 10⁻³ A = 0.0025 A</span>
+                            <span>(6 V is extra information not needed here)</span>
+                          </div>
+                          <div className="worked-step">t = <Frac top="Q" bottom="I" /> = <Frac top="54" bottom="0.0025" /> = 21 600 s</div>
+                          <div className="worked-step">t (hours) = <Frac top="21 600" bottom="3 600" /></div>
+                          <div className="worked-ans">t = 6.0 hours (21 600 s)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p364.png</code> (Q A14) — always convert mA to A before dividing, and s to hours when asked. (Note: the original 2024 MCQ paper prints 21.6 hours due to a factor error in the distractor options; exact calculation gives 6.0 hours.)</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 4 — Charge Delivered Over 1.5 Hours (Opposing E.M.F.)</span>
+                          <span className="formula-badge">Pure Physics 5054/2</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A 5.0 V d.c. power supply charges a 3.7 V rechargeable battery in series with a 5.2 Ω resistor. Their e.m.f.s act against each other. Calculate (i) the resultant e.m.f., (ii) the current, and (iii) the charge passing through the resistor in 1.5 hours.</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>V_supply = 5.0 V</span>
+                            <span>V_battery = 3.7 V (opposing)</span>
+                            <span>R = 5.2 Ω</span>
+                            <span>t = 1.5 hours = 1.5 × 3 600 = 5 400 s</span>
+                          </div>
+                          <div className="worked-step">(i) V_resultant = 5.0 − 3.7 = 1.3 V</div>
+                          <div className="worked-step">(ii) I = <Frac top="V" bottom="R" /> = <Frac top="1.3" bottom="5.2" /> = 0.25 A</div>
+                          <div className="worked-step">(iii) Q = I × t = 0.25 × 5 400</div>
+                          <div className="worked-ans">Q = 1 350 C</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p139.png</code> (Q9b &amp; Q9c)</div>
+                        </div>
+                      </div>
+
+                      <div className="worked-box">
+                        <div className="worked-head">
+                          <span>Screenshot Example 5 — Reading Branch &amp; Total Current (Parallel Circuit)</span>
+                          <span className="formula-badge">Science 5124/1 (2025)</span>
+                        </div>
+                        <div className="worked-body">
+                          <div className="worked-q">A 12.0 V battery is connected to a switch S and two resistors R₁ = 6.0 Ω and R₂ = 6.0 Ω in parallel. Calculate the current flowing through (a) resistor R₁, and (b) the battery (total current).</div>
+                          <div className="worked-given">
+                            <strong>Given:</strong>
+                            <span>V = 12.0 V (same across both parallel branches)</span>
+                            <span>R₁ = 6.0 Ω, R₂ = 6.0 Ω</span>
+                          </div>
+                          <div className="worked-step">(a) I₁ = <Frac top="V" bottom="R₁" /> = <Frac top="12.0" bottom="6.0" /> = 2.0 A</div>
+                          <div className="worked-step">(b) Since R₂ = 6.0 Ω, I₂ = 2.0 A → I_total = I₁ + I₂ = 2.0 + 2.0</div>
+                          <div className="worked-ans">I₁ = 2.0 A &nbsp;|&nbsp; I_battery = 4.0 A</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p385.png</code> (Q B8)</div>
+                        </div>
+                      </div>
+                    </section>
                   </div>
                 ) : (
                   <>
