@@ -1549,176 +1549,299 @@
     function AmmeterPlacementChallengeLab() {
       const CHALLENGES = [
         {
-          id: "b1",
-          title: "Challenge 1: Measure Bulb 1 ONLY",
-          prompt: "This mixed circuit has Bulb 1 and Bulb 2 in parallel, plus Bulb 3 on the main line. Tap the exact slot (P1–P5) where you MUST connect the ammeter to measure ONLY the current passing through Bulb 1.",
-          correctSlot: "P2",
+          id: "c1",
+          title: "Challenge 1: Simple Series Loop",
+          circuitName: "Circuit A — Single-Loop Series (1 Battery, 1 Bulb, 1 Switch)",
+          prompt: "Where can you connect an ammeter to safely measure the current through Bulb 1?",
+          correctSlots: ["P1", "P3"],
+          trapSlots: ["P2", "P4"],
+          slots: [
+            { id: "P1", label: "P1 (Series, top)", x: 370, y: 54 },
+            { id: "P2", label: "P2 (Across Bulb 1)", x: 590, y: 92 },
+            { id: "P3", label: "P3 (Series, bottom)", x: 260, y: 222 },
+            { id: "P4", label: "P4 (Across Battery)", x: 185, y: 140 }
+          ],
           feedback: {
-            P1: "Not quite! Slot P1 is on the MAIN line — it measures the TOTAL current (Bulb 1 + Bulb 2), not Bulb 1 alone.",
-            P2: "Correct! Slot P2 is in SERIES inside Branch 1, so every bit of charge passing through Bulb 1 (and nothing else) goes through this ammeter.",
-            P3: "Not quite! Slot P3 is in Branch 2 — that measures the current through Bulb 2 only, not Bulb 1.",
-            P4: "Danger — WRONG! Slot P4 is connected in PARALLEL across Bulb 1. An ammeter has very low resistance, so connecting it here causes a short circuit!",
-            P5: "Not quite! Slot P5 is on the return MAIN line — just like P1, it measures the total combined current (Bulb 1 + Bulb 2 + Bulb 3)."
+            P1: "Correct! Slot P1 is in series in the single loop, so all current through Bulb 1 passes through the ammeter.",
+            P2: "Danger — WRONG! Slot P2 is connected in PARALLEL across Bulb 1. An ammeter has very low resistance and will short-circuit the bulb!",
+            P3: "Correct! Slot P3 is also in series in the single loop — current is the same everywhere in a series circuit.",
+            P4: "Danger — WRONG! Slot P4 is connected in PARALLEL across the battery — that causes a severe short circuit!"
           }
         },
         {
-          id: "b2",
-          title: "Challenge 2: Measure Bulb 2 ONLY",
-          prompt: "Same mixed circuit! Now tap the exact slot (P1–P5) where you MUST place the ammeter to measure ONLY the current passing through Bulb 2.",
-          correctSlot: "P3",
+          id: "c2",
+          title: "Challenge 2: Two-Branch Parallel",
+          circuitName: "Circuit B — Two Parallel Branches (Bulb 1 & Bulb 2)",
+          prompt: "Tap the exact slot where the ammeter measures ONLY the current passing through Bulb 1.",
+          correctSlots: ["P2"],
+          trapSlots: ["P4"],
+          slots: [
+            { id: "P1", label: "P1 (Main out)", x: 230, y: 54 },
+            { id: "P2", label: "P2 (Branch 1)", x: 430, y: 104 },
+            { id: "P3", label: "P3 (Branch 2)", x: 430, y: 196 },
+            { id: "P4", label: "P4 (Across B1)", x: 560, y: 66 },
+            { id: "P5", label: "P5 (Main return)", x: 230, y: 244 }
+          ],
           feedback: {
-            P1: "Not quite! Slot P1 is on the MAIN line — it measures total current before the junction splits.",
-            P2: "Not quite! Slot P2 is in Branch 1 — that measures the current through Bulb 1 only, not Bulb 2.",
-            P3: "Correct! Slot P3 is in SERIES on Branch 2, right next to Bulb 2, so it reads ONLY the current passing through Bulb 2.",
-            P4: "Danger — WRONG! Slot P4 is in PARALLEL across Bulb 1 — putting an ammeter here bypasses Bulb 1 and causes a short circuit!",
-            P5: "Not quite! Slot P5 measures the total return current through Bulb 3 and back to the battery, not Bulb 2 alone."
+            P1: "Not quite! Slot P1 is on the MAIN line — it measures TOTAL current (Bulb 1 + Bulb 2), not Bulb 1 alone.",
+            P2: "Correct! Slot P2 sits in SERIES inside Branch 1, so it reads ONLY the current passing through Bulb 1.",
+            P3: "Not quite! Slot P3 is inside Branch 2 — it measures Bulb 2 only, not Bulb 1.",
+            P4: "Danger — WRONG! Slot P4 is in PARALLEL across Bulb 1 — short circuit!",
+            P5: "Not quite! Slot P5 is on the main return line — it measures the total combined current."
           }
         },
         {
-          id: "total",
-          title: "Challenge 3: Measure TOTAL Current",
-          prompt: "Tap the exact slot (P1 or P5 — or try any other slot to check!) where the ammeter measures the TOTAL current leaving/returning to the battery.",
+          id: "c3",
+          title: "Challenge 3: Three-Branch Parallel",
+          circuitName: "Circuit C — Three Parallel Branches (Bulb 1, Bulb 2 & Bulb 3)",
+          prompt: "Tap the exact slot where the ammeter measures ONLY the current passing through Bulb 2 (the middle branch).",
+          correctSlots: ["P3"],
+          trapSlots: ["P5"],
+          slots: [
+            { id: "P1", label: "P1 (Main line)", x: 185, y: 48 },
+            { id: "P2", label: "P2 (Branch 1)", x: 410, y: 84 },
+            { id: "P3", label: "P3 (Branch 2)", x: 410, y: 152 },
+            { id: "P4", label: "P4 (Branch 3)", x: 410, y: 220 },
+            { id: "P5", label: "P5 (Across B2)", x: 560, y: 118 }
+          ],
+          feedback: {
+            P1: "Not quite! Slot P1 is on the main line — it measures ALL three branches added together (I₁ + I₂ + I₃).",
+            P2: "Not quite! Slot P2 measures Branch 1 (Bulb 1) only.",
+            P3: "Correct! Slot P3 is in SERIES on the middle branch (Branch 2), so it reads ONLY the current passing through Bulb 2.",
+            P4: "Not quite! Slot P4 measures Branch 3 (Bulb 3) only.",
+            P5: "Danger — WRONG! Slot P5 is wired in PARALLEL across Bulb 2 — short circuit!"
+          }
+        },
+        {
+          id: "c4",
+          title: "Challenge 4: Mixed Series + Parallel",
+          circuitName: "Circuit D — Bulb 3 on Main Line + Bulbs 1 & 2 in Parallel",
+          prompt: "Tap the slot(s) where the ammeter measures the TOTAL current (equal to the current through Bulb 3).",
           correctSlots: ["P1", "P5"],
+          trapSlots: ["P4"],
+          slots: [
+            { id: "P1", label: "P1 (Main out)", x: 245, y: 46 },
+            { id: "P2", label: "P2 (Branch 1)", x: 455, y: 108 },
+            { id: "P3", label: "P3 (Branch 2)", x: 455, y: 196 },
+            { id: "P4", label: "P4 (Across B1)", x: 575, y: 66 },
+            { id: "P5", label: "P5 (Main return)", x: 265, y: 244 }
+          ],
           feedback: {
-            P1: "Correct! Slot P1 is on the main line straight out of the battery — ALL current passes through it before splitting into the branches.",
-            P2: "Not quite! Slot P2 is inside Branch 1, so it misses the current going through Branch 2 (Bulb 2).",
-            P3: "Not quite! Slot P3 is inside Branch 2, so it misses the current going through Branch 1 (Bulb 1).",
-            P4: "Danger — WRONG! Slot P4 is in PARALLEL across Bulb 1. Never connect an ammeter in parallel — it causes a short circuit!",
-            P5: "Correct! Slot P5 is on the main return line after both branches rejoin — the total current returns through it (I_P5 = I_P1)."
+            P1: "Correct! Slot P1 is on the main line straight from the battery — ALL current flows through P1 before splitting.",
+            P2: "Not quite! Slot P2 only reads Branch 1 (Bulb 1), missing Bulb 2.",
+            P3: "Not quite! Slot P3 only reads Branch 2 (Bulb 2), missing Bulb 1.",
+            P4: "Danger — WRONG! Slot P4 is in parallel across Bulb 1 — short circuit!",
+            P5: "Correct! Slot P5 is directly in series with Bulb 3 on the main return line after both branches rejoin."
           }
         },
         {
-          id: "b3",
-          title: "Challenge 4: Measure Bulb 3 (Main Line)",
-          prompt: "Bulb 3 sits on the main return line after Branches 1 and 2 rejoin. Tap the slot(s) that measure the current passing through Bulb 3.",
-          correctSlots: ["P5", "P1"],
+          id: "c5",
+          title: "Challenge 5: Dual-Stage Ladder Circuit",
+          circuitName: "Circuit E — Two Parallel Banks in Series (Stage A → Stage B)",
+          prompt: "Tap the ONLY slot where an ammeter measures the TOTAL combined current passing BETWEEN Stage A (Bulbs 1 & 2) and Stage B (Bulbs 3 & 4).",
+          correctSlots: ["P3"],
+          trapSlots: ["P5"],
+          slots: [
+            { id: "P1", label: "P1 (Stage A: B1)", x: 230, y: 84 },
+            { id: "P2", label: "P2 (Stage A: B2)", x: 230, y: 178 },
+            { id: "P3", label: "P3 (Bridge Wire)", x: 380, y: 131 },
+            { id: "P4", label: "P4 (Stage B: B3)", x: 530, y: 84 },
+            { id: "P5", label: "P5 (Across B3)", x: 590, y: 44 }
+          ],
           feedback: {
-            P1: "Correct! Because Bulb 3 is on the main loop, the total current leaving the battery at P1 equals the total current passing through Bulb 3.",
-            P2: "Not quite! Slot P2 measures Branch 1 (Bulb 1) only — it misses the current from Bulb 2 that joins back before Bulb 3.",
-            P3: "Not quite! Slot P3 measures Branch 2 (Bulb 2) only — it misses the current from Bulb 1 that joins back before Bulb 3.",
-            P4: "Danger — WRONG! Slot P4 is in parallel across Bulb 1 and creates a short circuit.",
-            P5: "Correct! Slot P5 sits directly in series with Bulb 3 on the main return line, so it reads the exact current through Bulb 3."
-          }
-        },
-        {
-          id: "trap",
-          title: "Challenge 5: Spot the Short-Circuit Trap!",
-          prompt: "CBC Safety Test: Which single slot (P1–P5) MUST you NEVER use for an ammeter because it causes a dangerous short circuit?",
-          correctSlot: "P4",
-          feedback: {
-            P1: "Safe! Slot P1 is in series on the main line — that is a valid ammeter position.",
-            P2: "Safe! Slot P2 is in series inside Branch 1 — a valid ammeter position for Bulb 1.",
-            P3: "Safe! Slot P3 is in series inside Branch 2 — a valid ammeter position for Bulb 2.",
-            P4: "Correct — trap spotted! Slot P4 is wired in PARALLEL across Bulb 1. An ammeter has very low resistance, so current bypasses Bulb 1 and surges dangerously.",
-            P5: "Safe! Slot P5 is in series on the main return line — a valid ammeter position."
+            P1: "Not quite! Slot P1 only measures the current in Bulb 1 of Stage A.",
+            P2: "Not quite! Slot P2 only measures the current in Bulb 2 of Stage A.",
+            P3: "Correct! All current from Stage A rejoins into the single bridge wire at P3 before splitting again into Stage B — so P3 reads the exact TOTAL current!",
+            P4: "Not quite! Slot P4 only measures the current in Bulb 3 of Stage B.",
+            P5: "Danger — WRONG! Slot P5 is wired in PARALLEL across Bulb 3 — short circuit!"
           }
         }
       ];
 
       const [cIdx, setCIdx] = useState(0);
-      const [picked, setPicked] = useState(null);
+      const [answers, setAnswers] = useState({});
       const ch = CHALLENGES[cIdx];
+      const picked = answers[ch.id] || null;
 
-      const isCorrect = (slotId) => {
-        if (ch.correctSlots) return ch.correctSlots.includes(slotId);
-        return ch.correctSlot === slotId;
+      const handlePick = (slotId) => {
+        setAnswers((prev) => ({ ...prev, [ch.id]: slotId }));
       };
 
-      const switchChallenge = (idx) => {
-        setCIdx(idx);
-        setPicked(null);
+      const isCorrect = (c, slotId) => slotId && c.correctSlots.includes(slotId);
+      const isTrap = (c, slotId) => slotId && c.trapSlots.includes(slotId);
+
+      const solvedCount = CHALLENGES.filter((c) => isCorrect(c, answers[c.id])).length;
+      const pickedCorrect = picked ? isCorrect(ch, picked) : false;
+
+      const renderBulb = (cx, cy, label, labelYOffset = 28, danger = false) => (
+        <g>
+          <circle cx={cx} cy={cy} r="13" fill={danger ? "#fecaca" : "#fef08a"} stroke={danger ? "#dc2626" : "#b45309"} strokeWidth="2.2" />
+          <line x1={cx - 7} y1={cy - 7} x2={cx + 7} y2={cy + 7} stroke={danger ? "#dc2626" : "#b45309"} strokeWidth="1.8" />
+          <line x1={cx + 7} y1={cy - 7} x2={cx - 7} y2={cy + 7} stroke={danger ? "#dc2626" : "#b45309"} strokeWidth="1.8" />
+          <text x={cx} y={cy + labelYOffset} textAnchor="middle" fontSize="9.8" fontWeight="700" fill={danger ? "#b91c1c" : "#b45309"}>{label}</text>
+        </g>
+      );
+
+      const renderBattery = (cx, cy) => (
+        <g>
+          <rect x={cx - 24} y={cy - 22} width="48" height="44" rx="6" fill="#eff6ff" stroke="#0f5c8e" strokeWidth="2.2" />
+          <line x1={cx - 5} y1={cy - 12} x2={cx - 5} y2={cy + 12} stroke="#0f5c8e" strokeWidth="3.5" />
+          <line x1={cx + 5} y1={cy - 6} x2={cx + 5} y2={cy + 6} stroke="#0f5c8e" strokeWidth="2.5" />
+          <text x={cx} y={cy + 36} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f5c8e">Battery</text>
+        </g>
+      );
+
+      const renderCircuitDiagram = () => {
+        if (ch.id === "c1") {
+          return (
+            <g>
+              <rect x="115" y="54" width="490" height="168" rx="12" fill="none" stroke="#334155" strokeWidth="3.5" />
+              {/* Trap wire across Bulb 1 */}
+              <path d="M605,112 L590,92 L555,92 L555,148 L605,148" fill="none" stroke="#dc2626" strokeWidth="2" strokeDasharray="5 4" />
+              {/* Trap wire across Battery */}
+              <path d="M115,96 L185,96 L185,184 L115,184" fill="none" stroke="#dc2626" strokeWidth="2" strokeDasharray="5 4" />
+              {renderBattery(115, 138)}
+              {renderBulb(605, 138, "Bulb 1", 28, picked === "P2")}
+              {/* Switch bottom-right */}
+              <circle cx="430" cy="222" r="4" fill="#6d28d9" />
+              <circle cx="470" cy="222" r="4" fill="#6d28d9" />
+              <line x1="430" y1="222" x2="468" y2="210" stroke="#6d28d9" strokeWidth="3" />
+              <text x="450" y="246" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#6d28d9">Switch</text>
+            </g>
+          );
+        }
+        if (ch.id === "c2") {
+          return (
+            <g>
+              <path d="M90,145 L90,54 L340,54 L340,244 L90,244 L90,145" fill="none" stroke="#334155" strokeWidth="3.5" />
+              <path d="M340,104 L655,104 L655,244 L340,244" fill="none" stroke="#0f5c8e" strokeWidth="3" />
+              <path d="M340,196 L655,196" fill="none" stroke="#0e7490" strokeWidth="3" />
+              <path d="M510,104 L510,66 L610,66 L610,104" fill="none" stroke="#dc2626" strokeWidth="2" strokeDasharray="5 4" />
+              {renderBattery(90, 145)}
+              {renderBulb(560, 104, "Bulb 1", 28, picked === "P4")}
+              {renderBulb(560, 196, "Bulb 2", 28, false)}
+              <circle cx="340" cy="104" r="4.5" fill="#334155" />
+              <circle cx="340" cy="196" r="4.5" fill="#334155" />
+              <circle cx="655" cy="196" r="4.5" fill="#334155" />
+            </g>
+          );
+        }
+        if (ch.id === "c3") {
+          return (
+            <g>
+              <path d="M90,152 L90,48 L300,48 L300,256 L90,256 L90,152" fill="none" stroke="#334155" strokeWidth="3.5" />
+              <path d="M300,84 L665,84 L665,256 L300,256" fill="none" stroke="#0f5c8e" strokeWidth="3" />
+              <path d="M300,152 L665,152" fill="none" stroke="#0e7490" strokeWidth="3" />
+              <path d="M300,220 L665,220" fill="none" stroke="#0284c7" strokeWidth="3" />
+              <path d="M510,152 L510,118 L610,118 L610,152" fill="none" stroke="#dc2626" strokeWidth="2" strokeDasharray="5 4" />
+              {renderBattery(90, 152)}
+              {renderBulb(560, 84, "Bulb 1", 26, false)}
+              {renderBulb(560, 152, "Bulb 2", 26, picked === "P5")}
+              {renderBulb(560, 220, "Bulb 3", 26, false)}
+              <circle cx="300" cy="84" r="4.5" fill="#334155" />
+              <circle cx="300" cy="152" r="4.5" fill="#334155" />
+              <circle cx="300" cy="220" r="4.5" fill="#334155" />
+              <circle cx="665" cy="152" r="4.5" fill="#334155" />
+              <circle cx="665" cy="220" r="4.5" fill="#334155" />
+            </g>
+          );
+        }
+        if (ch.id === "c4") {
+          return (
+            <g>
+              <path d="M90,145 L90,46 L355,46 L355,244 L90,244 L90,145" fill="none" stroke="#334155" strokeWidth="3.5" />
+              <path d="M355,108 L665,108 L665,244 L355,244" fill="none" stroke="#0f5c8e" strokeWidth="3" />
+              <path d="M355,196 L665,196" fill="none" stroke="#0e7490" strokeWidth="3" />
+              <path d="M525,108 L525,66 L625,66 L625,108" fill="none" stroke="#dc2626" strokeWidth="2" strokeDasharray="5 4" />
+              {renderBattery(90, 145)}
+              {renderBulb(170, 244, "Bulb 3 (Main)", 28, false)}
+              {renderBulb(575, 108, "Bulb 1", 28, picked === "P4")}
+              {renderBulb(575, 196, "Bulb 2", 28, false)}
+              <circle cx="355" cy="108" r="4.5" fill="#334155" />
+              <circle cx="355" cy="196" r="4.5" fill="#334155" />
+              <circle cx="665" cy="196" r="4.5" fill="#334155" />
+            </g>
+          );
+        }
+        return (
+          <g>
+            {/* Circuit E: Dual-stage ladder */}
+            <path d="M76,131 L76,246 L685,246 L685,131" fill="none" stroke="#334155" strokeWidth="3.5" />
+            <line x1="76" y1="131" x2="155" y2="131" stroke="#334155" strokeWidth="3.5" />
+            {/* Stage A parallel bank */}
+            <path d="M155,131 L155,84 L320,84 L320,178 L155,178 Z" fill="none" stroke="#0f5c8e" strokeWidth="3" />
+            {/* Bridge wire between Stage A and Stage B */}
+            <line x1="320" y1="131" x2="455" y2="131" stroke="#0f766e" strokeWidth="4" />
+            {/* Stage B parallel bank */}
+            <path d="M455,131 L455,84 L685,84 L685,178 L455,178 Z" fill="none" stroke="#0e7490" strokeWidth="3" />
+            {/* Trap wire across B3 */}
+            <path d="M555,84 L555,44 L625,44 L625,84" fill="none" stroke="#dc2626" strokeWidth="2" strokeDasharray="5 4" />
+            {renderBattery(76, 200)}
+            {renderBulb(280, 84, "B1", 25, false)}
+            {renderBulb(280, 178, "B2", 25, false)}
+            {renderBulb(590, 84, "B3", 25, picked === "P5")}
+            {renderBulb(590, 178, "B4", 25, false)}
+            <text x="238" y="34" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f5c8e">Stage A (Parallel)</text>
+            <text x="570" y="218" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0e7490">Stage B (Parallel)</text>
+            <circle cx="155" cy="131" r="4.5" fill="#334155" />
+            <circle cx="320" cy="131" r="4.5" fill="#0f766e" />
+            <circle cx="455" cy="131" r="4.5" fill="#0f766e" />
+            <circle cx="685" cy="131" r="4.5" fill="#334155" />
+          </g>
+        );
       };
-
-      const SLOTS = [
-        { id: "P1", label: "P1 (Main Out)", x: 245, y: 46 },
-        { id: "P2", label: "P2 (Branch 1)", x: 455, y: 108 },
-        { id: "P3", label: "P3 (Branch 2)", x: 455, y: 196 },
-        { id: "P4", label: "P4 (Across B1)", x: 575, y: 66 },
-        { id: "P5", label: "P5 (Main Return)", x: 265, y: 244 }
-      ];
-
-      const pickedCorrect = picked ? isCorrect(picked) : false;
-      const pickedShort = picked === "P4" && ch.id !== "trap";
 
       return (
         <div className="sim-box no-print" style={{ marginTop: 14, borderColor: "#0f766e" }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <div>
-              <strong style={{ color: "#0f766e" }}>CBC Competence Challenge — Where Should the Ammeter Go?</strong>
-              <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>Test your skill on a mixed series-parallel circuit (includes a short-circuit trap slot!).</div>
+              <strong style={{ color: "#0f766e" }}>CBC Competence Challenge — 5 Different Circuits (Where Goes the Ammeter?)</strong>
+              <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>Each challenge loads a brand-new circuit layout to test real ammeter placement skills.</div>
             </div>
-            <button className="tab" onClick={() => setPicked(null)}>Clear Selection</button>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span className="sim-stat" style={{ background: solvedCount === 5 ? "#dcfce7" : "#f1f5f9", color: solvedCount === 5 ? "#166534" : "#0f5c8e" }}>
+                Score: {solvedCount} / {CHALLENGES.length}
+              </span>
+              <button className="tab" onClick={() => setAnswers({})}>Reset All</button>
+            </div>
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-            {CHALLENGES.map((c, idx) => (
-              <button
-                key={c.id}
-                className={`tab ${cIdx === idx ? "active" : ""}`}
-                onClick={() => switchChallenge(idx)}
-              >
-                {c.title}
-              </button>
-            ))}
+            {CHALLENGES.map((c, idx) => {
+              const solved = isCorrect(c, answers[c.id]);
+              return (
+                <button
+                  key={c.id}
+                  className={`tab ${cIdx === idx ? "active" : ""}`}
+                  onClick={() => setCIdx(idx)}
+                >
+                  {solved ? "✓ " : ""}{c.title}
+                </button>
+              );
+            })}
           </div>
 
           <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 12px", fontSize: "0.88rem", marginBottom: 10 }}>
+            <div style={{ fontSize: "0.78rem", color: "#0f766e", fontWeight: 700, marginBottom: 2 }}>{ch.circuitName}</div>
             <strong>Task:</strong> {ch.prompt}
           </div>
 
-          <svg viewBox="0 0 740 282" width="100%" style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 10 }} role="img" aria-label="Mixed series-parallel circuit with clickable ammeter positions P1 through P5">
-            {/* Main wires */}
-            <path d="M90,145 L90,46 L355,46 L355,244 L90,244 L90,145" fill="none" stroke="#334155" strokeWidth="3.5" />
-            {/* Branch 1 (Bulb 1) */}
-            <path d="M355,108 L665,108 L665,244 L355,244" fill="none" stroke="#0f5c8e" strokeWidth="3" />
-            {/* Branch 2 (Bulb 2) */}
-            <path d="M355,196 L665,196" fill="none" stroke="#0e7490" strokeWidth="3" />
-            {/* Dashed parallel trap wire across B1 */}
-            <path d="M525,108 L525,66 L625,66 L625,108" fill="none" stroke="#dc2626" strokeWidth="2.2" strokeDasharray="5 4" />
-
-            {/* Battery on left */}
-            <rect x="64" y="122" width="52" height="46" rx="6" fill="#eff6ff" stroke="#0f5c8e" strokeWidth="2.2" />
-            <line x1="84" y1="132" x2="84" y2="158" stroke="#0f5c8e" strokeWidth="3.5" />
-            <line x1="94" y1="138" x2="94" y2="152" stroke="#0f5c8e" strokeWidth="2.5" />
-            <text x="90" y="182" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0f5c8e">Battery</text>
-
-            {/* Bulb 3 in main return */}
-            <circle cx="170" cy="244" r="14" fill="#fef08a" stroke="#b45309" strokeWidth="2.2" />
-            <line x1="162" y1="236" x2="178" y2="252" stroke="#b45309" strokeWidth="1.8" />
-            <line x1="178" y1="236" x2="162" y2="252" stroke="#b45309" strokeWidth="1.8" />
-            <text x="170" y="272" textAnchor="middle" fontSize="10" fontWeight="700" fill="#b45309">Bulb 3 (Main)</text>
-
-            {/* Bulb 1 in Branch 1 */}
-            <circle cx="575" cy="108" r="14" fill={pickedShort ? "#fecaca" : "#fef08a"} stroke={pickedShort ? "#dc2626" : "#d97706"} strokeWidth="2.2" />
-            <line x1="567" y1="100" x2="583" y2="116" stroke={pickedShort ? "#dc2626" : "#b45309"} strokeWidth="1.8" />
-            <line x1="583" y1="100" x2="567" y2="116" stroke={pickedShort ? "#dc2626" : "#b45309"} strokeWidth="1.8" />
-            <text x="575" y="138" textAnchor="middle" fontSize="10" fontWeight="700" fill="#b45309">Bulb 1</text>
-
-            {/* Bulb 2 in Branch 2 */}
-            <circle cx="575" cy="196" r="14" fill="#fef08a" stroke="#d97706" strokeWidth="2.2" />
-            <line x1="567" y1="188" x2="583" y2="204" stroke="#b45309" strokeWidth="1.8" />
-            <line x1="583" y1="188" x2="567" y2="204" stroke="#b45309" strokeWidth="1.8" />
-            <text x="575" y="226" textAnchor="middle" fontSize="10" fontWeight="700" fill="#b45309">Bulb 2</text>
-
-            {/* Junction dots */}
-            <circle cx="355" cy="108" r="4.5" fill="#334155" />
-            <circle cx="355" cy="196" r="4.5" fill="#334155" />
-            <circle cx="665" cy="196" r="4.5" fill="#334155" />
-
-            {/* Clickable Ammeter Positions */}
-            {SLOTS.map((s) => {
+          <svg viewBox="0 0 740 284" width="100%" style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 10 }} role="img" aria-label={ch.circuitName}>
+            {renderCircuitDiagram()}
+            {ch.slots.map((s) => {
               const active = picked === s.id;
-              const ok = active && isCorrect(s.id);
-              const bad = active && !isCorrect(s.id);
+              const ok = active && isCorrect(ch, s.id);
+              const bad = active && !isCorrect(ch, s.id);
+              const isTrapSlot = isTrap(ch, s.id);
               const bg = ok ? "#dcfce7" : bad ? "#fee2e2" : "#ffffff";
-              const stroke = ok ? "#15803d" : bad ? "#dc2626" : (s.id === "P4" ? "#dc2626" : "#0f5c8e");
+              const stroke = ok ? "#15803d" : bad ? "#dc2626" : (isTrapSlot ? "#dc2626" : "#0f5c8e");
               return (
-                <g key={s.id} style={{ cursor: "pointer" }} onClick={() => setPicked(s.id)}>
-                  <circle cx={s.x} cy={s.y} r="18" fill={bg} stroke={stroke} strokeWidth={active ? "3.5" : "2.2"} />
+                <g key={s.id} style={{ cursor: "pointer" }} onClick={() => handlePick(s.id)}>
+                  <circle cx={s.x} cy={s.y} r="17" fill={bg} stroke={stroke} strokeWidth={active ? "3.5" : "2.2"} />
                   <text x={s.x} y={s.y + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill={stroke}>
                     {active ? "A" : s.id}
                   </text>
-                  <text x={s.x} y={s.id === "P5" ? s.y + 30 : s.y - 23} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={stroke}>
+                  <text x={s.x} y={s.y >= 220 ? s.y + 29 : s.y - 21} textAnchor="middle" fontSize="9.2" fontWeight="700" fill={stroke}>
                     {s.label}
                   </text>
                 </g>
@@ -1738,12 +1861,13 @@
             }}
           >
             {!picked
-              ? "Tap any circle (P1, P2, P3, P4, or P5) on the diagram to place your ammeter (A) and check your answer."
+              ? "Tap any circle (P1–P5) on this circuit to place your ammeter (A) and check your answer."
               : ch.feedback[picked]}
           </div>
         </div>
       );
     }
+
 
     function ChargeCurrentSVG() {
       return (
