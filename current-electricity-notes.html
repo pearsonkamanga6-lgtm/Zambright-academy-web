@@ -2430,7 +2430,7 @@
             <div className="pill">ZamBright Academy • Current Electricity Topics</div>
             <h1>Current Electricity — Complete React Study Notes</h1>
             <p>
-              Covers all <strong>Current Electricity topics</strong> for <strong>ECZ Science 5124</strong> and <strong>Pure Physics</strong>:
+              Covers all <strong>Current Electricity topics</strong> step by step:
               everyday pictures, clean rules, step-by-step examples, SVG diagrams, demonstrations, and live interactive labs.
             </p>
             <div className="toolbar">
@@ -2506,7 +2506,7 @@
                     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                       <div>
                         <strong>Chapter {idx + 1}: {o.title}</strong>
-                        <span style={{ color: "var(--muted)", marginLeft: 8, fontSize: "0.88rem" }}>({o.track})</span>
+                        
                       </div>
                       <button className="tab active" onClick={() => setActiveId(o.id)}>
                         Read Chapter
@@ -2525,8 +2525,8 @@
             visibleOutcomes.map((sec) => (
               <article className="card" key={sec.id} id={sec.id}>
                 <div className="outcome-banner">
-                  <span className="pill">{sec.code} • {sec.track}</span>
-                  <span className="tag-pill">Folder: {sec.folder}</span>
+                  <span className="pill">{sec.code}</span>
+                  
                 </div>
                 <h2 style={{ margin: "4px 0 12px" }}>{sec.title}</h2>
 
@@ -2559,7 +2559,7 @@
                         </div>
                       </div>
 
-                      <p>In ECZ and Pure Physics problems, 1 C is never a single electron—it represents roughly 6.25 × 10¹⁸ elementary charge units grouped together.</p>
+                      <p>In exam problems, 1 C is never a single electron—it represents roughly 6.25 × 10¹⁸ elementary charge units grouped together.</p>
 
                       <h4>Stage 3 — Core Rules &amp; Worked Examples</h4>
                       <p><strong>Like charges repel; unlike charges attract:</strong> (+) pushes (+) apart; (−) pushes (−) apart; (+) pulls (−) together.</p>
@@ -2651,7 +2651,7 @@
                         </div>
                       </div>
 
-                      <p><strong>Direction convention (ECZ, Cambridge &amp; Pure Physics):</strong> Electron flow moves from negative (−) to positive (+) in a metal wire; conventional current (I) is defined from positive (+) to negative (−)—opposite to electron drift.</p>
+                      <p><strong>Direction convention:</strong> Electron flow moves from negative (−) to positive (+) in a metal wire; conventional current (I) is defined from positive (+) to negative (−)—opposite to electron drift.</p>
 
                       <h4>Stage 3 — Worked Examples</h4>
 
@@ -2726,7 +2726,7 @@
                       <div className="worked-box">
                         <div className="worked-head">
                           <span>Screenshot Example 1 — Counting Electrons from Charge (Q → n)</span>
-                          <span className="formula-badge">Pure Physics 5054/2</span>
+                          <span className="formula-badge">Pure Physics 5054/2 · 2023 GCE · Q7(c)(iii)</span>
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">A charge of 240 C flows through a filament lamp in 10 minutes. Calculate the number of electrons that flow through the lamp, given that 1 C of charge contains 6.24 × 10¹⁸ electrons.</div>
@@ -2739,7 +2739,7 @@
                           <div className="worked-step">n = Q × (6.24 × 10¹⁸)</div>
                           <div className="worked-step">n = 240 × 6.24 × 10¹⁸</div>
                           <div className="worked-ans">n ≈ 1.50 × 10²¹ electrons (exact: 1.4976 × 10²¹)</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c iii)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Verified source: ECZ Pure Physics 5054/2, <strong>2023 GCE</strong> (31 July 2023), <strong>Question 7(c)(iii)</strong> · Screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code></div>
                           </RevealSolution>
                         </div>
                       </div>
@@ -2747,7 +2747,7 @@
                       <div className="worked-box">
                         <div className="worked-head">
                           <span>Screenshot Example 2 — Current Through a Lamp with Time Conversion (I = Q ÷ t)</span>
-                          <span className="formula-badge">Pure Physics 5054/2</span>
+                          <span className="formula-badge">Pure Physics 5054/2 · 2023 GCE · Q7(c)(i)</span>
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">A charge of 240 C flows through a filament lamp for 10 minutes after the switch is closed. Calculate the steady current through the lamp.</div>
@@ -2760,7 +2760,7 @@
                           <div className="worked-step">I = <Frac top="Q" bottom="t" /></div>
                           <div className="worked-step">I = <Frac top="240" bottom="600" /></div>
                           <div className="worked-ans">I = 0.40 A</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code> (Q7c i)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Verified source: ECZ Pure Physics 5054/2, <strong>2023 GCE</strong> (31 July 2023), <strong>Question 7(c)(i)</strong> · Screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p187.png</code></div>
                           </RevealSolution>
                         </div>
                       </div>
@@ -2768,7 +2768,7 @@
                       <div className="worked-box">
                         <div className="worked-head">
                           <span>Screenshot Example 3 — Charging Time with mA Conversion (t = Q ÷ I)</span>
-                          <span className="formula-badge">Science 5124/1 (2024)</span>
+                          <span className="formula-badge">Science 5124/1 · 2024 Internal · Q A14</span>
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">How long will it take to charge a cell phone battery to a charge of 54 C using a voltage of 6 V and a current of 2.5 mA?</div>
@@ -2782,7 +2782,7 @@
                           <div className="worked-step">t = <Frac top="Q" bottom="I" /> = <Frac top="54" bottom="0.0025" /> = 21 600 s</div>
                           <div className="worked-step">t (hours) = <Frac top="21 600" bottom="3 600" /></div>
                           <div className="worked-ans">t = 6.0 hours (21 600 s)</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p364.png</code> (Q A14) — always convert mA to A before dividing, and s to hours when asked. (Note: the original 2024 MCQ paper prints 21.6 hours due to a factor error in the distractor options; exact calculation gives 6.0 hours.)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Verified source: ECZ Science 5124/1, <strong>2024 Internal</strong>, <strong>Question A14</strong> · Screenshot: <code>ZamBright_Science_2009_2025_p364.png</code> — always convert mA to A before dividing, and s to hours when asked. (Note: the original 2024 MCQ paper prints 21.6 hours due to a factor error in the distractor options; exact calculation gives 6.0 hours.)</div>
                           </RevealSolution>
                         </div>
                       </div>
@@ -2847,7 +2847,7 @@
                       <div className="worked-box">
                         <div className="worked-head">
                           <span>Screenshot Example 4 — Charge Delivered Over 1.5 Hours (Opposing E.M.F.)</span>
-                          <span className="formula-badge">Pure Physics 5054/2</span>
+                          <span className="formula-badge">Pure Physics 5054/2 · 2019 Internal · Q9(b)–(c)</span>
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">A 5.0 V d.c. power supply charges a 3.7 V rechargeable battery in series with a 5.2 Ω resistor. Their e.m.f.s act against each other. Calculate (i) the resultant e.m.f., (ii) the current, and (iii) the charge passing through the resistor in 1.5 hours.</div>
@@ -2862,14 +2862,14 @@
                           <div className="worked-step">(ii) I = <Frac top="V" bottom="R" /> = <Frac top="1.3" bottom="5.2" /> = 0.25 A</div>
                           <div className="worked-step">(iii) Q = I × t = 0.25 × 5 400</div>
                           <div className="worked-ans">Q = 1 350 C</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p139.png</code> (Q9b &amp; Q9c)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Verified source: ECZ Pure Physics 5054/2, <strong>2019 Internal</strong> (18 November 2019), <strong>Question 9(b)–(c)</strong> · Screenshot: <code>ZamBright_Physics_5054_Paper_2_All_Available__p139.png</code></div>
                         </div>
                       </div>
 
                       <div className="worked-box">
                         <div className="worked-head">
                           <span>Screenshot Example 5 — Reading Branch &amp; Total Current (Parallel Circuit)</span>
-                          <span className="formula-badge">Science 5124/1 (2025)</span>
+                          <span className="formula-badge">Science 5124/1 · 2025 Internal · Q B8</span>
                         </div>
                         <div className="worked-body">
                           <div className="worked-q">A 12.0 V battery is connected to a switch S and two resistors R₁ = 6.0 Ω and R₂ = 6.0 Ω in parallel. Calculate the current flowing through (a) resistor R₁, and (b) the battery (total current).</div>
@@ -2881,7 +2881,7 @@
                           <div className="worked-step">(a) I₁ = <Frac top="V" bottom="R₁" /> = <Frac top="12.0" bottom="6.0" /> = 2.0 A</div>
                           <div className="worked-step">(b) Since R₂ = 6.0 Ω, I₂ = 2.0 A → I_total = I₁ + I₂ = 2.0 + 2.0</div>
                           <div className="worked-ans">I₁ = 2.0 A &nbsp;|&nbsp; I_battery = 4.0 A</div>
-                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Source screenshot: <code>ZamBright_Science_2009_2025_p385.png</code> (Q B8)</div>
+                          <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 6 }}>Verified source: ECZ Science 5124/1, <strong>2025 Internal</strong>, <strong>Question B8</strong> · Screenshot: <code>ZamBright_Science_2009_2025_p385.png</code></div>
                         </div>
                       </div>
                       </section>
