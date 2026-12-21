@@ -2412,7 +2412,7 @@
     }
 
     function App() {
-      const [activeId, setActiveId] = useState("all");
+      const [activeId, setActiveId] = useState("outcome-1");
       const [circuitMode, setCircuitMode] = useState("series");
       const [r1, setR1] = useState(6);
       const [r2, setR2] = useState(3);
@@ -2427,32 +2427,16 @@
       return (
         <div className="wrap">
           <header className="hero">
-            <div className="pill">ZamBright Academy • Current Electricity Topics</div>
-            <h1>Current Electricity — Complete React Study Notes</h1>
+            <div className="pill">ZamBright Academy • Digital Learning • Physics</div>
+            <h1>Electric Charge, Current &amp; Ammeters</h1>
             <p>
-              Covers all <strong>Current Electricity topics</strong> step by step:
+              Finalized interactive notes covering <strong>Electric Charge (Q)</strong>, <strong>Electric Current (I)</strong>, <strong>Ammeters</strong>, 5 distinct CBC circuit labs, verified past-paper examples, and a 5-question exercise:
               everyday pictures, clean rules, step-by-step examples, SVG diagrams, demonstrations, and live interactive labs.
             </p>
             <div className="toolbar">
-              <button className="btn" onClick={() => window.print()}>Print / Save Clean PDF</button>
-              <button
-                className={`btn secondary ${circuitMode === "series" ? "active" : ""}`}
-                onClick={() => { setActiveId("outcome-4"); setCircuitMode("series"); }}
-              >
-                Series Lab
-              </button>
-              <button
-                className={`btn secondary ${circuitMode === "parallel" ? "active" : ""}`}
-                onClick={() => { setActiveId("outcome-4"); setCircuitMode("parallel"); }}
-              >
-                Parallel Lab
-              </button>
-              <button
-                className="btn secondary"
-                onClick={() => setFuseOn((f) => !f)}
-              >
-                {fuseOn ? "Blow Fuse (Test)" : "Replace Fuse"}
-              </button>
+              <a className="btn" href="downloads/Electric_Charge_Current_and_Ammeters_ZamBright.pdf" download style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Download PDF (with Links) ↓</a>
+              <a className="btn secondary" href="digital-physics.html" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>← Back to Physics</a>
+
               {galleryItems.length > 0 && (
                 <button
                   className={`btn secondary ${activeId === "gallery" ? "active" : ""}`}
@@ -2464,25 +2448,7 @@
             </div>
           </header>
 
-          <nav className="tabs" aria-label="Current Electricity Topics">
-            <button className={`tab ${activeId === "all" ? "active" : ""}`} onClick={() => setActiveId("all")}>
-              Overview
-            </button>
-            {OUTCOMES.map((o) => (
-              <button
-                key={o.id}
-                className={`tab ${activeId === o.id ? "active" : ""}`}
-                onClick={() => setActiveId(o.id)}
-              >
-                {o.title}
-              </button>
-            ))}
-            {galleryItems.length > 0 && (
-              <button className={`tab ${activeId === "gallery" ? "active" : ""}`} onClick={() => setActiveId("gallery")}>
-                Gallery ({galleryItems.length})
-              </button>
-            )}
-          </nav>
+
 
           {activeId === "gallery" ? (
             <GalleryTab items={galleryItems} />

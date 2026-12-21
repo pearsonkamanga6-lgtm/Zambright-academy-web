@@ -6,18 +6,12 @@
   <title>ZamBright Academy — Digital Learning · Physics</title>
   <style>
     :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --ink: #132238;
-      --muted: #4b5d73;
-      --accent: #0f5c8e;
-      --teal: #1d7874;
-      --gold: #ffd166;
-      --border: #d7e2ee;
+      --bg: #f4f7fb; --card: #ffffff; --ink: #132238; --muted: #4b5d73;
+      --accent: #0f5c8e; --teal: #1d7874; --gold: #ffd166; --border: #d7e2ee;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
-    .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 20px 16px 56px; }
     .crumb { font-size: 0.9rem; margin-bottom: 12px; color: var(--muted); }
     .crumb a { color: var(--accent); text-decoration: none; font-weight: 600; }
     header.hero {
@@ -28,23 +22,21 @@
     .kicker { display: inline-block; background: var(--gold); color: #0b3c5d; font-size: 0.76rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.04em; }
     h1 { margin: 10px 0 6px; font-size: 1.7rem; }
     header.hero p { margin: 0; opacity: 0.94; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 20px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-      box-shadow: 0 4px 14px rgba(19, 34, 56, 0.05);
+      background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--teal);
+      border-radius: 14px; padding: 22px; margin-top: 20px;
+      box-shadow: 0 6px 18px rgba(19, 34, 56, 0.06);
     }
-    .card.live { border-left: 5px solid var(--teal); }
     .tag { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #dcfce7; color: #166534; }
-    .tag.soon { background: #f1f5f9; color: #475569; }
-    .card h2 { margin: 6px 0 4px; font-size: 1.18rem; color: var(--ink); }
-    .card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .card h2 { margin: 8px 0 6px; font-size: 1.3rem; }
+    .card p { margin: 0 0 14px; font-size: 0.95rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .btn {
       display: inline-block; text-align: center; text-decoration: none;
-      background: var(--accent); color: #fff; font-weight: 700; font-size: 0.92rem;
-      padding: 10px 14px; border-radius: 10px;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 0.94rem;
+      padding: 11px 16px; border-radius: 10px;
     }
-    .btn:hover { background: #0b4a73; }
+    .btn.pdf { background: var(--teal); }
   </style>
 </head>
 <body>
@@ -53,38 +45,20 @@
       <a href="index.html">Home</a> &nbsp;/&nbsp; <a href="index.html?service=digital-learning">Digital Learning</a> &nbsp;/&nbsp; <strong>Physics</strong>
     </nav>
     <header class="hero">
-      <span class="kicker">DIGITAL LEARNING · SUBJECT</span>
+      <span class="kicker">DIGITAL LEARNING · PHYSICS</span>
       <h1>Physics</h1>
-      <p>Interactive notes, practical simulations, past-paper worked examples, and self-marking exercises.</p>
+      <p>Finalized interactive lessons ready for learners.</p>
     </header>
 
-    <h2 style="margin: 22px 0 6px; font-size: 1.12rem;">Published Topics</h2>
-    <div class="grid">
-      <article class="card live">
-        <div>
-          <span class="tag">LIVE NOW</span>
-          <h2>Electric Current (Ammeters &amp; Charge)</h2>
-          <p>Finalized interactive notes covering Electric Charge (Q), Electric Current (I), Ammeters, 5 distinct CBC circuit placement challenges, 3 verified past-paper examples, and a 5-question self-marking exercise.</p>
-        </div>
-        <a class="btn" href="electric-current-notes.html">Open Electric Current Notes →</a>
-      </article>
-
-      <article class="card">
-        <div>
-          <span class="tag soon">COMING NEXT</span>
-          <h2>Form 1 · Form 2 · Form 3</h2>
-          <p>Structured topic-by-topic CBC physics lessons and interactive practicals.</p>
-        </div>
-      </article>
-
-      <article class="card">
-        <div>
-          <span class="tag soon">COMING NEXT</span>
-          <h2>Grade 10 · 11 · 12 &amp; A-Level</h2>
-          <p>Potential Difference, E.M.F., Resistance, Series &amp; Parallel Circuits, Power, and Exam Papers.</p>
-        </div>
-      </article>
-    </div>
+    <article class="card">
+      <span class="tag">READY FOR LEARNERS</span>
+      <h2>Electric Charge, Current &amp; Ammeters</h2>
+      <p>Includes Part A (Electric Charge), Part B (Electric Current &amp; Simulator), Part C (Ammeters, 3-Level Circuit Builder &amp; 5-Circuit CBC Placement Challenge), Part D (3 Verified ECZ Past-Paper Examples with hidden solutions), and Part E (5 Self-Marking Exercise Questions).</p>
+      <div class="actions">
+        <a class="btn" href="electric-current-notes.html">Open Interactive Notes &amp; Exercise →</a>
+        <a class="btn pdf" href="downloads/Electric_Charge_Current_and_Ammeters_ZamBright.pdf" download>Download PDF (Clickable Links) ↓</a>
+      </div>
+    </article>
   </div>
 </body>
 </html>
