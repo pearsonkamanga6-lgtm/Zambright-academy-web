@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zambright-pwa-v23';
+const CACHE_NAME = 'zambright-pwa-v24';
 const HOME_URL = new URL('./', self.registration.scope);
 const APP_SHELL = [
   HOME_URL.href,
@@ -49,7 +49,7 @@ self.addEventListener('fetch', function(event){
 
   if(request.mode === 'navigate'){
     // Let the browser navigate to other pages, downloads and redirects normally.
-    if(url.pathname === HOME_URL.pathname){
+    if(url.pathname === HOME_URL.pathname || /^\/(?:cbc|teacher-studio)(?:\.html)?$/i.test(url.pathname)){
       event.respondWith(networkFirstDocument(event));
     }
     return;
