@@ -78,8 +78,8 @@ function renderSubject(keep=false){
    if(doc){info.hidden=false;info.innerHTML='<a target="_blank" rel="noopener" href="'+esc(doc.pdf)+'">Open official syllabus for transcription</a>'}
    $("generate").textContent="Generate editable draft";return;
  }
- status(sourceRows.length+" saved competency entries for "+doc.subject+" — Form "+currentForm()+". The syllabus is organized by form, not automatically allocated to a term. These are source-extracted entries; verify the original page before use.");
- options($("sourceTopic"),grouped(sourceHeadings,false).map(([k,t])=>[k,t+" ("+new Set(sourceHeadings.filter(r=>r.kind==="subtopic"&&key(r,false)===k).map(r=>key(r,true))).size+" subtopics)"]),keep?oldT:"");
+ status(sourceRows.length+" saved competency entries for "+doc.subject+" — Form "+currentForm()+". The syllabus is organised by form, not automatically allocated to a term. These are source-extracted entries; verify the original page before use.");
+ options($("sourceTopic"),grouped(sourceHeadings,false).map(([k,t])=>{const n=new Set(sourceHeadings.filter(r=>r.kind==="subtopic"&&key(r,false)===k).map(r=>key(r,true))).size;return [k,t+" ("+n+" "+(n===1?"subtopic":"subtopics")+")"]}),keep?oldT:"");
  renderSub(keep?oldS:"",keep?oldC:"");
  renderScheme();
 }
@@ -318,7 +318,8 @@ function initialize(data){
  dataset=data;
  const formBefore=$("formChoice").value,subjectBefore=$("subjectChoice").value;
  options($("formChoice"),[1,2,3,4,5,6].map(n=>[String(n),"Form "+n]),formBefore);
- setSubjectOptions(subjectBefore);
+ const params=new URLSearchParams(location.search);const requestedMode=(params.get("tool")||params.get("mode")||"").toLowerCase();const requestedSubject=(params.get("subject")||"").trim();let initialSubject=subjectBefore;if(requestedSubject){const exact=dataset.documents.filter(d=>d.subject===requestedSubject);const ci=exact.length?exact:dataset.documents.filter(d=>d.subject.toLowerCase()===requestedSubject.toLowerCase());if(ci.length){const inCurrent=ci.find(d=>d.level===level());const pick=inCurrent||ci[0];if(!inCurrent)$("formChoice").value=pick.level==="alevel"?"5":"1";initialSubject=pick.subject}}
+ setSubjectOptions(initialSubject);
  $("formChoice").onchange=()=>{setSubjectOptions($("subjectChoice").value);renderSubject(false)};
  $("subjectChoice").onchange=()=>renderSubject(false);
  $("term").onchange=()=>renderSubject(true);
@@ -326,11 +327,16 @@ function initialize(data){
  $("sourceSubtopic").onchange=()=>renderCompetence();
  $("sourceCompetence").onchange=renderSelection;$("sourceActivity").onchange=()=>applyActivity(true);
  const previousFocus=$("focus").onchange;$("focus").onchange=()=>{if(prepared>=0&&previousFocus)previousFocus();if(selectedRow){$("autoCompetence").textContent="Specific competence: "+selectedRow.code+" — "+selectedRow.competence;$("autoStandard").textContent="Expected standard (source extraction): "+selectedRow.standard}updateResources(true)};
- setMode=function(m){legacy.setMode(m);if(m==="lesson"||m==="scheme"||m==="assessment")renderSubject(true);updateAI()};
+ const tabNotices={
+  lesson:"Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. Choose a syllabus learning activity and local teaching materials. Source extraction is still being verified; prepared Physics activities have detailed classroom teaching content. For other activities, choose AI generation to create a complete lesson instead of a blank planning template.",
+  scheme:"Choose a subject and form, then tick the competencies you want in teaching order. Adjust the starting week and lessons per week to match your school calendar, or use AI generation to draft a source-grounded scheme of work.",
+  assessment:"Choose a subject, form, topic, subtopic and competence to generate a context-based test item with a separate teacher marking guide. Ready-made reviewed items currently cover the nine Form 1 Physics Term 1 entries."
+ };
+ setMode=function(m){legacy.setMode(m);const notice=$("controls").querySelector(".notice");if(notice&&tabNotices[m])notice.textContent=tabNotices[m];if(m==="lesson"||m==="scheme"||m==="assessment")renderSubject(true);updateAI()};
  $("generate").onclick=submit;
- renderSubject(false);
+ if(requestedMode==="scheme"||requestedMode==="lesson"||requestedMode==="assessment"){setMode(requestedMode)}else{renderSubject(false);}
  const tag=document.querySelector(".hero p:last-child");if(tag)tag.textContent=data.stats.competencies.toLocaleString()+" CDC competency entries · Forms 1–6 · Detailed Physics pilot · Optional multi-provider AI pilot";
- const notice=$("controls").querySelector(".notice");if(notice)notice.textContent="Choose a subject, form, topic, subtopic and competence from the CDC curriculum bank. Choose a syllabus learning activity and local teaching materials. Source extraction is still being verified; prepared Physics activities have detailed classroom teaching content. For other activities, choose AI generation to create a complete lesson instead of a blank planning template.";
+ const notice=$("controls").querySelector(".notice");if(notice)notice.textContent=tabNotices[mode]||tabNotices.lesson;
  const sourceInfo=document.createElement("p");sourceInfo.className="hint";sourceInfo.textContent=data.stats.sourcesWithEntries+" of "+data.stats.sourceDocuments+" secondary syllabus documents contain extracted rows. This is not a certified complete curriculum. Source pages and original numbering are retained; term allocations are not inferred. Topic headings without a matched competence are marked as pending.";control.insertAdjacentElement("afterend",sourceInfo);
 }
 fetch("curriculum-bank-v2.json?v=20261214b").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(initialize).catch(e=>{status("The wider curriculum bank could not load. The original Physics pilot remains available; refresh to retry.")});
