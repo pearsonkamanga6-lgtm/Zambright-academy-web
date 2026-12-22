@@ -690,10 +690,9 @@ async function testConfiguredProviders(env,reply){
 export async function onRequest({request,env}){
  const reply=(d,status=200)=>new Response(JSON.stringify(d),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  if(request.headers.get("Origin")&&request.headers.get("Origin")!==new URL(request.url).origin)return reply({error:"Origin not permitted."},403);
- if(request.method==="GET")return reply({ready:providerCandidates(env).length>0&&!!env.ZAMBRIGHT_AI_PILOT_CODE,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"Strict structured Groq lessons, protected assessment answers, independent provider fallback and review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true,tasks:["lesson","scheme","skim","test-providers"]});
+ if(request.method==="GET")return reply({ready:providerCandidates(env).length>0,model:MODEL,backup:BACKUP,providers:providerStatus(env),validation:"Strict structured Groq lessons, protected assessment answers, independent provider fallback and review",version:VERSION,pilot:true,automaticCooldown:true,maxCooldownSeconds:15,resumable:true,tasks:["lesson","scheme","skim","test-providers"]});
  if(request.method!=="POST")return reply({error:"Use POST."},405);
- if(!providerCandidates(env).length||!env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"AI teacher pilot is not configured."},503);
- if(request.headers.get("X-ZamBright-Pilot")!==env.ZAMBRIGHT_AI_PILOT_CODE)return reply({error:"Incorrect or missing teacher pilot code."},401);
+ if(!providerCandidates(env).length)return reply({error:"AI teacher pilot is not configured."},503);
  let b;try{if(Number(request.headers.get("Content-Length")||0)>112000)return reply({error:"Request too large."},413);const raw=await request.text();if(raw.length>112000)return reply({error:"Request too large."},413);b=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400)}
  if(b?.task==="test-providers")return testConfiguredProviders(env,reply);
  if(b?.task==="scheme"||b?.task==="skim")return curriculumTask(b,env,request,reply);
