@@ -473,7 +473,7 @@ const schemeSchema={type:"object",properties:{rows:arr(obj({id:str,resources:str
 const skimSchema={type:"object",properties:{summary:str,points:arr(str),limitations:arr(str)},required:["summary","points","limitations"],additionalProperties:false};
 const PROVIDER_DEFS=[
  {id:"groq",label:"Groq",key:"GROQ_API_KEY",url:"https://api.groq.com/openai/v1/chat/completions",models:[MODEL,BACKUP]},
- {id:"cloudflare",label:"Cloudflare Workers AI",flag:"CF_AI_FREE_ONLY",binding:"AI",models:["@cf/openai/gpt-oss-20b"]},
+ {id:"cloudflare",label:"Cloudflare Workers AI",flag:"CF_AI_FREE_ONLY",binding:"AI",models:["@cf/openai/gpt-oss-20b","@cf/meta/llama-3.3-70b-instruct-fp8-fast"]},
  {id:"gemini",label:"Google Gemini",flag:"GEMINI_FREE_ONLY",key:"GEMINI_API_KEY",setting:"GEMINI_MODEL",models:[]},
  {id:"openrouter",label:"OpenRouter",flag:"OPENROUTER_FREE_ONLY",key:"OPENROUTER_API_KEY",url:"https://openrouter.ai/api/v1/chat/completions",setting:"OPENROUTER_MODEL",models:["openrouter/free"]},
  {id:"zai",label:"Z.ai",flag:"ZAI_FREE_ONLY",key:"ZAI_API_KEY",url:"https://api.z.ai/api/paas/v4/chat/completions",models:["glm-4.7-flash","glm-4.5-flash"]},
@@ -522,8 +522,16 @@ export async function callProvider(env,system,input,format,max,candidate){
  try{
   if(p.binding){
    // This binding is enabled only on the verified free Workers plan.
-   const result=await env[p.binding].run(model,{messages,max_tokens:max,temperature:0.2,response_format:{type:"json_object"}});
-   const v=result?.choices?.[0]?.message?.content??result?.response;
+   let result;
+   try{
+    result=await env[p.binding].run(model,{messages,max_tokens:max,temperature:0.2,response_format:{type:"json_object"}});
+   }catch(cfErr){
+    const msg=String(cfErr?.message||"");
+    if(/quota|limit|429|neurons/i.test(msg))throw cfErr;
+    // Some Workers AI models reject strict response_format; retry with prompt-only JSON.
+    result=await env[p.binding].run(model,{messages,max_tokens:max,temperature:0.2});
+   }
+   const v=result?.choices?.[0]?.message?.content??result?.response??result?.result?.response;
    if(result?.choices?.[0]?.finish_reason==="length")throw providerError(502,null,"output_limit");
    return parseProviderJson(v,format);
   }
