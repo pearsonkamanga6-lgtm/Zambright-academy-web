@@ -475,7 +475,7 @@ const PROVIDER_DEFS=[
  {id:"groq",label:"Groq",key:"GROQ_API_KEY",url:"https://api.groq.com/openai/v1/chat/completions",models:[MODEL,BACKUP]},
  {id:"cloudflare",label:"Cloudflare Workers AI",flag:"CF_AI_FREE_ONLY",binding:"AI",models:["@cf/openai/gpt-oss-20b","@cf/meta/llama-3.3-70b-instruct-fp8-fast"]},
  {id:"gemini",label:"Google Gemini",flag:"GEMINI_FREE_ONLY",key:"GEMINI_API_KEY",setting:"GEMINI_MODEL",models:[]},
- {id:"openrouter",label:"OpenRouter",flag:"OPENROUTER_FREE_ONLY",key:"OPENROUTER_API_KEY",url:"https://openrouter.ai/api/v1/chat/completions",setting:"OPENROUTER_MODEL",models:["openrouter/free"]},
+ {id:"openrouter",label:"OpenRouter",flag:"OPENROUTER_FREE_ONLY",key:"OPENROUTER_API_KEY",url:"https://openrouter.ai/api/v1/chat/completions",setting:"OPENROUTER_MODEL",models:["openrouter/free","google/gemma-4-31b-it:free","nvidia/nemotron-3.5-lightning:free","z-ai/glm-5.3:free"]},
  {id:"zai",label:"Z.ai",flag:"ZAI_FREE_ONLY",key:"ZAI_API_KEY",url:"https://api.z.ai/api/paas/v4/chat/completions",models:["glm-4.7-flash","glm-4.5-flash"]},
  {id:"vercel",label:"Vercel AI Gateway",flag:"VERCEL_AI_FREE_ONLY",key:"VERCEL_AI_GATEWAY_API_KEY",url:"https://ai-gateway.vercel.sh/v1/chat/completions",setting:"VERCEL_AI_MODEL",models:[]},
  {id:"ollama",label:"Ollama Cloud",flag:"OLLAMA_FREE_ONLY",key:"OLLAMA_API_KEY",url:"https://ollama.com/v1/chat/completions",setting:"OLLAMA_MODEL",models:[]},
@@ -488,7 +488,7 @@ export function providerCandidates(env){
   if(p.flag&&env[p.flag]!=="true")return [];
   if(p.binding?typeof env[p.binding]?.run!=="function":typeof env[p.key]!=="string"||!env[p.key])return [];
   const configured=p.setting&&env[p.setting];
-  const models=configured?[configured]:p.models;
+  const models=configured?(p.id==="gemini"&&configured==="gemini-2.5-flash"?["gemini-3.8-flash","gemini-3.5-flash-lite"]:[configured]):p.models;
   return models.filter(m=>typeof m==="string"&&/^[a-z0-9@._:/-]{1,160}$/i.test(m)&&
    (p.id!=="openrouter"||m==="openrouter/free"||m.endsWith(":free"))).map(model=>({provider:p.id,model,id:p.id==="groq"?model:p.id+":"+model}));
  });
@@ -541,7 +541,7 @@ export async function callProvider(env,system,input,format,max,candidate){
     body.response_format={type:"json_schema",json_schema:{name:format===schema?"cbc_lesson":format===reviewSchema?"lesson_review":"assessment_completion",strict:true,schema:format}};
    }
   }
-  if(p.id==="openrouter"){body.provider={max_price:{prompt:0,completion:0},allow_fallbacks:false};}
+  if(p.id==="openrouter"){body.provider={max_price:{prompt:0,completion:0}};}
   if(p.id==="gemini"){
    url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
    headers={"x-goog-api-key":env[p.key],"Content-Type":"application/json"};
