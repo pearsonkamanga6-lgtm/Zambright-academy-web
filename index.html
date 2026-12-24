@@ -7,6 +7,19 @@
   <meta name="description" content="ZamBright Academy Zambia: past papers, practice questions, educational materials, teacher resources, tutoring, research support, and study opportunities.">
   <title>ZamBright Academy | Learn Bright. Think Bright. Be Bright.</title>
   <script>
+    // Route installed PWA home launches (cached old start_url "./") straight into the app shell.
+    (function(){
+      try {
+        var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        var u = new URL(window.location.href);
+        if (standalone && !u.search && !u.hash && u.searchParams.get('classic') !== '1') {
+          window.location.replace('./app.html');
+          return;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script>
     // Select a dedicated service screen before rendering; support older shared anchor URLs.
     (function(){
       var titles={"home":"Home","services":"Education","digital-learning":"Digital Learning","college-materials":"College & University Materials","obc":"Outcome-Based Curriculum Resource Centre","education-support":"Education Support Services","library":"OBC Past Papers & Digital Library","subjects":"Browse Subjects","packages":"Educational Materials","teachers":"Teacher Services","teacher-services":"Teacher Services","education-opportunities":"Study Opportunities","academic-support":"Research & Proposals","homework-support":"Homework & Tutoring","articles":"Education Articles","contact":"Contact Us","privacy":"Privacy & Terms"};
