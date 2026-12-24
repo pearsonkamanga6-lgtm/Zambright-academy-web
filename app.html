@@ -500,6 +500,17 @@
       <p class="subtitle">11 cleaned ECZ topical pamphlets across Grades 10–12. Start with 1 free sample.</p>
       <div class="notice ok" style="margin-bottom:16px">
         <strong>Full Pack (All 11 Pamphlets): K100</strong> — save K100 compared to K20 each.
+        <div style="margin-top:8px"><button type="button" class="btn-sm solid" id="btn-unlock-pack">Unlock Full Pack (K100)</button></div>
+      </div>
+      <div id="pamphlet-unlock-box" class="notice" hidden style="margin-bottom:16px;background:#fffaf0;border:2px solid #f1a51b;color:#111827">
+        <strong id="pamphlet-unlock-title">Unlock Pamphlet</strong>
+        <p class="subtitle" style="margin:6px 0 10px" id="pamphlet-unlock-desc">Pay via MTN MoMo or Airtel Money, then enter your unlock code below.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="pamphlet-unlock-code" type="text" placeholder="Enter unlock code" aria-label="Unlock code" style="flex:1;min-width:170px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
+          <button type="button" class="btn-sm solid" id="btn-pamphlet-verify">Verify</button>
+          <button type="button" class="btn-sm" id="btn-pamphlet-cancel">Close</button>
+        </div>
+        <div id="pamphlet-unlock-msg" style="margin-top:8px;font-size:12.5px;color:#7a4f00"></div>
       </div>
       <div id="pamphlet-groups"></div>
     </section>
@@ -822,19 +833,30 @@
             meta.textContent = 'PDF · ' + p.pages + ' pages · ' + p.size;
             var acts = document.createElement('div');
             acts.className = 'actions';
-            var open = document.createElement('a');
-            open.className = 'btn-sm solid';
-            open.href = p.file;
-            open.target = '_blank';
-            open.rel = 'noopener noreferrer';
-            open.textContent = isFree ? 'Open Free Sample' : 'Open PDF';
-            var dl = document.createElement('a');
-            dl.className = 'btn-sm';
-            dl.href = p.file;
-            dl.download = '';
-            dl.textContent = 'Download';
-            acts.appendChild(open);
-            acts.appendChild(dl);
+            if (isFree) {
+              var open = document.createElement('a');
+              open.className = 'btn-sm solid';
+              open.href = p.file;
+              open.target = '_blank';
+              open.rel = 'noopener noreferrer';
+              open.textContent = 'Open Free Sample';
+              var dl = document.createElement('a');
+              dl.className = 'btn-sm';
+              dl.href = p.file;
+              dl.download = '';
+              dl.textContent = 'Download';
+              acts.appendChild(open);
+              acts.appendChild(dl);
+            } else {
+              var unlockBtn = document.createElement('button');
+              unlockBtn.type = 'button';
+              unlockBtn.className = 'btn-sm solid';
+              unlockBtn.textContent = 'Unlock (K20)';
+              unlockBtn.addEventListener('click', function () {
+                openPamphletUnlock(p.title + ' (K20)', 'Single Chemistry pamphlet — ' + p.pages + ' pages.');
+              });
+              acts.appendChild(unlockBtn);
+            }
             item.appendChild(top);
             item.appendChild(meta);
             item.appendChild(acts);
@@ -842,6 +864,16 @@
           });
           host.appendChild(list);
         });
+      }
+
+      function openPamphletUnlock(title, desc) {
+        var box = document.getElementById('pamphlet-unlock-box');
+        document.getElementById('pamphlet-unlock-title').textContent = 'Unlock: ' + title;
+        document.getElementById('pamphlet-unlock-desc').textContent = desc + ' Pay via MTN MoMo or Airtel Money, then enter your unlock code below.';
+        document.getElementById('pamphlet-unlock-msg').textContent = '';
+        document.getElementById('pamphlet-unlock-code').value = '';
+        box.hidden = false;
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
 
       // Wire events
@@ -957,8 +989,27 @@
       });
 
       document.getElementById('btn-pamphlets-back').addEventListener('click', function () {
+        document.getElementById('pamphlet-unlock-box').hidden = true;
         renderHome();
         showScreen('screen-home');
+      });
+
+      document.getElementById('btn-unlock-pack').addEventListener('click', function () {
+        openPamphletUnlock('All 11 Chemistry Pamphlets (K100)', 'Full Grades 10–12 Science Paper 2 bundle — save K100.');
+      });
+
+      document.getElementById('btn-pamphlet-cancel').addEventListener('click', function () {
+        document.getElementById('pamphlet-unlock-box').hidden = true;
+      });
+
+      document.getElementById('btn-pamphlet-verify').addEventListener('click', function () {
+        var code = (document.getElementById('pamphlet-unlock-code').value || '').trim().toUpperCase();
+        var msg = document.getElementById('pamphlet-unlock-msg');
+        if (!code) {
+          msg.textContent = 'Please enter an unlock code.';
+          return;
+        }
+        msg.textContent = 'Server-side unlock verification is ready to connect via Supabase. No payment was charged.';
       });
 
       async function loadProfileFromSupabase() {
