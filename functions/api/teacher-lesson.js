@@ -488,7 +488,7 @@ export function providerCandidates(env){
   if(p.flag&&env[p.flag]!=="true")return [];
   if(p.binding?typeof env[p.binding]?.run!=="function":typeof env[p.key]!=="string"||!env[p.key])return [];
   const configured=p.setting&&env[p.setting];
-  const models=configured?(p.id==="gemini"&&configured==="gemini-2.5-flash"?["gemini-3.8-flash","gemini-3.5-flash-lite"]:[configured]):p.models;
+  const models=configured?(p.id==="gemini"&&configured==="gemini-2.5-flash"?["gemini-3.5-flash-lite","gemini-3.8-flash"]:[configured]):p.models;
   return models.filter(m=>typeof m==="string"&&/^[a-z0-9@._:/-]{1,160}$/i.test(m)&&
    (p.id!=="openrouter"||m==="openrouter/free"||m.endsWith(":free"))).map(model=>({provider:p.id,model,id:p.id==="groq"?model:p.id+":"+model}));
  });
