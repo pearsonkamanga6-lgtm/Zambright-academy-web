@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZamBright Academy</title>
+  <meta name="description" content="ZamBright Academy — clean Student &amp; Teacher resource hub for Grades 10–12 (ECZ/OBC) and Forms 1–6 (CBC).">
+  <link rel="icon" type="image/png" href="assets/zambright-logo.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root {
+      --navy: #0B2A5B;
+      --navy-mid: #0C477A;
+      --gold: #F1A51B;
+      --gold-soft: #FEF6E0;
+      --bg: #FBFDF9;
+      --card: #FFFFFF;
+      --ink: #111827;
+      --muted: #5B6472;
+      --line: #CFD6C9;
+      --line-strong: #8FA088;
+      --disabled: #E1E4DF;
+      --disabled-ink: #8C9289;
+      --ok-bg: #E8F8EE;
+      --ok-ink: #0E6B38;
+      --err-bg: #FEF2F2;
+      --err-ink: #991B1B;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    [hidden] { display: none !important; }
+    .shell {
+      min-height: 100vh;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 28px 22px 44px;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand img {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+    .text-link {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      color: var(--navy-mid);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .text-link:hover { text-decoration: underline; }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    /* Role selector pills */
+    .role-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .role-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px 12px;
+      border-radius: 18px;
+      border: 1.5px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .role-pill span.ico { font-size: 22px; }
+    .role-pill[aria-pressed="true"] {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(11, 42, 91, 0.14);
+    }
+
+    /* Calm pill buttons (matches screenshot 1) */
+    .pill-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 6px;
+    }
+    .pill-btn {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 999px;
+      border: 1.4px solid var(--line-strong);
+      background: var(--card);
+      color: var(--navy);
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-btn:hover {
+      border-color: var(--navy);
+      background: #F4F7FB;
+    }
+    .pill-btn.google {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-color: var(--line);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .pill-btn.primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+    .pill-btn.primary:hover { background: var(--navy-mid); }
+    .pill-btn.primary:disabled {
+      background: var(--disabled);
+      border-color: var(--disabled);
+      color: var(--disabled-ink);
+      cursor: not-allowed;
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0 14px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    /* Email form */
+    .auth-tabs {
+      display: inline-flex;
+      background: #EEF2F7;
+      border-radius: 999px;
+      padding: 3px;
+      margin-bottom: 14px;
+    }
+    .auth-tab {
+      border: 0;
+      background: transparent;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .auth-tab[aria-selected="true"] {
+      background: #FFFFFF;
+      color: var(--navy);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .field input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1.3px solid var(--line);
+      font-size: 15px;
+      background: #FFFFFF;
+      color: var(--ink);
+      outline: none;
+    }
+    .field input:focus { border-color: var(--navy); }
+    .notice {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      margin: 12px 0;
+    }
+    .notice.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .notice.err { background: var(--err-bg); color: var(--err-ink); }
+    .guest-wrap {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    /* Subject chips (matches screenshot 2) */
+    .level-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 6px 0 16px;
+      gap: 12px;
+    }
+    .level-bar strong { font-size: 17px; color: var(--ink); }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 9px;
+      margin-bottom: 24px;
+    }
+    .chip {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1.2px solid var(--line-strong);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip:hover { border-color: var(--navy); }
+    .chip[aria-pressed="true"] {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .sticky-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .sel-count {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Home shelf */
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid #F3CF7A;
+      color: var(--navy);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .shelf-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      border: 1.2px solid var(--line);
+      background: var(--card);
+      text-decoration: none;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .shelf-card:hover {
+      border-color: var(--navy);
+      background: #F6F9FD;
+    }
+    .shelf-card .left { display: flex; align-items: center; gap: 12px; }
+    .shelf-card .ico { font-size: 22px; flex-shrink: 0; }
+    .shelf-card strong { display: block; font-size: 15.5px; color: var(--navy); }
+    .shelf-card small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .shelf-card .arrow { color: var(--navy-mid); font-weight: 800; font-size: 18px; }
+
+    /* Pamphlet drawer / list */
+    .pamphlet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .pamphlet-item {
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1.2px solid var(--line);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pamphlet-item .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .pamphlet-item strong { font-size: 14.5px; color: var(--navy); }
+    .pamphlet-item .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #E8F0F8;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+    .pamphlet-item .meta { font-size: 12.5px; color: var(--muted); }
+    .pamphlet-item .actions { display: flex; gap: 8px; }
+    .btn-sm {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1.2px solid var(--navy);
+      color: var(--navy);
+      background: #FFFFFF;
+    }
+    .btn-sm.solid {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+    .grade-heading {
+      margin: 18px 0 4px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy-mid);
+    }
+    .foot-note {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .foot-note a { color: var(--navy-mid); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="app.html">
+        <img src="assets/zambright-logo.png" alt="ZamBright Academy logo">
+        <span>ZamBright Academy</span>
+      </a>
+      <div id="topbar-actions"></div>
+    </header>
+
+    <!-- SCREEN 1: Role + Google / Email Sign In -->
+    <section id="screen-auth" hidden>
+      <h1>Sign in to start</h1>
+      <p class="subtitle">Choose whether you are a student or a teacher, then continue with Google or create an account.</p>
+
+      <div class="role-row" role="group" aria-label="Choose your role">
+        <button type="button" class="role-pill" data-role="student" aria-pressed="true">
+          <span class="ico" aria-hidden="true">🎓</span>
+          <span>Student</span>
+        </button>
+        <button type="button" class="role-pill" data-role="teacher" aria-pressed="false">
+          <span class="ico" aria-hidden="true">👩‍🏫</span>
+          <span>Teacher</span>
+        </button>
+      </div>
+
+      <button type="button" id="btn-google" class="pill-btn google">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12S6.8 21.5 12 21.5c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.3H12z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <div class="divider">or with email</div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Email authentication mode">
+        <button type="button" class="auth-tab" id="tab-signin" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" class="auth-tab" id="tab-signup" role="tab" aria-selected="false">Create account</button>
+      </div>
+
+      <form id="email-form" novalidate>
+        <div class="field">
+          <label for="auth-email">Email address</label>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required minlength="6">
+        </div>
+        <button type="submit" id="btn-email-submit" class="pill-btn primary">Sign in</button>
+      </form>
+
+      <div id="auth-msg" class="notice" hidden role="status" aria-live="polite"></div>
+
+      <div class="guest-wrap">
+        <button type="button" id="btn-guest" class="text-link">Continue without an account →</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: Choose your level (Grades 10-12 ECZ/OBC or Forms 1-6 CBC ONLY) -->
+    <section id="screen-level" hidden>
+      <h1>Choose your level</h1>
+      <p class="subtitle">Tap a level to choose its subjects.</p>
+
+      <div class="pill-stack">
+        <button type="button" class="pill-btn" data-level="ecz_10_12">Grades 10–12 (ECZ / OBC)</button>
+        <button type="button" class="pill-btn" data-level="cbc_1_6">Forms 1–6 (CBC)</button>
+      </div>
+
+      <div class="guest-wrap">
+        <button type="button" class="text-link" id="btn-level-back">← Change role</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Choose your subjects (wrapping pill chips) -->
+    <section id="screen-subjects" hidden>
+      <h1>Choose your subjects</h1>
+      <p class="subtitle">Select subjects to show on your home screen.</p>
+
+      <div class="level-bar">
+        <strong id="subjects-level-label">Grades 10–12 (ECZ / OBC)</strong>
+        <button type="button" class="text-link" id="btn-change-level">Change</button>
+      </div>
+
+      <div class="chip-wrap" id="subject-chips" role="group" aria-label="Subjects"></div>
+
+      <div class="sticky-foot">
+        <div class="sel-count" id="sel-count">0 Selected</div>
+        <button type="button" id="btn-get-started" class="pill-btn primary" disabled>Get started</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: Personalized Home Shelf -->
+    <section id="screen-home" hidden>
+      <div class="meta-pill" id="home-meta">Student · Grades 10–12 (ECZ / OBC)</div>
+      <h1 id="home-title">Your resources</h1>
+      <p class="subtitle" id="home-sub">Quick access to materials for your chosen subjects.</p>
+
+      <div class="chip-wrap" id="home-subject-chips" style="margin-bottom:10px"></div>
+      <button type="button" class="text-link" id="btn-edit-subjects" style="margin-bottom:10px">Edit subjects or level</button>
+
+      <div class="shelf-grid" id="home-cards"></div>
+    </section>
+
+    <!-- SCREEN 5: Chemistry Topical Pamphlets Shelf (all 11 Grades 10-12 PDFs) -->
+    <section id="screen-pamphlets" hidden>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pamphlets-back">← Back to home</button></p>
+      <div class="meta-pill">Chemistry · Science Paper 2 (5124/2)</div>
+      <h1>Topical Pamphlets</h1>
+      <p class="subtitle">11 cleaned ECZ past-paper topical pamphlets covering Grades 10, 11, and 12.</p>
+      <div id="pamphlet-groups"></div>
+    </section>
+
+    <footer class="foot-note">
+      <a href="index.html">Classic website</a> · <a href="admin.html">Admin</a> · ZamBright Academy
+    </footer>
+  </main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="site-config.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var STORE_KEY = 'zambright_onboarding_v1';
+
+      var LEVEL_LABELS = {
+        ecz_10_12: 'Grades 10–12 (ECZ / OBC)',
+        cbc_1_6: 'Forms 1–6 (CBC)'
+      };
+
+      var SUBJECTS = {
+        ecz_10_12: [
+          'Additional Mathematics', 'Agricultural Science', 'Art and Design',
+          'Biology', 'Chemistry', 'Chitonga', 'Cinyanja', 'Civic Education',
+          'Commerce', 'Computer Studies', 'Design and Technology', 'English',
+          'Fashion and Fabrics', 'Food and Nutrition', 'Geography',
+          'History', 'Home Management', 'Icibemba', 'Kiikaonde',
+          'Literature in English', 'Lunda', 'Luvale', 'Mathematics',
+          'Physical Education', 'Physics', 'Principles of Accounts',
+          'Religious Education', 'Science', 'Silozi'
+        ],
+        cbc_1_6: [
+          'Agricultural Science', 'Art and Design', 'Biology', 'Chemistry',
+          'Chitonga', 'Cinyanja', 'Civic Education', 'Commerce',
+          'Computer Studies', 'Design and Technology', 'English',
+          'Fashion and Fabrics', 'Food and Nutrition', 'French',
+          'Geography', 'History', 'Home Management', 'Icibemba',
+          'Kiikaonde', 'Literature in English', 'Lunda', 'Luvale',
+          'Mathematics', 'Musical Arts Education', 'Physical Education',
+          'Physics', 'Principles of Accounts', 'Science', 'Silozi'
+        ]
+      };
+
+      var CHEMISTRY_PAMPHLETS = [
+        { grade: 'Grade 10', title: 'Particulate Nature of Matter', pages: 40, size: '6.00 MB', file: 'downloads/ZamBright_Science_P2_Particulate_Nature_of_Matter_Pamphlet.pdf' },
+        { grade: 'Grade 10', title: 'Experimental Techniques & Separation', pages: 37, size: '5.70 MB', file: 'downloads/ZamBright_Science_P2_Experimental_Techniques_Separation_Pamphlet.pdf' },
+        { grade: 'Grade 10', title: 'Atomic Structure & Bonding', pages: 56, size: '9.21 MB', file: 'downloads/ZamBright_Science_P2_Atomic_Structure_Bonding_Pamphlet.pdf' },
+        { grade: 'Grade 10', title: 'Chemical Formulae & Equations', pages: 45, size: '7.26 MB', file: 'downloads/ZamBright_Science_P2_Chemical_Formulae_Equations_Pamphlet.pdf' },
+        { grade: 'Grade 11', title: 'Acids, Bases & Salts', pages: 58, size: '10.75 MB', file: 'downloads/ZamBright_Science_P2_Acids_Bases_Salts_Pamphlet.pdf' },
+        { grade: 'Grade 11', title: 'The Mole Concept', pages: 60, size: '9.03 MB', file: 'downloads/ZamBright_Science_P2_The_Mole_Concept_Pamphlet.pdf' },
+        { grade: 'Grade 11', title: 'Chemical Reactions', pages: 39, size: '6.25 MB', file: 'downloads/ZamBright_Science_P2_Chemical_Reactions_Pamphlet.pdf' },
+        { grade: 'Grade 12', title: 'The Periodic Table', pages: 56, size: '4.68 MB', file: 'downloads/ZamBright_Science_P2_Periodic_Table_Pamphlet.pdf' },
+        { grade: 'Grade 12', title: 'Metals', pages: 48, size: '4.24 MB', file: 'downloads/ZamBright_Science_P2_Metals_Pamphlet.pdf' },
+        { grade: 'Grade 12', title: 'Non-Metals', pages: 58, size: '6.07 MB', file: 'downloads/ZamBright_Science_P2_Non_Metals_Pamphlet.pdf' },
+        { grade: 'Grade 12', title: 'Organic Chemistry', pages: 76, size: '13.02 MB', file: 'downloads/ZamBright_Science_P2_Organic_Chemistry_Pamphlet.pdf' }
+      ];
+
+      var state = loadState();
+      var authMode = 'signin';
+      var sb = null;
+      var currentUser = null;
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            return {
+              role: parsed.role === 'teacher' ? 'teacher' : 'student',
+              level: LEVEL_LABELS[parsed.level] ? parsed.level : null,
+              subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+              guest: Boolean(parsed.guest)
+            };
+          }
+        } catch (e) {}
+        return { role: 'student', level: null, subjects: [], guest: false };
+      }
+
+      function saveLocal() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      async function syncProfileToSupabase() {
+        if (!sb || !currentUser) return;
+        try {
+          await sb.from('zambright_profiles').upsert({
+            id: currentUser.id,
+            role: state.role,
+            level: state.level,
+            subjects: state.subjects,
+            updated_at: new Date().toISOString()
+          });
+        } catch (e) {
+          // Table may not be created yet; localStorage keeps everything working smoothly.
+        }
+      }
+
+      function showMsg(text, kind) {
+        var box = document.getElementById('auth-msg');
+        box.textContent = text;
+        box.className = 'notice ' + (kind === 'ok' ? 'ok' : 'err');
+        box.hidden = false;
+      }
+
+      function hideMsg() {
+        document.getElementById('auth-msg').hidden = true;
+      }
+
+      function showScreen(id) {
+        ['screen-auth', 'screen-level', 'screen-subjects', 'screen-home', 'screen-pamphlets'].forEach(function (s) {
+          document.getElementById(s).hidden = (s !== id);
+        });
+        renderTopbar(id);
+        window.scrollTo(0, 0);
+      }
+
+      function renderTopbar(screenId) {
+        var host = document.getElementById('topbar-actions');
+        host.textContent = '';
+        if (screenId === 'screen-auth') return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-link';
+        if (currentUser) {
+          btn.textContent = 'Sign out';
+          btn.addEventListener('click', async function () {
+            if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
+            currentUser = null;
+            state.guest = false;
+            saveLocal();
+            showScreen('screen-auth');
+          });
+        } else {
+          btn.textContent = 'Sign in';
+          btn.addEventListener('click', function () { showScreen('screen-auth'); });
+        }
+        host.appendChild(btn);
+      }
+
+      function setRole(role) {
+        state.role = role === 'teacher' ? 'teacher' : 'student';
+        saveLocal();
+        document.querySelectorAll('.role-pill').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-role') === state.role));
+        });
+      }
+
+      function renderSubjects() {
+        var lvl = state.level || 'ecz_10_12';
+        document.getElementById('subjects-level-label').textContent = LEVEL_LABELS[lvl];
+        var wrap = document.getElementById('subject-chips');
+        wrap.textContent = '';
+        var list = SUBJECTS[lvl];
+        // Drop subjects not valid for this level
+        state.subjects = state.subjects.filter(function (s) { return list.indexOf(s) !== -1; });
+        list.forEach(function (name) {
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip';
+          chip.textContent = name;
+          chip.setAttribute('aria-pressed', String(state.subjects.indexOf(name) !== -1));
+          chip.addEventListener('click', function () {
+            var idx = state.subjects.indexOf(name);
+            if (idx === -1) state.subjects.push(name);
+            else state.subjects.splice(idx, 1);
+            chip.setAttribute('aria-pressed', String(idx === -1));
+            updateSubjectCount();
+          });
+          wrap.appendChild(chip);
+        });
+        updateSubjectCount();
+      }
+
+      function updateSubjectCount() {
+        var n = state.subjects.length;
+        document.getElementById('sel-count').textContent = n + ' Selected';
+        document.getElementById('btn-get-started').disabled = (n === 0);
+      }
+
+      function makeCard(opts) {
+        var el = opts.href ? document.createElement('a') : document.createElement('button');
+        if (opts.href) el.href = opts.href;
+        else { el.type = 'button'; el.addEventListener('click', opts.onClick); }
+        el.className = 'shelf-card';
+        var left = document.createElement('div');
+        left.className = 'left';
+        var ico = document.createElement('span');
+        ico.className = 'ico';
+        ico.setAttribute('aria-hidden', 'true');
+        ico.textContent = opts.icon;
+        var txt = document.createElement('div');
+        var st = document.createElement('strong');
+        st.textContent = opts.title;
+        var sm = document.createElement('small');
+        sm.textContent = opts.sub;
+        txt.appendChild(st);
+        txt.appendChild(sm);
+        left.appendChild(ico);
+        left.appendChild(txt);
+        var arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+        el.appendChild(left);
+        el.appendChild(arrow);
+        return el;
+      }
+
+      function renderHome() {
+        var roleLabel = state.role === 'teacher' ? 'Teacher' : 'Student';
+        var lvlLabel = LEVEL_LABELS[state.level || 'ecz_10_12'];
+        document.getElementById('home-meta').textContent = roleLabel + ' · ' + lvlLabel;
+        document.getElementById('home-title').textContent = state.role === 'teacher' ? 'Teacher workspace' : 'Your study shelf';
+        document.getElementById('home-sub').textContent = currentUser
+          ? ('Signed in as ' + currentUser.email)
+          : 'Choose a resource type below.';
+
+        var chips = document.getElementById('home-subject-chips');
+        chips.textContent = '';
+        state.subjects.forEach(function (name) {
+          var c = document.createElement('span');
+          c.className = 'chip';
+          c.style.cursor = 'default';
+          c.style.background = '#F2F5F9';
+          c.textContent = name;
+          chips.appendChild(c);
+        });
+
+        var cards = document.getElementById('home-cards');
+        cards.textContent = '';
+        var isCBC = state.level === 'cbc_1_6';
+        var firstSubj = state.subjects[0] ? '&subject=' + encodeURIComponent(state.subjects[0]) : '';
+
+        if (state.role === 'student') {
+          cards.appendChild(makeCard({
+            icon: '📒',
+            title: 'Topical Pamphlets (Chemistry)',
+            sub: '11 ECZ Science Paper 2 PDF pamphlets — Grades 10–12',
+            onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
+          }));
+          cards.appendChild(makeCard({
+            icon: '📚',
+            title: 'Past Examination Papers',
+            sub: 'Browse original PDF papers & answer booklets',
+            href: 'index.html?service=library&category=papers' + firstSubj
+          }));
+          cards.appendChild(makeCard({
+            icon: '📖',
+            title: 'Study Notes',
+            sub: 'Step-by-step vertical notes & interactive simulations',
+            href: 'notes.html'
+          }));
+          cards.appendChild(makeCard({
+            icon: '✏️',
+            title: 'Interactive Practice',
+            sub: 'Answer past questions online with instant feedback',
+            href: 'digital-learning-practice.html'
+          }));
+        } else {
+          if (isCBC) {
+            cards.appendChild(makeCard({
+              icon: '✨',
+              title: 'CBC Teacher Studio',
+              sub: 'Generate schemes, lesson plans & context-based tests',
+              href: 'teacher-studio.html'
+            }));
+          }
+          cards.appendChild(makeCard({
+            icon: '📅',
+            title: 'Schemes of Work',
+            sub: 'Termly schemes and weekly forecasts',
+            href: 'index.html?service=library&category=schemes' + firstSubj
+          }));
+          cards.appendChild(makeCard({
+            icon: '📝',
+            title: 'Lesson Plans',
+            sub: 'Structured classroom lesson plans by grade',
+            href: 'index.html?service=library&category=lessons' + firstSubj
+          }));
+          cards.appendChild(makeCard({
+            icon: '📋',
+            title: 'SBA & Tests',
+            sub: 'School-based assessments and marking tools',
+            href: isCBC ? 'cbc.html' : ('index.html?service=library&category=assessments' + firstSubj)
+          }));
+          cards.appendChild(makeCard({
+            icon: '✅',
+            title: 'Marking Guides',
+            sub: 'Assessment guides and marking schemes',
+            href: 'index.html?service=library&category=marking' + firstSubj
+          }));
+          cards.appendChild(makeCard({
+            icon: '📒',
+            title: 'Topical Pamphlets (Chemistry)',
+            sub: '11 ECZ Science Paper 2 PDF pamphlets for your classes',
+            onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
+          }));
+        }
+      }
+
+      function renderPamphlets() {
+        var host = document.getElementById('pamphlet-groups');
+        host.textContent = '';
+        ['Grade 10', 'Grade 11', 'Grade 12'].forEach(function (g) {
+          var h = document.createElement('div');
+          h.className = 'grade-heading';
+          h.textContent = g + ' Chemistry Pamphlets';
+          host.appendChild(h);
+          var list = document.createElement('div');
+          list.className = 'pamphlet-list';
+          CHEMISTRY_PAMPHLETS.filter(function (p) { return p.grade === g; }).forEach(function (p) {
+            var item = document.createElement('div');
+            item.className = 'pamphlet-item';
+            var top = document.createElement('div');
+            top.className = 'top';
+            var t = document.createElement('strong');
+            t.textContent = p.title;
+            var b = document.createElement('span');
+            b.className = 'badge';
+            b.textContent = g;
+            top.appendChild(t);
+            top.appendChild(b);
+            var meta = document.createElement('div');
+            meta.className = 'meta';
+            meta.textContent = 'PDF · ' + p.pages + ' pages · ' + p.size;
+            var acts = document.createElement('div');
+            acts.className = 'actions';
+            var open = document.createElement('a');
+            open.className = 'btn-sm solid';
+            open.href = p.file;
+            open.target = '_blank';
+            open.rel = 'noopener noreferrer';
+            open.textContent = 'Open PDF';
+            var dl = document.createElement('a');
+            dl.className = 'btn-sm';
+            dl.href = p.file;
+            dl.download = '';
+            dl.textContent = 'Download';
+            acts.appendChild(open);
+            acts.appendChild(dl);
+            item.appendChild(top);
+            item.appendChild(meta);
+            item.appendChild(acts);
+            list.appendChild(item);
+          });
+          host.appendChild(list);
+        });
+      }
+
+      // Wire events
+      document.querySelectorAll('.role-pill').forEach(function (btn) {
+        btn.addEventListener('click', function () { setRole(btn.getAttribute('data-role')); });
+      });
+
+      document.getElementById('tab-signin').addEventListener('click', function () {
+        authMode = 'signin';
+        this.setAttribute('aria-selected', 'true');
+        document.getElementById('tab-signup').setAttribute('aria-selected', 'false');
+        document.getElementById('btn-email-submit').textContent = 'Sign in';
+        document.getElementById('auth-password').autocomplete = 'current-password';
+        hideMsg();
+      });
+
+      document.getElementById('tab-signup').addEventListener('click', function () {
+        authMode = 'signup';
+        this.setAttribute('aria-selected', 'true');
+        document.getElementById('tab-signin').setAttribute('aria-selected', 'false');
+        document.getElementById('btn-email-submit').textContent = 'Create account';
+        document.getElementById('auth-password').autocomplete = 'new-password';
+        hideMsg();
+      });
+
+      document.getElementById('btn-google').addEventListener('click', async function () {
+        hideMsg();
+        if (location.protocol === 'file:') {
+          showMsg('Google sign-in works once this page is hosted online (https://) and enabled in Supabase. Use Continue without an account to preview the app now.', 'err');
+          return;
+        }
+        if (!sb) {
+          showMsg('Google sign-in is loading — please try again in a second.', 'err');
+          return;
+        }
+        saveLocal();
+        var redirectTo = location.origin + location.pathname;
+        var res = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: redirectTo }
+        });
+        if (res.error) {
+          showMsg('Google sign-in is not enabled yet in Supabase (' + res.error.message + '). Use Create account or continue without an account.', 'err');
+        }
+      });
+
+      document.getElementById('email-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        hideMsg();
+        if (!sb) { showMsg('Authentication service unavailable. Please retry.', 'err'); return; }
+        var email = document.getElementById('auth-email').value.trim();
+        var password = document.getElementById('auth-password').value;
+        if (!email || password.length < 6) {
+          showMsg('Enter a valid email and a password of at least 6 characters.', 'err');
+          return;
+        }
+        var btn = document.getElementById('btn-email-submit');
+        btn.disabled = true;
+        try {
+          saveLocal();
+          if (authMode === 'signup') {
+            var r = await sb.auth.signUp({
+              email: email,
+              password: password,
+              options: { data: { role: state.role } }
+            });
+            if (r.error) throw r.error;
+            if (r.data.session) {
+              currentUser = r.data.session.user;
+              await syncProfileToSupabase();
+              showScreen(state.level && state.subjects.length ? 'screen-home' : 'screen-level');
+              if (state.level && state.subjects.length) renderHome();
+            } else {
+              showMsg('Account created! Check your email to confirm, then sign in.', 'ok');
+            }
+          } else {
+            var r2 = await sb.auth.signInWithPassword({ email: email, password: password });
+            if (r2.error) throw r2.error;
+            currentUser = r2.data.user;
+            await loadProfileFromSupabase();
+            if (state.level && state.subjects.length) { renderHome(); showScreen('screen-home'); }
+            else showScreen('screen-level');
+          }
+        } catch (err) {
+          showMsg(err.message || 'Sign-in failed. Please check your details.', 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btn-guest').addEventListener('click', function () {
+        state.guest = true;
+        saveLocal();
+        showScreen('screen-level');
+      });
+
+      document.querySelectorAll('[data-level]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.level = btn.getAttribute('data-level');
+          saveLocal();
+          renderSubjects();
+          showScreen('screen-subjects');
+        });
+      });
+
+      document.getElementById('btn-level-back').addEventListener('click', function () {
+        showScreen('screen-auth');
+      });
+
+      document.getElementById('btn-change-level').addEventListener('click', function () {
+        showScreen('screen-level');
+      });
+
+      document.getElementById('btn-get-started').addEventListener('click', async function () {
+        saveLocal();
+        await syncProfileToSupabase();
+        renderHome();
+        showScreen('screen-home');
+      });
+
+      document.getElementById('btn-edit-subjects').addEventListener('click', function () {
+        renderSubjects();
+        showScreen('screen-subjects');
+      });
+
+      document.getElementById('btn-pamphlets-back').addEventListener('click', function () {
+        renderHome();
+        showScreen('screen-home');
+      });
+
+      async function loadProfileFromSupabase() {
+        if (!sb || !currentUser) return;
+        try {
+          var res = await sb.from('zambright_profiles').select('role,level,subjects').eq('id', currentUser.id).maybeSingle();
+          if (res.data) {
+            if (res.data.role === 'teacher' || res.data.role === 'student') state.role = res.data.role;
+            if (LEVEL_LABELS[res.data.level]) state.level = res.data.level;
+            if (Array.isArray(res.data.subjects)) state.subjects = res.data.subjects;
+            saveLocal();
+          }
+        } catch (e) {}
+      }
+
+      async function init() {
+        setRole(state.role);
+        if (window.supabase && window.ZAMBRIGHT_CONFIG) {
+          sb = window.supabase.createClient(
+            window.ZAMBRIGHT_CONFIG.supabaseUrl,
+            window.ZAMBRIGHT_CONFIG.supabasePublishableKey
+          );
+          try {
+            var sess = await sb.auth.getSession();
+            if (sess.data && sess.data.session) {
+              currentUser = sess.data.session.user;
+              await loadProfileFromSupabase();
+            }
+          } catch (e) {}
+        }
+        if ((currentUser || state.guest) && state.level && state.subjects.length) {
+          renderHome();
+          showScreen('screen-home');
+        } else if (currentUser || state.guest) {
+          showScreen('screen-level');
+        } else {
+          showScreen('screen-auth');
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
