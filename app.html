@@ -768,15 +768,15 @@
           }));
           cards.appendChild(makeCard({
             icon: '📅',
-            title: 'Schemes of Work',
-            sub: 'Termly schemes & weekly forecasts for ' + activeSubj,
-            href: 'index.html?service=library&category=schemes' + subjParam
+            title: isCBC ? 'AI Scheme of Work' : 'Schemes of Work',
+            sub: isCBC ? 'Generate a ' + activeSubj + ' scheme with AI' : 'Termly schemes & weekly forecasts for ' + activeSubj,
+            href: isCBC ? 'teacher-studio.html?mode=scheme&subject=' + encodeURIComponent(activeSubj) : 'index.html?service=library&category=schemes' + subjParam
           }));
           cards.appendChild(makeCard({
             icon: '📝',
-            title: 'Lesson Plans',
-            sub: 'Classroom-ready ' + activeSubj + ' lesson plans',
-            href: 'index.html?service=library&category=lessons' + subjParam
+            title: isCBC ? 'AI Lesson Plan' : 'Lesson Plans',
+            sub: isCBC ? 'Generate a classroom-ready ' + activeSubj + ' lesson plan' : 'Classroom-ready ' + activeSubj + ' lesson plans',
+            href: isCBC ? 'teacher-studio.html?mode=lesson&subject=' + encodeURIComponent(activeSubj) : 'index.html?service=library&category=lessons' + subjParam
           }));
           cards.appendChild(makeCard({
             icon: '📚',
@@ -796,8 +796,8 @@
             cards.appendChild(makeCard({
               icon: '✨',
               title: 'CBC Teacher Studio',
-              sub: 'Generate schemes, lesson plans & tests',
-              href: 'teacher-studio.html'
+              sub: 'All tools: schemes, lesson plans, tests & checker',
+              href: 'teacher-studio.html?subject=' + encodeURIComponent(activeSubj)
             }));
           }
         }
