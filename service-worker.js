@@ -1,7 +1,9 @@
-const CACHE_NAME = 'zambright-pwa-v25';
+const CACHE_NAME = 'zambright-pwa-v26';
 const HOME_URL = new URL('./', self.registration.scope);
+const APP_URL = new URL('./app.html', self.registration.scope);
 const APP_SHELL = [
   HOME_URL.href,
+  APP_URL.href,
   './manifest.webmanifest',
   './practice.css',
   './pwa.css',
@@ -49,7 +51,7 @@ self.addEventListener('fetch', function(event){
 
   if(request.mode === 'navigate'){
     // Let the browser navigate to other pages, downloads and redirects normally.
-    if(url.pathname === HOME_URL.pathname || /^\/(?:cbc|teacher-studio)(?:\.html)?$/i.test(url.pathname)){
+    if(url.pathname === HOME_URL.pathname || /^\/(?:app|cbc|teacher-studio)(?:\.html)?$/i.test(url.pathname)){
       event.respondWith(networkFirstDocument(event));
     }
     return;
@@ -69,17 +71,24 @@ async function networkFirstDocument(event){
   try {
     response = await fetch(event.request, {cache:'reload'});
   } catch (error) {
+    const isAppNav = /^\/app(?:\.html)?$/i.test(new URL(event.request.url).pathname);
+    if(isAppNav){
+      const cachedApp = await caches.match(APP_URL.href, {cacheName: CACHE_NAME});
+      if(cachedApp && !cachedApp.redirected) return cachedApp;
+    }
     const cached = await caches.match(HOME_URL.href, {cacheName: CACHE_NAME});
     if(cached && !cached.redirected) return cached;
     throw error;
   }
 
-  // Only the public homepage can refresh the shared offline fallback.
-  if(event.request.url === HOME_URL.href && response.ok && !response.redirected &&
+  // Only the public homepage or app shell can refresh the offline fallback.
+  var isAppPage = /^\/app(?:\.html)?$/i.test(new URL(event.request.url).pathname);
+  if((event.request.url === HOME_URL.href || isAppPage) && response.ok && !response.redirected &&
      (response.headers.get('Content-Type') || '').includes('text/html')){
+    const cacheKey = isAppPage ? APP_URL.href : HOME_URL.href;
     const copy = response.clone();
     event.waitUntil(caches.open(CACHE_NAME)
-      .then(function(cache){ return cache.put(HOME_URL.href, copy); })
+      .then(function(cache){ return cache.put(cacheKey, copy); })
       .catch(function(){ /* Storage failures must not interrupt the response. */ }));
   }
   return response;

@@ -4,7 +4,7 @@
   "description": "ZamBright Academy educational resources, digital learning, practice questions and teacher support for Zambia.",
   "lang": "en-ZM",
   "dir": "ltr",
-  "start_url": "./",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
