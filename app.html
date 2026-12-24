@@ -463,57 +463,44 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: Choose your level (Grades 10-12 ECZ/OBC or Forms 1-6 CBC ONLY) -->
-    <section id="screen-level" hidden>
-      <h1>Choose your level</h1>
-      <p class="subtitle">Tap a level to choose its subjects.</p>
-
-      <div class="pill-stack">
-        <button type="button" class="pill-btn" data-level="ecz_10_12">Grades 10–12 (ECZ / OBC)</button>
-        <button type="button" class="pill-btn" data-level="cbc_1_6">Forms 1–6 (CBC)</button>
-      </div>
-
-      <div class="guest-wrap">
-        <button type="button" class="text-link" id="btn-level-back">← Change role</button>
-      </div>
-    </section>
-
-    <!-- SCREEN 3: Choose your subjects (wrapping pill chips) -->
+    <!-- SCREEN 2: Pick a Subject (with compact level toggle) -->
     <section id="screen-subjects" hidden>
-      <h1>Choose your subjects</h1>
-      <p class="subtitle">Select subjects to show on your home screen.</p>
+      <h1>Pick a subject</h1>
+      <p class="subtitle">Tap a subject to see what you can do next.</p>
 
-      <div class="level-bar">
-        <strong id="subjects-level-label">Grades 10–12 (ECZ / OBC)</strong>
-        <button type="button" class="text-link" id="btn-change-level">Change</button>
+      <div class="auth-tabs" role="tablist" aria-label="Choose your level" style="width:100%;display:grid;grid-template-columns:1fr 1fr;margin-bottom:18px">
+        <button type="button" class="auth-tab" id="lvl-ecz" data-level="ecz_10_12" role="tab" aria-selected="true">Grades 10–12 (ECZ)</button>
+        <button type="button" class="auth-tab" id="lvl-cbc" data-level="cbc_1_6" role="tab" aria-selected="false">Forms 1–6 (CBC)</button>
       </div>
 
       <div class="chip-wrap" id="subject-chips" role="group" aria-label="Subjects"></div>
 
-      <div class="sticky-foot">
-        <div class="sel-count" id="sel-count">0 Selected</div>
-        <button type="button" id="btn-get-started" class="pill-btn primary" disabled>Get started</button>
+      <div class="guest-wrap">
+        <button type="button" class="text-link" id="btn-subjects-back">← Change role</button>
       </div>
     </section>
 
-    <!-- SCREEN 4: Personalized Home Shelf -->
+    <!-- SCREEN 3: What do you want? (role- & subject-aware) -->
     <section id="screen-home" hidden>
-      <div class="meta-pill" id="home-meta">Student · Grades 10–12 (ECZ / OBC)</div>
-      <h1 id="home-title">Your resources</h1>
-      <p class="subtitle" id="home-sub">Quick access to materials for your chosen subjects.</p>
-
-      <div class="chip-wrap" id="home-subject-chips" style="margin-bottom:10px"></div>
-      <button type="button" class="text-link" id="btn-edit-subjects" style="margin-bottom:10px">Edit subjects or level</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div class="meta-pill" id="home-meta" style="margin:0">Student · Chemistry</div>
+        <button type="button" class="text-link" id="btn-edit-subjects">Change subject ▾</button>
+      </div>
+      <h1 id="home-title">What do you want?</h1>
+      <p class="subtitle" id="home-sub">Pick an option for your subject.</p>
 
       <div class="shelf-grid" id="home-cards"></div>
     </section>
 
-    <!-- SCREEN 5: Chemistry Topical Pamphlets Shelf (all 11 Grades 10-12 PDFs) -->
+    <!-- SCREEN 4: Chemistry Topical Pamphlets Shelf (1 free sample + K20 each / K100 full pack) -->
     <section id="screen-pamphlets" hidden>
-      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pamphlets-back">← Back to home</button></p>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pamphlets-back">← Back</button></p>
       <div class="meta-pill">Chemistry · Science Paper 2 (5124/2)</div>
       <h1>Topical Pamphlets</h1>
-      <p class="subtitle">11 cleaned ECZ past-paper topical pamphlets covering Grades 10, 11, and 12.</p>
+      <p class="subtitle">11 cleaned ECZ topical pamphlets across Grades 10–12. Start with 1 free sample.</p>
+      <div class="notice ok" style="margin-bottom:16px">
+        <strong>Full Pack (All 11 Pamphlets): K100</strong> — save K100 compared to K20 each.
+      </div>
       <div id="pamphlet-groups"></div>
     </section>
 
@@ -624,7 +611,7 @@
       }
 
       function showScreen(id) {
-        ['screen-auth', 'screen-level', 'screen-subjects', 'screen-home', 'screen-pamphlets'].forEach(function (s) {
+        ['screen-auth', 'screen-subjects', 'screen-home', 'screen-pamphlets'].forEach(function (s) {
           document.getElementById(s).hidden = (s !== id);
         });
         renderTopbar(id);
@@ -664,35 +651,32 @@
 
       function renderSubjects() {
         var lvl = state.level || 'ecz_10_12';
-        document.getElementById('subjects-level-label').textContent = LEVEL_LABELS[lvl];
+        state.level = lvl;
+        var eczTab = document.getElementById('lvl-ecz');
+        var cbcTab = document.getElementById('lvl-cbc');
+        if (eczTab) eczTab.setAttribute('aria-selected', String(lvl === 'ecz_10_12'));
+        if (cbcTab) cbcTab.setAttribute('aria-selected', String(lvl === 'cbc_1_6'));
         var wrap = document.getElementById('subject-chips');
         wrap.textContent = '';
         var list = SUBJECTS[lvl];
-        // Drop subjects not valid for this level
-        state.subjects = state.subjects.filter(function (s) { return list.indexOf(s) !== -1; });
         list.forEach(function (name) {
           var chip = document.createElement('button');
           chip.type = 'button';
           chip.className = 'chip';
           chip.textContent = name;
-          chip.setAttribute('aria-pressed', String(state.subjects.indexOf(name) !== -1));
-          chip.addEventListener('click', function () {
-            var idx = state.subjects.indexOf(name);
-            if (idx === -1) state.subjects.push(name);
-            else state.subjects.splice(idx, 1);
-            chip.setAttribute('aria-pressed', String(idx === -1));
-            updateSubjectCount();
+          chip.setAttribute('aria-pressed', String(state.subjects[0] === name));
+          chip.addEventListener('click', async function () {
+            state.subjects = [name];
+            saveLocal();
+            renderHome();
+            showScreen('screen-home');
+            await syncProfileToSupabase();
           });
           wrap.appendChild(chip);
         });
-        updateSubjectCount();
       }
 
-      function updateSubjectCount() {
-        var n = state.subjects.length;
-        document.getElementById('sel-count').textContent = n + ' Selected';
-        document.getElementById('btn-get-started').disabled = (n === 0);
-      }
+      function updateSubjectCount() {}
 
       function makeCard(opts) {
         var el = opts.href ? document.createElement('a') : document.createElement('button');
@@ -725,93 +709,86 @@
 
       function renderHome() {
         var roleLabel = state.role === 'teacher' ? 'Teacher' : 'Student';
-        var lvlLabel = LEVEL_LABELS[state.level || 'ecz_10_12'];
-        document.getElementById('home-meta').textContent = roleLabel + ' · ' + lvlLabel;
-        document.getElementById('home-title').textContent = state.role === 'teacher' ? 'Teacher workspace' : 'Your study shelf';
-        document.getElementById('home-sub').textContent = currentUser
-          ? ('Signed in as ' + currentUser.email)
-          : 'Choose a resource type below.';
-
-        var chips = document.getElementById('home-subject-chips');
-        chips.textContent = '';
-        state.subjects.forEach(function (name) {
-          var c = document.createElement('span');
-          c.className = 'chip';
-          c.style.cursor = 'default';
-          c.style.background = '#F2F5F9';
-          c.textContent = name;
-          chips.appendChild(c);
-        });
+        var activeSubj = state.subjects[0] || 'Chemistry';
+        var lvlShort = state.level === 'cbc_1_6' ? 'Forms 1–6 (CBC)' : 'Grades 10–12 (ECZ)';
+        document.getElementById('home-meta').textContent = roleLabel + ' · ' + activeSubj;
+        document.getElementById('home-title').textContent = 'What do you want?';
+        document.getElementById('home-sub').textContent = lvlShort + (currentUser ? ' · ' + currentUser.email : '');
 
         var cards = document.getElementById('home-cards');
         cards.textContent = '';
         var isCBC = state.level === 'cbc_1_6';
-        var firstSubj = state.subjects[0] ? '&subject=' + encodeURIComponent(state.subjects[0]) : '';
+        var subjParam = '&subject=' + encodeURIComponent(activeSubj);
+        var hasChemPamphlets = (activeSubj === 'Chemistry' || activeSubj === 'Science');
 
         if (state.role === 'student') {
           cards.appendChild(makeCard({
-            icon: '📒',
-            title: 'Topical Pamphlets (Chemistry)',
-            sub: '11 ECZ Science Paper 2 PDF pamphlets — Grades 10–12',
-            onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
-          }));
-          cards.appendChild(makeCard({
-            icon: '📚',
-            title: 'Past Examination Papers',
-            sub: 'Browse original PDF papers & answer booklets',
-            href: 'index.html?service=library&category=papers' + firstSubj
-          }));
-          cards.appendChild(makeCard({
-            icon: '📖',
-            title: 'Study Notes',
-            sub: 'Step-by-step vertical notes & interactive simulations',
-            href: 'notes.html'
-          }));
-          cards.appendChild(makeCard({
             icon: '✏️',
-            title: 'Interactive Practice',
-            sub: 'Answer past questions online with instant feedback',
+            title: 'Revise Past Papers',
+            sub: 'First 5–6 questions free per paper · interactive practice',
             href: 'digital-learning-practice.html'
           }));
-        } else {
-          if (isCBC) {
+          if (hasChemPamphlets) {
             cards.appendChild(makeCard({
-              icon: '✨',
-              title: 'CBC Teacher Studio',
-              sub: 'Generate schemes, lesson plans & context-based tests',
-              href: 'teacher-studio.html'
+              icon: '📒',
+              title: 'Topical Pamphlets',
+              sub: '1 free sample · K20 each or K100 full pack (11 PDFs)',
+              onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
             }));
           }
           cards.appendChild(makeCard({
+            icon: '📚',
+            title: 'Past Paper PDFs',
+            sub: activeSubj + ' question papers & answer booklets',
+            href: 'index.html?service=library&category=papers' + subjParam
+          }));
+          cards.appendChild(makeCard({
+            icon: '📄',
+            title: 'Syllabus',
+            sub: 'Free ' + activeSubj + ' syllabus download',
+            href: 'index.html?service=library&category=syllabuses' + subjParam
+          }));
+        } else {
+          cards.appendChild(makeCard({
+            icon: '📄',
+            title: 'Syllabus',
+            sub: 'Free ' + activeSubj + ' syllabus download',
+            href: 'index.html?service=library&category=syllabuses' + subjParam
+          }));
+          cards.appendChild(makeCard({
             icon: '📅',
             title: 'Schemes of Work',
-            sub: 'Termly schemes and weekly forecasts',
-            href: 'index.html?service=library&category=schemes' + firstSubj
+            sub: 'Termly schemes & weekly forecasts for ' + activeSubj,
+            href: 'index.html?service=library&category=schemes' + subjParam
           }));
           cards.appendChild(makeCard({
             icon: '📝',
             title: 'Lesson Plans',
-            sub: 'Structured classroom lesson plans by grade',
-            href: 'index.html?service=library&category=lessons' + firstSubj
+            sub: 'Classroom-ready ' + activeSubj + ' lesson plans',
+            href: 'index.html?service=library&category=lessons' + subjParam
           }));
           cards.appendChild(makeCard({
-            icon: '📋',
-            title: 'SBA & Tests',
-            sub: 'School-based assessments and marking tools',
-            href: isCBC ? 'cbc.html' : ('index.html?service=library&category=assessments' + firstSubj)
+            icon: '📚',
+            title: 'Past Papers & Marking Keys',
+            sub: activeSubj + ' exam papers, SBA & marking guides',
+            href: 'index.html?service=library&category=papers' + subjParam
           }));
-          cards.appendChild(makeCard({
-            icon: '✅',
-            title: 'Marking Guides',
-            sub: 'Assessment guides and marking schemes',
-            href: 'index.html?service=library&category=marking' + firstSubj
-          }));
-          cards.appendChild(makeCard({
-            icon: '📒',
-            title: 'Topical Pamphlets (Chemistry)',
-            sub: '11 ECZ Science Paper 2 PDF pamphlets for your classes',
-            onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
-          }));
+          if (hasChemPamphlets) {
+            cards.appendChild(makeCard({
+              icon: '📒',
+              title: 'Topical Pamphlets',
+              sub: '1 free sample · K20 each or K100 full pack (11 PDFs)',
+              onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
+            }));
+          }
+          if (isCBC) {
+            cards.appendChild(makeCard({
+              icon: '✨',
+              title: 'CBC Teacher Studio',
+              sub: 'Generate schemes, lesson plans & tests',
+              href: 'teacher-studio.html'
+            }));
+          }
         }
       }
 
@@ -826,6 +803,7 @@
           var list = document.createElement('div');
           list.className = 'pamphlet-list';
           CHEMISTRY_PAMPHLETS.filter(function (p) { return p.grade === g; }).forEach(function (p) {
+            var isFree = (p.title === 'Atomic Structure & Bonding');
             var item = document.createElement('div');
             item.className = 'pamphlet-item';
             var top = document.createElement('div');
@@ -834,7 +812,9 @@
             t.textContent = p.title;
             var b = document.createElement('span');
             b.className = 'badge';
-            b.textContent = g;
+            b.style.background = isFree ? '#E8F8EE' : '#FEF6E0';
+            b.style.color = isFree ? '#0E6B38' : '#7A4F00';
+            b.textContent = isFree ? 'FREE SAMPLE' : 'K20';
             top.appendChild(t);
             top.appendChild(b);
             var meta = document.createElement('div');
@@ -847,7 +827,7 @@
             open.href = p.file;
             open.target = '_blank';
             open.rel = 'noopener noreferrer';
-            open.textContent = 'Open PDF';
+            open.textContent = isFree ? 'Open Free Sample' : 'Open PDF';
             var dl = document.createElement('a');
             dl.className = 'btn-sm';
             dl.href = p.file;
@@ -932,8 +912,8 @@
             if (r.data.session) {
               currentUser = r.data.session.user;
               await syncProfileToSupabase();
-              showScreen(state.level && state.subjects.length ? 'screen-home' : 'screen-level');
-              if (state.level && state.subjects.length) renderHome();
+              if (state.level && state.subjects.length) { renderHome(); showScreen('screen-home'); }
+              else { renderSubjects(); showScreen('screen-subjects'); }
             } else {
               showMsg('Account created! Check your email to confirm, then sign in.', 'ok');
             }
@@ -943,7 +923,7 @@
             currentUser = r2.data.user;
             await loadProfileFromSupabase();
             if (state.level && state.subjects.length) { renderHome(); showScreen('screen-home'); }
-            else showScreen('screen-level');
+            else { renderSubjects(); showScreen('screen-subjects'); }
           }
         } catch (err) {
           showMsg(err.message || 'Sign-in failed. Please check your details.', 'err');
@@ -955,7 +935,8 @@
       document.getElementById('btn-guest').addEventListener('click', function () {
         state.guest = true;
         saveLocal();
-        showScreen('screen-level');
+        renderSubjects();
+        showScreen('screen-subjects');
       });
 
       document.querySelectorAll('[data-level]').forEach(function (btn) {
@@ -963,23 +944,11 @@
           state.level = btn.getAttribute('data-level');
           saveLocal();
           renderSubjects();
-          showScreen('screen-subjects');
         });
       });
 
-      document.getElementById('btn-level-back').addEventListener('click', function () {
+      document.getElementById('btn-subjects-back').addEventListener('click', function () {
         showScreen('screen-auth');
-      });
-
-      document.getElementById('btn-change-level').addEventListener('click', function () {
-        showScreen('screen-level');
-      });
-
-      document.getElementById('btn-get-started').addEventListener('click', async function () {
-        saveLocal();
-        await syncProfileToSupabase();
-        renderHome();
-        showScreen('screen-home');
       });
 
       document.getElementById('btn-edit-subjects').addEventListener('click', function () {
@@ -1024,7 +993,8 @@
           renderHome();
           showScreen('screen-home');
         } else if (currentUser || state.guest) {
-          showScreen('screen-level');
+          renderSubjects();
+          showScreen('screen-subjects');
         } else {
           showScreen('screen-auth');
         }
