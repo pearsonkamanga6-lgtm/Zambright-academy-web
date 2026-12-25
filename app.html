@@ -496,27 +496,150 @@
       <div class="shelf-grid" id="home-cards"></div>
     </section>
 
-    <!-- SCREEN 4: Chemistry Topical Pamphlets Shelf (1 free sample + K20 each / K100 full pack) -->
+    <!-- SCREEN 4: Pamphlets (Subject -> Topical vs Full -> 4-step MoMo unlock) -->
     <section id="screen-pamphlets" hidden>
       <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pamphlets-back">← Back</button></p>
-      <div class="meta-pill">Chemistry · Science Paper 2 (5124/2)</div>
-      <h1>Topical Pamphlets</h1>
-      <p class="subtitle">11 cleaned ECZ topical pamphlets across Grades 10–12. Start with 1 free sample.</p>
-      <div class="notice ok" style="margin-bottom:16px">
-        <strong>Full Pack (All 11 Pamphlets): K100</strong> — save K100 compared to K20 each.
-        <div style="margin-top:8px"><button type="button" class="btn-sm solid" id="btn-unlock-pack">Unlock Full Pack (K100)</button></div>
-      </div>
-      <div id="pamphlet-unlock-box" class="notice" hidden style="margin-bottom:16px;background:#fffaf0;border:2px solid #f1a51b;color:#111827">
-        <strong id="pamphlet-unlock-title">Unlock Pamphlet</strong>
-        <p class="subtitle" style="margin:6px 0 10px" id="pamphlet-unlock-desc">Pay via MTN MoMo or Airtel Money, then enter your unlock code below.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="pamphlet-unlock-code" type="text" placeholder="Enter unlock code" aria-label="Unlock code" style="flex:1;min-width:170px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
-          <button type="button" class="btn-sm solid" id="btn-pamphlet-verify">Verify</button>
-          <button type="button" class="btn-sm" id="btn-pamphlet-cancel">Close</button>
+      <div class="meta-pill" id="pamphlets-badge">Student · Pamphlets</div>
+      <h1 id="pamphlets-title">Pamphlets</h1>
+      <p class="subtitle" id="pamphlets-sub">Choose a subject. Download 1 free sample, then unlock the rest with Mobile Money.</p>
+
+      <!-- Step A: Subject list -->
+      <div id="pamphlet-subjects-view" class="shelf-grid"></div>
+
+      <!-- Step B: Chemistry choice (Topical vs Full) -->
+      <div id="pamphlet-mode-view" class="shelf-grid" hidden></div>
+
+      <!-- Step C: Topical list -->
+      <div id="pamphlet-topical-wrap" hidden>
+        <div class="notice ok" style="margin-bottom:16px">
+          <strong>Full Chemistry Pamphlet (All 11 Topics): K70.00</strong> — save K40 compared to K10.00 each.
+          <div style="margin-top:8px"><button type="button" class="btn-sm solid" id="btn-unlock-pack">Unlock Full Pamphlet (K70)</button></div>
         </div>
-        <div id="pamphlet-unlock-msg" style="margin-top:8px;font-size:12.5px;color:#7a4f00"></div>
+        <div id="pamphlet-groups"></div>
       </div>
-      <div id="pamphlet-groups"></div>
+
+      <!-- 4-Step In-Site Mobile Money Payment Box -->
+      <div id="pamphlet-unlock-box" hidden style="margin-top:16px;background:#fff;border:1px solid #dbe2d6;border-radius:16px;padding:20px;box-shadow:0 6px 20px rgba(15,23,42,.06)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span class="meta-pill" id="pay-step-pill" style="margin:0">Step 1 of 4</span>
+          <button type="button" class="text-link" id="btn-pamphlet-cancel">Close</button>
+        </div>
+
+        <!-- Step 1: Lock card -->
+        <div id="pay-step-1" style="text-align:center;padding:12px 4px">
+          <div style="width:52px;height:52px;border-radius:50%;background:#E8F8EE;color:#0E6B38;display:inline-flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px">🔒</div>
+          <h2 id="pay-lock-title" style="margin:0 0 6px;font-size:20px;color:var(--navy)">Unlock this pamphlet</h2>
+          <p class="subtitle" id="pay-lock-desc" style="margin:0 auto 16px;max-width:360px">Your access starts right after your Mobile Money payment is confirmed. No calls or WhatsApp needed.</p>
+          <button type="button" class="btn-sm solid" id="btn-pay-go-2" style="padding:11px 22px;font-size:15px">Unlock now</button>
+        </div>
+
+        <!-- Step 2: Choose your package -->
+        <div id="pay-step-2" hidden>
+          <h2 style="margin:0 0 12px;font-size:19px;color:var(--navy)">1. Choose your package</h2>
+          <button type="button" id="pay-pkg-single" class="shelf-card" style="width:100%;text-align:left;margin-bottom:10px;border:2px solid #dbe2d6;background:#fff;border-radius:14px;padding:14px;cursor:pointer">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong id="pay-pkg-single-label" style="color:var(--navy)">Single Topical Pamphlet</strong>
+              <strong style="color:#0E6B38;font-size:18px">K10.00</strong>
+            </div>
+            <div class="meta" style="margin-top:4px;font-size:13px;color:var(--muted)">Unlocks the selected Chemistry topical PDF.</div>
+          </button>
+          <button type="button" id="pay-pkg-full" class="shelf-card" style="width:100%;text-align:left;margin-bottom:14px;border:2px solid #0E6B38;background:#F4FBF6;border-radius:14px;padding:14px;cursor:pointer">
+            <div style="display:inline-block;background:#0E6B38;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:6px">SAVE K40</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <strong style="color:var(--navy)">Full Chemistry Pamphlet (All 11 Topics)</strong>
+              <strong style="color:#0E6B38;font-size:18px">K70.00</strong>
+            </div>
+            <div class="meta" style="margin-top:4px;font-size:13px;color:var(--muted)">Grades 10–12 Science Paper 2 — complete bundle (K110 value).</div>
+          </button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn-sm solid" id="btn-pay-go-3">Continue to payment</button>
+            <button type="button" class="btn-sm" id="btn-pay-back-1">Back</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Make your payment -->
+        <div id="pay-step-3" hidden>
+          <h2 style="margin:0 0 12px;font-size:19px;color:var(--navy)">2. Make your payment</h2>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <button type="button" class="btn-sm solid" id="pay-net-airtel">Airtel Money</button>
+            <button type="button" class="btn-sm" id="pay-net-mtn">MTN MoMo</button>
+          </div>
+          <div style="background:#f8faf7;border:1px solid #dbe2d6;border-radius:12px;padding:14px;margin-bottom:12px;font-size:14px">
+            <div style="color:var(--muted);font-size:12px">Package</div>
+            <div id="pay-sum-pkg" style="font-weight:700;color:var(--navy);margin-bottom:8px">Full Chemistry Pamphlet</div>
+            <div style="color:var(--muted);font-size:12px">Exact amount to pay</div>
+            <div id="pay-sum-amt" style="font-weight:800;font-size:22px;color:#0E6B38;margin-bottom:8px">K70.00</div>
+            <div style="color:var(--muted);font-size:12px">Your payment reference</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong id="pay-ref-code" style="font-family:monospace;font-size:15px;color:var(--navy)">ZBA-000000</strong>
+              <button type="button" class="btn-sm" id="btn-pay-copy-ref">Copy ref</button>
+            </div>
+          </div>
+          <div id="pay-number-card" style="background:#fff;border:2px solid #dbe2d6;border-radius:12px;padding:14px;margin-bottom:12px">
+            <div id="pay-net-label" style="font-size:12px;font-weight:700;color:#7a4f00;letter-spacing:.03em">AIRTEL MONEY</div>
+            <div id="pay-number-val" style="font-size:22px;font-weight:800;color:var(--navy);margin:4px 0">Number pending setup</div>
+            <div id="pay-name-val" style="font-size:13.5px;color:var(--muted);margin-bottom:10px">ZamBright Academy</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-sm" id="btn-pay-copy-num">Copy number</button>
+              <a class="btn-sm solid" id="btn-pay-dial" href="tel:*115%23">*115# Dial</a>
+            </div>
+          </div>
+          <div style="background:#E8F8EE;color:#0E6B38;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">
+            🛡️ We will never ask for your mobile money PIN or any password. Do not share them with anyone.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn-sm solid" id="btn-pay-go-4">I have paid — submit proof</button>
+            <button type="button" class="btn-sm" id="btn-pay-back-2">Back</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Submit payment details -->
+        <div id="pay-step-4" hidden>
+          <h2 style="margin:0 0 12px;font-size:19px;color:var(--navy)">3. Send your payment details</h2>
+          <form id="pay-proof-form" style="display:grid;gap:10px">
+            <label style="font-size:13px;font-weight:600;color:var(--navy)">Full name
+              <input id="pay-f-name" type="text" required placeholder="Your full name" style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
+            </label>
+            <label style="font-size:13px;font-weight:600;color:var(--navy)">Email address
+              <input id="pay-f-email" type="email" required placeholder="you@example.com" style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label style="font-size:13px;font-weight:600;color:var(--navy)">Amount paid (K)
+                <input id="pay-f-amt" type="number" required readonly style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit;background:#f4f6f2">
+              </label>
+              <label style="font-size:13px;font-weight:600;color:var(--navy)">Network
+                <input id="pay-f-net" type="text" required readonly style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit;background:#f4f6f2">
+              </label>
+            </div>
+            <label style="font-size:13px;font-weight:600;color:var(--navy)">Transaction reference (from your SMS)
+              <input id="pay-f-tx" type="text" required placeholder="e.g. MP261225.1234.A56789" style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
+            </label>
+            <label style="font-size:13px;font-weight:600;color:var(--navy)">Payment date
+              <input id="pay-f-date" type="date" required style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
+            </label>
+            <label style="font-size:13px;font-weight:600;color:var(--navy)">Screenshot of the payment (optional)
+              <input id="pay-f-shot" type="file" accept="image/*" style="width:100%;margin-top:4px;font:inherit">
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+              <button type="submit" class="btn-sm solid" id="btn-pay-submit">Submit payment for confirmation</button>
+              <button type="button" class="btn-sm" id="btn-pay-back-3">Back</button>
+            </div>
+            <div id="pamphlet-unlock-msg" style="margin-top:4px;font-size:13px;color:#0E6B38;font-weight:600"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4B: Simplified Past Paper PDFs (Subject picker -> PDF popup list) -->
+    <section id="screen-past-papers" hidden>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pp-back">← Back</button></p>
+      <div class="meta-pill">Student · Past Paper PDFs</div>
+      <h1 id="pp-title">Choose a subject</h1>
+      <p class="subtitle" id="pp-sub">Tap a subject to open its past paper PDFs right away.</p>
+      <div id="pp-subjects-grid" class="shelf-grid"></div>
+      <div id="pp-list-wrap" hidden>
+        <div id="pp-pdf-list" class="pamphlet-list"></div>
+      </div>
     </section>
 
     <!-- SCREEN 5: Teacher Plan Setup (Curriculum -> Grade/Form -> Improvised Materials) -->
@@ -919,8 +1042,9 @@
       }
 
       function showScreen(id) {
-        ['screen-auth', 'screen-subjects', 'screen-home', 'screen-pamphlets', 'screen-teacher-plan', 'screen-teacher-teaching-file', 'screen-teacher-other'].forEach(function (s) {
-          document.getElementById(s).hidden = (s !== id);
+        ['screen-auth', 'screen-subjects', 'screen-home', 'screen-pamphlets', 'screen-past-papers', 'screen-teacher-plan', 'screen-teacher-teaching-file', 'screen-teacher-other'].forEach(function (s) {
+          var el = document.getElementById(s);
+          if (el) el.hidden = (s !== id);
         });
         renderTopbar(id);
         window.scrollTo(0, 0);
@@ -1044,25 +1168,17 @@
             sub: 'First 5–6 questions free per paper · interactive practice',
             href: 'digital-learning-practice.html'
           }));
-          if (hasChemPamphlets) {
-            cards.appendChild(makeCard({
-              icon: '📒',
-              title: 'Topical Pamphlets',
-              sub: '1 free sample · K20 each or K100 full pack (11 PDFs)',
-              onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
-            }));
-          }
           cards.appendChild(makeCard({
             icon: '📚',
             title: 'Past Paper PDFs',
-            sub: activeSubj + ' question papers & answer booklets',
-            href: 'index.html?service=library&category=papers' + subjParam
+            sub: 'Choose a subject & open the PDF directly',
+            onClick: function () { openPastPapersShelf(); showScreen('screen-past-papers'); }
           }));
           cards.appendChild(makeCard({
-            icon: '📄',
-            title: 'Syllabus',
-            sub: 'Free ' + activeSubj + ' syllabus download',
-            href: 'index.html?service=library&category=syllabuses' + subjParam
+            icon: '📒',
+            title: 'Pamphlets',
+            sub: 'Chemistry topical pamphlets (1 free · K10 each) & full pamphlet (K70)',
+            onClick: function () { openPamphletsSubjects(); showScreen('screen-pamphlets'); }
           }));
         } else {
           cards.appendChild(makeCard({
@@ -1710,7 +1826,81 @@
         }));
       }
 
+      var pamphletNav = 'subjects'; // 'subjects' | 'chemistry-mode' | 'chemistry-topical'
+      var payState = { pkg: 'full', singleTitle: 'Chemistry Topical Pamphlet', network: 'Airtel Money', ref: 'ZBA-000000', amount: 70 };
+      var ppCache = null;
+      var ppActiveSubject = null;
+
+      function getPayConfig() {
+        var cfg = window.ZAMBRIGHT_PAY || {};
+        return {
+          airtelNumber: cfg.airtelNumber || '',
+          airtelName: cfg.airtelName || 'ZamBright Academy',
+          mtnNumber: cfg.mtnNumber || '',
+          mtnName: cfg.mtnName || 'ZamBright Academy'
+        };
+      }
+
+      function makePayRef() {
+        var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var out = 'ZBA-';
+        for (var i = 0; i < 7; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function openPamphletsSubjects() {
+        pamphletNav = 'subjects';
+        document.getElementById('pamphlet-unlock-box').hidden = true;
+        document.getElementById('pamphlets-badge').textContent = 'Student · Pamphlets';
+        document.getElementById('pamphlets-title').textContent = 'Pamphlets';
+        document.getElementById('pamphlets-sub').textContent = 'Choose a subject. Download 1 free sample, then unlock the rest with Mobile Money.';
+        var sv = document.getElementById('pamphlet-subjects-view');
+        var mv = document.getElementById('pamphlet-mode-view');
+        var tw = document.getElementById('pamphlet-topical-wrap');
+        sv.hidden = false; mv.hidden = true; tw.hidden = true;
+        sv.textContent = '';
+        sv.appendChild(makeCard({
+          icon: '🧪',
+          title: 'Chemistry',
+          sub: '11 topical pamphlets (1 free · K10 each) or Full Pamphlet (K70)',
+          onClick: function () { openChemistryModes(); }
+        }));
+      }
+
+      function openChemistryModes() {
+        pamphletNav = 'chemistry-mode';
+        document.getElementById('pamphlet-unlock-box').hidden = true;
+        document.getElementById('pamphlets-badge').textContent = 'Pamphlets · Chemistry';
+        document.getElementById('pamphlets-title').textContent = 'Chemistry Pamphlets';
+        document.getElementById('pamphlets-sub').textContent = 'Pick individual topical pamphlets or the complete Grades 10–12 Chemistry bundle.';
+        var sv = document.getElementById('pamphlet-subjects-view');
+        var mv = document.getElementById('pamphlet-mode-view');
+        var tw = document.getElementById('pamphlet-topical-wrap');
+        sv.hidden = true; mv.hidden = false; tw.hidden = true;
+        mv.textContent = '';
+        mv.appendChild(makeCard({
+          icon: '📑',
+          title: 'Topical Pamphlets',
+          sub: '1 free sample · K10.00 each (11 Grades 10–12 topics)',
+          onClick: function () { renderPamphlets(); }
+        }));
+        mv.appendChild(makeCard({
+          icon: '📘',
+          title: 'Full Chemistry Pamphlet',
+          sub: 'All 11 topics bundled · K70.00 (save K40)',
+          onClick: function () { openPamphletUnlock('Full Chemistry Pamphlet (All 11 Topics)', 'full', 70); }
+        }));
+      }
+
       function renderPamphlets() {
+        pamphletNav = 'chemistry-topical';
+        document.getElementById('pamphlet-unlock-box').hidden = true;
+        document.getElementById('pamphlets-badge').textContent = 'Chemistry · Science Paper 2 (5124/2)';
+        document.getElementById('pamphlets-title').textContent = 'Chemistry Topical Pamphlets';
+        document.getElementById('pamphlets-sub').textContent = 'Start with 1 free sample. Unlock extra topics for K10.00 each, or all 11 for K70.00.';
+        document.getElementById('pamphlet-subjects-view').hidden = true;
+        document.getElementById('pamphlet-mode-view').hidden = true;
+        document.getElementById('pamphlet-topical-wrap').hidden = false;
         var host = document.getElementById('pamphlet-groups');
         host.textContent = '';
         ['Grade 10', 'Grade 11', 'Grade 12'].forEach(function (g) {
@@ -1732,7 +1922,7 @@
             b.className = 'badge';
             b.style.background = isFree ? '#E8F8EE' : '#FEF6E0';
             b.style.color = isFree ? '#0E6B38' : '#7A4F00';
-            b.textContent = isFree ? 'FREE SAMPLE' : 'K20';
+            b.textContent = isFree ? 'FREE SAMPLE' : 'K10';
             top.appendChild(t);
             top.appendChild(b);
             var meta = document.createElement('div');
@@ -1758,9 +1948,9 @@
               var unlockBtn = document.createElement('button');
               unlockBtn.type = 'button';
               unlockBtn.className = 'btn-sm solid';
-              unlockBtn.textContent = 'Unlock (K20)';
+              unlockBtn.textContent = 'Unlock (K10)';
               unlockBtn.addEventListener('click', function () {
-                openPamphletUnlock(p.title + ' (K20)', 'Single Chemistry pamphlet — ' + p.pages + ' pages.');
+                openPamphletUnlock(p.title, 'single', 10);
               });
               acts.appendChild(unlockBtn);
             }
@@ -1773,14 +1963,192 @@
         });
       }
 
-      function openPamphletUnlock(title, desc) {
+      function showPayStep(n) {
+        [1, 2, 3, 4].forEach(function (i) {
+          var el = document.getElementById('pay-step-' + i);
+          if (el) el.hidden = (i !== n);
+        });
+        document.getElementById('pay-step-pill').textContent = 'Step ' + n + ' of 4';
+        if (n === 3) renderPayStep3();
+        if (n === 4) {
+          document.getElementById('pay-f-amt').value = String(payState.amount);
+          document.getElementById('pay-f-net').value = payState.network;
+          var d = new Date();
+          document.getElementById('pay-f-date').value = d.toISOString().slice(0, 10);
+          if (currentUser && currentUser.email && !document.getElementById('pay-f-email').value) {
+            document.getElementById('pay-f-email').value = currentUser.email;
+          }
+        }
+      }
+
+      function selectPayPkg(pkg) {
+        payState.pkg = pkg;
+        payState.amount = pkg === 'full' ? 70 : 10;
+        var sBtn = document.getElementById('pay-pkg-single');
+        var fBtn = document.getElementById('pay-pkg-full');
+        if (pkg === 'full') {
+          fBtn.style.borderColor = '#0E6B38'; fBtn.style.background = '#F4FBF6';
+          sBtn.style.borderColor = '#dbe2d6'; sBtn.style.background = '#fff';
+        } else {
+          sBtn.style.borderColor = '#0E6B38'; sBtn.style.background = '#F4FBF6';
+          fBtn.style.borderColor = '#dbe2d6'; fBtn.style.background = '#fff';
+        }
+      }
+
+      function selectPayNet(net) {
+        payState.network = net;
+        var aBtn = document.getElementById('pay-net-airtel');
+        var mBtn = document.getElementById('pay-net-mtn');
+        if (net === 'Airtel Money') {
+          aBtn.className = 'btn-sm solid'; mBtn.className = 'btn-sm';
+        } else {
+          mBtn.className = 'btn-sm solid'; aBtn.className = 'btn-sm';
+        }
+        renderPayStep3();
+      }
+
+      function renderPayStep3() {
+        var cfg = getPayConfig();
+        var isAirtel = payState.network === 'Airtel Money';
+        var num = isAirtel ? cfg.airtelNumber : cfg.mtnNumber;
+        var nm = isAirtel ? cfg.airtelName : cfg.mtnName;
+        var pkgLabel = payState.pkg === 'full'
+          ? 'Full Chemistry Pamphlet (All 11 Topics)'
+          : ('Single Topic — ' + payState.singleTitle);
+        document.getElementById('pay-sum-pkg').textContent = pkgLabel;
+        document.getElementById('pay-sum-amt').textContent = 'K' + payState.amount.toFixed(2);
+        document.getElementById('pay-ref-code').textContent = payState.ref;
+        document.getElementById('pay-net-label').textContent = payState.network.toUpperCase();
+        document.getElementById('pay-number-val').textContent = num || 'Payment number being added';
+        document.getElementById('pay-name-val').textContent = nm;
+        var dial = document.getElementById('btn-pay-dial');
+        dial.href = isAirtel ? 'tel:*115%23' : 'tel:*303%23';
+        dial.textContent = isAirtel ? '*115# Dial' : '*303# Dial';
+      }
+
+      function openPamphletUnlock(title, pkg, amount) {
         var box = document.getElementById('pamphlet-unlock-box');
-        document.getElementById('pamphlet-unlock-title').textContent = 'Unlock: ' + title;
-        document.getElementById('pamphlet-unlock-desc').textContent = desc + ' Pay via MTN MoMo or Airtel Money, then enter your unlock code below.';
+        payState.singleTitle = title;
+        payState.ref = makePayRef();
+        selectPayPkg(pkg === 'full' ? 'full' : 'single');
+        if (typeof amount === 'number') payState.amount = amount;
+        document.getElementById('pay-pkg-single-label').textContent =
+          (pkg === 'single' ? title : 'Single Topical Pamphlet');
+        document.getElementById('pay-lock-title').textContent = 'Unlock: ' + title;
+        document.getElementById('pay-lock-desc').textContent =
+          'Amount: K' + payState.amount.toFixed(2) + '. Complete payment inside this screen with Mobile Money — access starts once your payment is confirmed.';
         document.getElementById('pamphlet-unlock-msg').textContent = '';
-        document.getElementById('pamphlet-unlock-code').value = '';
+        showPayStep(1);
         box.hidden = false;
         box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      async function openPastPapersShelf() {
+        ppActiveSubject = null;
+        document.getElementById('pp-title').textContent = 'Choose a subject';
+        document.getElementById('pp-sub').textContent = 'Tap a subject to open its past paper PDFs right away.';
+        var grid = document.getElementById('pp-subjects-grid');
+        var wrap = document.getElementById('pp-list-wrap');
+        grid.hidden = false;
+        wrap.hidden = true;
+        grid.textContent = '';
+
+        var loading = document.createElement('div');
+        loading.className = 'notice';
+        loading.textContent = 'Loading available past paper subjects…';
+        grid.appendChild(loading);
+
+        if (!ppCache && sb) {
+          try {
+            var res = await sb.from('zambright_materials')
+              .select('id,title,subject,year,paper,content_type,storage_path')
+              .eq('status', 'published')
+              .in('content_type', ['Past paper', 'Answer booklet'])
+              .order('year', { ascending: false })
+              .limit(400);
+            ppCache = (res && Array.isArray(res.data)) ? res.data : [];
+          } catch (e) { ppCache = []; }
+        } else if (!ppCache) {
+          ppCache = [];
+        }
+
+        grid.textContent = '';
+        var groups = {};
+        ppCache.forEach(function (row) {
+          var subj = (row.subject || 'General').trim();
+          var paperTag = row.paper ? (' Paper ' + String(row.paper).replace(/^paper\s*/i, '')) : '';
+          var key = (subj === 'Science' && paperTag) ? (subj + paperTag) : subj;
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(row);
+        });
+
+        var keys = Object.keys(groups).sort();
+        if (!keys.length) {
+          var empty = document.createElement('div');
+          empty.className = 'notice';
+          empty.textContent = 'No past paper PDFs loaded right now. Check your connection and try again.';
+          grid.appendChild(empty);
+          return;
+        }
+        keys.forEach(function (k) {
+          var n = groups[k].length;
+          grid.appendChild(makeCard({
+            icon: '📄',
+            title: k,
+            sub: n + ' PDF' + (n === 1 ? '' : 's') + ' · tap to open',
+            onClick: function () { openPastPaperList(k, groups[k]); }
+          }));
+        });
+      }
+
+      function openPastPaperList(label, items) {
+        ppActiveSubject = label;
+        document.getElementById('pp-title').textContent = label;
+        document.getElementById('pp-sub').textContent = items.length + ' PDF' + (items.length === 1 ? '' : 's') + ' — tap Open PDF to view immediately.';
+        document.getElementById('pp-subjects-grid').hidden = true;
+        document.getElementById('pp-list-wrap').hidden = false;
+        var list = document.getElementById('pp-pdf-list');
+        list.textContent = '';
+        items.forEach(function (m) {
+          var card = document.createElement('div');
+          card.className = 'pamphlet-item';
+          var top = document.createElement('div');
+          top.className = 'top';
+          var t = document.createElement('strong');
+          t.textContent = m.title || (label + (m.year ? ' ' + m.year : ''));
+          var b = document.createElement('span');
+          b.className = 'badge';
+          b.style.background = '#EEF4FF';
+          b.style.color = '#1E3A8A';
+          b.textContent = m.year ? String(m.year) : 'PDF';
+          top.appendChild(t);
+          top.appendChild(b);
+          var meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = (m.content_type || 'Past paper') + (m.paper ? ' · Paper ' + m.paper : '');
+          var acts = document.createElement('div');
+          acts.className = 'actions';
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'btn-sm solid';
+          openBtn.textContent = 'Open PDF';
+          openBtn.addEventListener('click', async function () {
+            if (!sb || !m.storage_path) return;
+            openBtn.textContent = 'Opening…';
+            try {
+              var signed = await sb.storage.from('zambright-materials').createSignedUrl(m.storage_path, 120);
+              if (signed.data && signed.data.signedUrl) {
+                window.open(signed.data.signedUrl, '_blank', 'noopener,noreferrer');
+              }
+            } catch (e) {}
+            openBtn.textContent = 'Open PDF';
+          });
+          acts.appendChild(openBtn);
+          card.appendChild(top);
+          card.appendChild(meta);
+          card.appendChild(acts);
+          list.appendChild(card);
+        });
       }
 
       // Wire events
@@ -1908,6 +2276,14 @@
 
       document.getElementById('btn-pamphlets-back').addEventListener('click', function () {
         document.getElementById('pamphlet-unlock-box').hidden = true;
+        if (pamphletNav === 'chemistry-topical') { openChemistryModes(); return; }
+        if (pamphletNav === 'chemistry-mode') { openPamphletsSubjects(); return; }
+        renderHome();
+        showScreen('screen-home');
+      });
+
+      document.getElementById('btn-pp-back').addEventListener('click', function () {
+        if (ppActiveSubject) { openPastPapersShelf(); return; }
         renderHome();
         showScreen('screen-home');
       });
@@ -2037,21 +2413,78 @@
       });
 
       document.getElementById('btn-unlock-pack').addEventListener('click', function () {
-        openPamphletUnlock('All 11 Chemistry Pamphlets (K100)', 'Full Grades 10–12 Science Paper 2 bundle — save K100.');
+        openPamphletUnlock('Full Chemistry Pamphlet (All 11 Topics)', 'full', 70);
       });
 
       document.getElementById('btn-pamphlet-cancel').addEventListener('click', function () {
         document.getElementById('pamphlet-unlock-box').hidden = true;
       });
 
-      document.getElementById('btn-pamphlet-verify').addEventListener('click', function () {
-        var code = (document.getElementById('pamphlet-unlock-code').value || '').trim().toUpperCase();
+      document.getElementById('btn-pay-go-2').addEventListener('click', function () { showPayStep(2); });
+      document.getElementById('btn-pay-go-3').addEventListener('click', function () { showPayStep(3); });
+      document.getElementById('btn-pay-go-4').addEventListener('click', function () { showPayStep(4); });
+      document.getElementById('btn-pay-back-1').addEventListener('click', function () { showPayStep(1); });
+      document.getElementById('btn-pay-back-2').addEventListener('click', function () { showPayStep(2); });
+      document.getElementById('btn-pay-back-3').addEventListener('click', function () { showPayStep(3); });
+      document.getElementById('pay-pkg-single').addEventListener('click', function () { selectPayPkg('single'); });
+      document.getElementById('pay-pkg-full').addEventListener('click', function () { selectPayPkg('full'); });
+      document.getElementById('pay-net-airtel').addEventListener('click', function () { selectPayNet('Airtel Money'); });
+      document.getElementById('pay-net-mtn').addEventListener('click', function () { selectPayNet('MTN MoMo'); });
+
+      document.getElementById('btn-pay-copy-ref').addEventListener('click', function () {
+        try { navigator.clipboard.writeText(payState.ref); } catch (e) {}
+        this.textContent = 'Copied';
+        var b = this; setTimeout(function () { b.textContent = 'Copy ref'; }, 1500);
+      });
+      document.getElementById('btn-pay-copy-num').addEventListener('click', function () {
+        var val = document.getElementById('pay-number-val').textContent || '';
+        if (!/\d/.test(val)) return;
+        try { navigator.clipboard.writeText(val.replace(/\s+/g, '')); } catch (e) {}
+        this.textContent = 'Copied';
+        var b = this; setTimeout(function () { b.textContent = 'Copy number'; }, 1500);
+      });
+
+      document.getElementById('pay-proof-form').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
         var msg = document.getElementById('pamphlet-unlock-msg');
-        if (!code) {
-          msg.textContent = 'Please enter an unlock code.';
+        var btn = document.getElementById('btn-pay-submit');
+        var rec = {
+          reference: payState.ref,
+          package: payState.pkg === 'full' ? 'Full Chemistry Pamphlet (All 11)' : payState.singleTitle,
+          amount_zmw: payState.amount,
+          network: payState.network,
+          full_name: (document.getElementById('pay-f-name').value || '').trim(),
+          email: (document.getElementById('pay-f-email').value || '').trim(),
+          tx_reference: (document.getElementById('pay-f-tx').value || '').trim(),
+          payment_date: (document.getElementById('pay-f-date').value || '').trim(),
+          status: 'pending',
+          created_at: new Date().toISOString()
+        };
+        if (!rec.full_name || !rec.email || !rec.tx_reference) {
+          msg.style.color = '#9b1c1c';
+          msg.textContent = 'Please fill in your name, email, and SMS transaction reference.';
           return;
         }
-        msg.textContent = 'Server-side unlock verification is ready to connect via Supabase. No payment was charged.';
+        btn.disabled = true;
+        btn.textContent = 'Submitting…';
+        try {
+          var saved = JSON.parse(localStorage.getItem('zambright_payment_submissions') || '[]');
+          saved.unshift(rec);
+          localStorage.setItem('zambright_payment_submissions', JSON.stringify(saved.slice(0, 20)));
+        } catch (e) {}
+        var sentOnline = false;
+        if (sb) {
+          try {
+            var ins = await sb.from('zambright_payment_submissions').insert([rec]);
+            if (!ins.error) sentOnline = true;
+          } catch (e) {}
+        }
+        btn.disabled = false;
+        btn.textContent = 'Submit payment for confirmation';
+        msg.style.color = '#0E6B38';
+        msg.textContent = sentOnline
+          ? 'Payment details received! Ref ' + rec.reference + '. Your pamphlet will unlock once confirmed.'
+          : 'Saved on this device (Ref ' + rec.reference + '). Online payment verification table is ready to connect in Supabase.';
       });
 
       async function loadProfileFromSupabase() {
