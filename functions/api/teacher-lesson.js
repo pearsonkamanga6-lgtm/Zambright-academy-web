@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v31-ai-chat-hook-check";
+const VERSION = "cdc-official-v32-strict-quality-lock";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -151,12 +151,12 @@ function buildSystemPrompt(curriculum) {
     "For 'generalCompetences', list 2–4 relevant CBC general competences (e.g. Critical thinking, Communication, Collaboration, Problem solving, Analytical thinking, Creativity and innovation).",
     "For 'rationale', give 1 short sentence each for: content (what learners explore), value (real-life Zambian relevance), method (learner-centred facilitation approach), position (sequence in the sub-topic).",
     "For 'priorKnowledge', state briefly what everyday experiences or prior concepts learners bring.",
-    "For 'learningEnvironment', select ONLY the category or categories actually used in this lesson (one, two, or all three — do NOT force 'technological' onto every lesson). Use 'natural' when learners explore outdoors or handle natural specimens; use 'artificial' for indoor classroom/lab setups, desks, chalkboard, or improvised models; use 'technological' ONLY when internet, video/YouTube clips, audio, simulations, or digital devices are actually used (e.g., playing a YouTube hook video inside the classroom uses BOTH 'artificial' and 'technological'). Leave unused categories as an empty string '' (do NOT write 'Not used in this lesson'). Only populate the 1, 2, or 3 categories actually used in this lesson.",
+    "For 'learningEnvironment', select ONLY the category or categories actually used in this lesson (one, two, or all three — do NOT force 'technological' onto every lesson). Use 'natural' when learners explore outdoors or handle natural specimens; use 'artificial' for indoor classroom/lab setups, desks, chalkboard, or improvised models; use 'technological' ONLY when internet, video/YouTube clips, audio, simulations, or digital devices are actually used (e.g., playing a YouTube hook video inside the classroom uses BOTH 'artificial' and 'technological'). If 'hook' is a plain text scenario (no YouTube link or 'YouTube search:'), do NOT say 'show the hook video clip' in Stage 1 and leave 'technological' as '' unless another digital device is explicitly required by the activity. Leave unused categories as an empty string '' (do NOT write 'Not used in this lesson'). Only populate the 1, 2, or 3 categories actually used in this lesson.",
     "For 'materials', list 2–6 realistic, locally available materials, tagging them as Natural vs. Artificial/Improvised where appropriate (e.g., 'Natural: water, stones/leaves; Artificial: shallow tray, cardboard, chalk, stopwatch').",
     "For 'methodology', give a concise CBC learner-centred phrase (e.g., 'Inquiry-based learning, problem-posing scenario, collaborative group task, role-play, guided discovery'). Do NOT default to 'Question and answer'.",
     "STAGE 1 — Introduction: Open directly with the 'hook' (NO front-loading definitions, NO lecturing, NO 'Today we will learn... state the goal and ask Why is X important?'). Invite learners to observe, predict, brainstorm, or discuss the scenario in pairs/groups.",
     "STAGE 2 — Lesson Development: LEARNER-FIRST EXPLORATION. Put learners in mixed-ability groups of 4–5 to investigate, manipulate objects, build/sketch, sort/classify, role-play, debate, or solve a task BEFORE formal notes. Teacher acts strictly as facilitator (organises groups, circulates, probes reasoning with open-ended 'why / how would you...' questions, clears misconceptions, consolidates key points at the end).",
-    "STAGE 3 — Exercise / Assessment: A real-life scenario or performance task testing the competence in action (NOT rote recall).",
+    "STAGE 3 — Exercise / Assessment: A real-life scenario or performance task testing the competence in action (NOT rote recall). It MUST describe the EXACT same scenario/task written in the 'exercise' field — never put one task in Stage 3 and a different task in 'exercise'.",
     "STAGE 4 — Homework: A short practical, observation, design, or real-life application task linking home/community to the competence.",
     "STAGE 5 — Conclusion: Learners briefly demonstrate, share one takeaway, or self/peer-check against the Expected Standard (not just teacher lecturing a recap).",
     "ASSESSMENT CRITERIA (CDC Triad): In every stage's 'criteria' column, explicitly label at least one of 'Observation:' (watching skills/values), 'Conversation:' (probing reasoning/justification, even when wrong), and/or 'Product:' (poster, model, diagram, calculation, checklist, written task, diary). Avoid bare 'Oral questions'.",
@@ -172,8 +172,8 @@ const reviewPrompt = [
   "Independently check this Zambian CBC or OBC lesson plan against the supplied official syllabus entry, subject, and duration.",
   "Reject ONLY material errors:",
   "1. Scientifically/factually incorrect content or unsafe practical instructions (e.g. saying to check a water tap before lighting a Bunsen burner, or using a fire extinguisher on chemical spills).",
-  "2. Cross-subject drift (e.g. a Physics lesson whose exercise is about mixing acid and water).",
-  "3. For CBC ONLY: failing to use a genuine Hook/scenario in Introduction (i.e. using pure recall Q&A or lecturing definitions upfront), missing Observation/Conversation/Product tags in criteria, using 'objectives' or 'students', or putting teacher-coaching notes inside teachingNotes.",
+  "2. Cross-subject drift (e.g. a Physics lesson mentioning 'chemistry practical' or mixing acid and water).",
+  "3. For CBC ONLY: failing to use a genuine Hook/scenario in Introduction (i.e. using pure recall Q&A or lecturing definitions upfront), Stage 1 telling the teacher to show/play a video clip when 'hook' is plain text with no video link, Stage 3 describing a different task than 'exercise', missing Observation/Conversation/Product tags in criteria, using 'objectives'/'student'/'students'/'pupil'/'pupils', or putting teacher-coaching notes inside teachingNotes.",
   "4. Wrong competence alignment, missing essential exercise/homework answer, or invented experimental results.",
   "Do NOT reject OBC lessons for using traditional recall Q&A. Do NOT reject a lesson for being simple or concise.",
   "Return JSON: {pass: boolean, issues: string[]}. If pass is true, issues must be empty."
@@ -272,6 +272,12 @@ export function validatePlan(p, duration) {
   const all = JSON.stringify(p);
   if (/\[(?:insert|select|choose|specify|add|write|complete|teacher to)\b/i.test(all)) errors.push("Contains unfilled placeholders");
   if (/\b(?:the experiment showed|the results showed|learners observed that|observations confirmed)\b/i.test(all)) errors.push("Possible invented experimental observation");
+  // Catch unrequested video claim in Stage 1 when hook has no video link/search
+  const hookHasVideo = /youtube|youtu\.be|http:\/\/|https:\/\//i.test(String(p.hook || ""));
+  const introTeacher = String(p.stages?.[0]?.teacher || "");
+  if (!hookHasVideo && /\b(?:show|play)\s+(?:the\s+)?(?:hook\s+)?video\b/i.test(introTeacher)) {
+    errors.push("Stage 1 says to show/play a video clip, but the hook is a plain text scenario (read or present the scenario directly without inventing a video).");
+  }
   return errors;
 }
 
