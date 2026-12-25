@@ -2703,6 +2703,7 @@
         btn.disabled = true;
         btn.textContent = 'Submitting…';
         var sentOnline = false;
+        var dupTxError = '';
         if (sb && payScreenshotFile) {
           try {
             var ext = (payScreenshotFile.name.split('.').pop() || 'jpg').replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -2711,20 +2712,31 @@
             if (!up.error) rec.screenshot_path = path;
           } catch (e) {}
         }
-        try {
-          var savedRec = Object.assign({}, rec);
-          if (payScreenshotData && payScreenshotData.length < 400000) savedRec.screenshot_preview = payScreenshotData;
-          var saved = JSON.parse(localStorage.getItem('zambright_payment_submissions') || '[]');
-          saved.unshift(savedRec);
-          localStorage.setItem('zambright_payment_submissions', JSON.stringify(saved.slice(0, 20)));
-        } catch (e) {}
         if (sb) {
           try {
             var ins = await sb.from('zambright_payment_submissions').insert([rec]);
-            if (!ins.error) sentOnline = true;
+            if (!ins.error) {
+              sentOnline = true;
+            } else if (ins.error.message && ins.error.message.indexOf('DUPLICATE_TX_REF') !== -1) {
+              dupTxError = 'This SMS transaction reference has already been used for another pamphlet. Each payment can only unlock one pamphlet (or choose Full Chemistry Pamphlet for K70 to unlock all 11).';
+            }
           } catch (e) {}
         }
+        if (dupTxError) {
+          btn.disabled = false;
+          btn.textContent = 'Submit payment for confirmation';
+          msg.style.color = '#9b1c1c';
+          msg.textContent = dupTxError;
+          return;
+        }
         if (sentOnline) {
+          try {
+            var savedRec = Object.assign({}, rec);
+            if (payScreenshotData && payScreenshotData.length < 400000) savedRec.screenshot_preview = payScreenshotData;
+            var saved = JSON.parse(localStorage.getItem('zambright_payment_submissions') || '[]');
+            saved.unshift(savedRec);
+            localStorage.setItem('zambright_payment_submissions', JSON.stringify(saved.slice(0, 20)));
+          } catch (e) {}
           saveMyPayRef(rec.reference, rec.email);
           if (payState.pkg === 'full') myPayAccess.fullPending = true;
           else myPayAccess.pendingTitles[rec.package] = true;

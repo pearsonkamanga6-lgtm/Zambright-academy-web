@@ -225,7 +225,14 @@
        return;
      }
      status.textContent=rows.length+" submission"+(rows.length===1?"":"s")+" ("+pendingRows.length+" pending).";
+     const txCounts={};
      rows.forEach(r=>{
+       const norm=String(r.tx_reference||"").replace(/\s+/g,"").toUpperCase();
+       if(norm)txCounts[norm]=(txCounts[norm]||0)+1;
+     });
+     rows.forEach(r=>{
+       const norm=String(r.tx_reference||"").replace(/\s+/g,"").toUpperCase();
+       const isDup=norm && txCounts[norm]>1;
        const card=document.createElement("div");
        card.className="entry";
        const h=document.createElement("h3");
@@ -234,6 +241,15 @@
        badge.className="badge";
        badge.textContent=(r.status||"pending").toUpperCase();
        h.append(badge);
+       if(isDup){
+         const dup=document.createElement("span");
+         dup.className="badge";
+         dup.style.background="#fff0f0";
+         dup.style.borderColor="#e3a0a0";
+         dup.style.color="#8c1c22";
+         dup.textContent="⚠ DUPLICATE SMS REF ("+txCounts[norm]+"x)";
+         h.append(dup);
+       }
        const p1=document.createElement("p");
        p1.textContent=(r.package||"Pamphlet")+" · "+(r.network||"Mobile Money")+" · Ref: "+(r.reference||"—")+" · SMS Tx: "+(r.tx_reference||"—");
        const p2=document.createElement("p");
