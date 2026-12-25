@@ -624,9 +624,20 @@
           <label for="tf-classes" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Class summary (auto-filled, or edit manually)</label>
           <input id="tf-classes" type="text" placeholder="e.g. Form 3L Chemistry, Grade 11L Physics" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
         </div>
-        <div style="margin-bottom:10px">
-          <label for="tf-ended" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Where did you end last term? (for Schemes of Work)</label>
-          <input id="tf-ended" type="text" placeholder="e.g. Starting Term 1, or stopped at Atomic Structure" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+        <div style="margin-bottom:10px;padding:10px 12px;border:1.2px solid var(--line);border-radius:10px;background:#f8fafc">
+          <label style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:4px">Where did you end last term? (per subject &amp; class level — for Schemes of Work)</label>
+          <p style="margin:0 0 8px;font-size:12px;color:var(--muted)">Each class level you add above gets its own entry below — or add one manually here.</p>
+          <div id="tf-ended-list" style="display:grid;gap:8px;margin-bottom:8px"></div>
+          <div style="display:grid;grid-template-columns:1.4fr 1fr auto;gap:6px;align-items:center">
+            <select id="tf-ended-add-subj" aria-label="Subject for last term ending" style="padding:8px 6px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px;background:#fff"></select>
+            <select id="tf-ended-add-level" aria-label="Form or Grade for last term ending" style="padding:8px 6px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px;background:#fff">
+              <option value="Form 1">Form 1</option><option value="Form 2">Form 2</option><option value="Form 3">Form 3</option>
+              <option value="Form 4">Form 4</option><option value="Form 5">Form 5</option><option value="Form 6">Form 6</option>
+              <option value="Grade 10">Grade 10</option><option value="Grade 11">Grade 11</option><option value="Grade 12">Grade 12</option>
+            </select>
+            <button type="button" class="btn-sm solid" id="btn-tf-add-ended">+ Add</button>
+          </div>
+          <input id="tf-ended" type="hidden" value="">
         </div>
         <div style="margin-bottom:10px;padding:10px 12px;border:1.2px solid var(--line);border-radius:10px;background:#f8fafc">
           <label style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px">When does your school have tests?</label>
@@ -1063,6 +1074,8 @@
               streams: typeof p.streams === 'string' && p.streams.trim() ? p.streams : 'A, B, C, D',
               classItems: Array.isArray(p.classItems) ? p.classItems : [],
               ended: p.ended || '',
+              endedByClass: p.endedByClass && typeof p.endedByClass === 'object' ? p.endedByClass : {},
+              endedExtraKeys: Array.isArray(p.endedExtraKeys) ? p.endedExtraKeys : [],
               testWeeks: Array.isArray(p.testWeeks) ? p.testWeeks : [4, 8, 13],
               teachDuringTests: Boolean(p.teachDuringTests),
               timetableName: p.timetableName || '',
@@ -1082,6 +1095,8 @@
           streams: 'A, B, C, D',
           classItems: [],
           ended: '',
+          endedByClass: {},
+          endedExtraKeys: [],
           testWeeks: [4, 8, 13],
           teachDuringTests: false,
           timetableName: '',
@@ -1109,6 +1124,133 @@
         if (badge) badge.textContent = count + ' / ' + TF_MOE_ITEMS.length + ' ready';
       }
 
+      function getTFEndedEntries() {
+        var seen = {};
+        var entries = [];
+        var fromClasses = {};
+        (tfState.classItems || []).forEach(function (c) {
+          var key = c.subject + '||' + c.level;
+          fromClasses[key] = true;
+          if (!seen[key]) {
+            seen[key] = true;
+            entries.push({ key: key, subject: c.subject, level: c.level, isCustom: false });
+          }
+        });
+        (tfState.endedExtraKeys || []).forEach(function (key) {
+          if (seen[key] || typeof key !== 'string') return;
+          var parts = key.split('||');
+          if (parts.length !== 2 || !parts[0] || !parts[1]) return;
+          seen[key] = true;
+          entries.push({ key: key, subject: parts[0], level: parts[1], isCustom: !fromClasses[key] });
+        });
+        return entries;
+      }
+
+      function syncTFEndedSummary() {
+        var map = tfState.endedByClass || {};
+        var parts = [];
+        getTFEndedEntries().forEach(function (e) {
+          var v = String(map[e.key] || '').trim();
+          if (v) parts.push(e.subject + ' (' + e.level + '): ' + v);
+        });
+        tfState.ended = parts.join('; ');
+        var hid = document.getElementById('tf-ended');
+        if (hid) hid.value = tfState.ended;
+      }
+
+      function getTFEndedForSubject(subj) {
+        var map = tfState.endedByClass || {};
+        var parts = [];
+        getTFEndedEntries().forEach(function (e) {
+          if (e.subject !== subj) return;
+          var v = String(map[e.key] || '').trim();
+          if (v) parts.push(e.level + ': ' + v);
+        });
+        return parts.join(' · ');
+      }
+
+      function renderTFEndedSubjectOptions() {
+        var sel = document.getElementById('tf-ended-add-subj');
+        if (!sel) return;
+        var prev = sel.value;
+        sel.textContent = '';
+        var pool = tfState.subjects.length ? tfState.subjects : (TF_DEPARTMENTS[tfState.dept] || []);
+        pool.forEach(function (s) {
+          var o = document.createElement('option');
+          o.value = s;
+          o.textContent = s;
+          if (s === prev) o.selected = true;
+          sel.appendChild(o);
+        });
+      }
+
+      function renderTFEndedList() {
+        var host = document.getElementById('tf-ended-list');
+        if (!host) return;
+        host.textContent = '';
+        var entries = getTFEndedEntries();
+        if (!entries.length) {
+          var empty = document.createElement('div');
+          empty.style.cssText = 'font-size:12.5px;color:var(--muted);padding:4px 0';
+          empty.textContent = 'No class levels added yet. Add your classes above or pick a subject & Form/Grade below (e.g. Chemistry Form 1, Physics Grade 10).';
+          host.appendChild(empty);
+          return;
+        }
+        if (!tfState.endedByClass || typeof tfState.endedByClass !== 'object') {
+          tfState.endedByClass = {};
+        }
+        entries.forEach(function (e) {
+          var row = document.createElement('div');
+          row.style.cssText = 'display:grid;grid-template-columns:1fr;gap:4px';
+          var head = document.createElement('div');
+          head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px';
+          var lbl = document.createElement('label');
+          lbl.style.cssText = 'font-size:12.5px;font-weight:700;color:var(--navy)';
+          lbl.textContent = e.subject + ' — ' + e.level;
+          var inputId = 'tf-ended-item-' + e.key.replace(/[^a-zA-Z0-9]+/g, '-');
+          lbl.setAttribute('for', inputId);
+          head.appendChild(lbl);
+          if (e.isCustom) {
+            var rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'btn-sm';
+            rm.style.cssText = 'padding:2px 8px;font-size:11.5px';
+            rm.textContent = 'Remove ×';
+            rm.addEventListener('click', function () {
+              tfState.endedExtraKeys = (tfState.endedExtraKeys || []).filter(function (k) { return k !== e.key; });
+              delete tfState.endedByClass[e.key];
+              syncTFEndedSummary();
+              saveTF();
+              renderTFEndedList();
+              renderTFDerived();
+            });
+            head.appendChild(rm);
+          }
+          var inp = document.createElement('input');
+          inp.id = inputId;
+          inp.type = 'text';
+          inp.value = tfState.endedByClass[e.key] || '';
+          var prevMap = {
+            'Form 2': 'Form 1', 'Form 3': 'Form 2', 'Form 4': 'Form 3',
+            'Form 5': 'Form 4', 'Form 6': 'Form 5',
+            'Grade 11': 'Grade 10', 'Grade 12': 'Grade 11'
+          };
+          inp.placeholder = prevMap[e.level]
+            ? 'e.g. Where last year\'s ' + prevMap[e.level] + 's ended in ' + e.subject + ' (or Starting Term 1)'
+            : 'e.g. Starting Term 1 (new ' + e.level + ' ' + e.subject + ' class)';
+          inp.style.cssText = 'width:100%;padding:9px 10px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13.5px;background:#fff';
+          inp.addEventListener('input', function () {
+            tfState.endedByClass[e.key] = inp.value;
+            syncTFEndedSummary();
+            saveTF();
+            renderTFDerived();
+          });
+          row.appendChild(head);
+          row.appendChild(inp);
+          host.appendChild(row);
+        });
+      }
+
       function renderTFDerived() {
         var chosen = tfState.subjects.length ? tfState.subjects : [state.subjects[0] || 'Chemistry'];
 
@@ -1133,17 +1275,18 @@
             ? ' · Tests in Wk ' + testWks.join(', ') + ' (teaching continues)'
             : ' · Skipping test Wk ' + testWks.join(', '))
           : '';
-        var endedNote = tfState.ended ? ' · Continuing from: "' + tfState.ended + '"' : '';
+        var endedNote = tfState.ended ? ' · Continuing from: ' + tfState.ended : '';
         document.getElementById('tf-pace-summary').textContent =
           (tfState.periods || 4) + ' periods/week × ' + teachingWeeks + ' teaching weeks ≈ ' + termLessons + ' lessons' + testNote + endedNote + '. You can also generate a lesson plan for any single day.';
 
         var planHost = document.getElementById('tf-planning-cards');
         planHost.textContent = '';
         chosen.forEach(function (subj) {
+          var subjEnded = getTFEndedForSubject(subj);
           planHost.appendChild(makeCard({
             icon: '📅',
             title: subj + ' — Scheme of Work',
-            sub: tfState.ended ? 'Pick up after: ' + tfState.ended : 'Plan weekly pacing for ' + tfState.term,
+            sub: subjEnded ? 'Pick up after: ' + subjEnded : 'Plan weekly pacing for ' + tfState.term,
             onClick: function () {
               state.subjects = [subj];
               saveLocal();
@@ -1182,6 +1325,7 @@
             saveTF();
             renderTFSubjectPicks();
             renderTFClassSubjectOptions();
+            renderTFEndedSubjectOptions();
             renderTFDerived();
           });
           host.appendChild(btn);
@@ -1276,8 +1420,10 @@
           chip.addEventListener('click', function () {
             tfState.classItems.splice(i, 1);
             syncTFClassesSummary();
+            syncTFEndedSummary();
             saveTF();
             renderTFClassList();
+            renderTFEndedList();
             renderTFDerived();
           });
           host.appendChild(chip);
@@ -1338,7 +1484,9 @@
         renderTFSubjectPicks();
         renderTFStreamOptions();
         renderTFClassSubjectOptions();
+        renderTFEndedSubjectOptions();
         renderTFClassList();
+        renderTFEndedList();
         renderTFTestWeeks();
         renderTFDerived();
         renderTFChecklist();
@@ -1651,7 +1799,7 @@
         renderHome();
         showScreen('screen-home');
       });
-      ['tf-name', 'tf-school', 'tf-term', 'tf-year', 'tf-periods', 'tf-classes', 'tf-ended'].forEach(function (id) {
+      ['tf-name', 'tf-school', 'tf-term', 'tf-year', 'tf-periods', 'tf-classes'].forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
         el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
@@ -1668,6 +1816,7 @@
         saveTF();
         renderTFSubjectPicks();
         renderTFClassSubjectOptions();
+        renderTFEndedSubjectOptions();
         renderTFDerived();
       });
       document.getElementById('tf-streams').addEventListener('input', function () {
@@ -1684,10 +1833,30 @@
         tfState.classItems.push({ subject: subj, level: level, stream: stream, periods: periods });
         if (tfState.subjects.indexOf(subj) === -1) tfState.subjects.push(subj);
         syncTFClassesSummary();
+        syncTFEndedSummary();
         saveTF();
         renderTFSubjectPicks();
+        renderTFClassSubjectOptions();
+        renderTFEndedSubjectOptions();
         renderTFClassList();
+        renderTFEndedList();
         renderTFDerived();
+      });
+      document.getElementById('btn-tf-add-ended').addEventListener('click', function () {
+        var subj = document.getElementById('tf-ended-add-subj').value;
+        var level = document.getElementById('tf-ended-add-level').value;
+        if (!subj || !level) return;
+        var key = subj + '||' + level;
+        if (!Array.isArray(tfState.endedExtraKeys)) tfState.endedExtraKeys = [];
+        var inClasses = (tfState.classItems || []).some(function (c) { return c.subject === subj && c.level === level; });
+        if (!inClasses && tfState.endedExtraKeys.indexOf(key) === -1) {
+          tfState.endedExtraKeys.push(key);
+        }
+        saveTF();
+        renderTFEndedList();
+        var inputId = 'tf-ended-item-' + key.replace(/[^a-zA-Z0-9]+/g, '-');
+        var inp = document.getElementById(inputId);
+        if (inp) inp.focus();
       });
       document.getElementById('tf-teach-during-tests').addEventListener('change', function () {
         tfState.teachDuringTests = this.checked;

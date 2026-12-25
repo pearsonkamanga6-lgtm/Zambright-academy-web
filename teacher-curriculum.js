@@ -159,16 +159,20 @@ function preparedEntry(){
  return {...b,topic:r.topic,sub:r.subtopic,code:r.code,competence:r.competence,standard:r.standard,p:r.page,curriculumRef:sourceURL(r)};
 }
 function planningDraft(r){
- const d=Number(val("duration")),a=Math.round(d*.1),b=Math.round(d*.3),c=Math.round(d*.3),e=Math.round(d*.15),f=Math.round(d*.075),g=d-a-b-c-e-f;
+ const d=Number(val("duration"));
+ const [intro,dev,ex,hw,end]=d===40?[5,20,8,2,5]:d===80?[10,35,20,5,10]:d===60?[6,28,15,3,8]:d===120?[15,55,30,5,15]:[Math.round(d*.125),d-Math.round(d*.125)-Math.round(d*.22)-Math.max(2,Math.round(d*.06))-Math.round(d*.125),Math.round(d*.22),Math.max(2,Math.round(d*.06)),Math.round(d*.125)];
+ const isOBC=$("curriculumMode")?.value==="obc";
+ const eb=val("enrolledBoys"),eg=val("enrolledGirls"),pb=val("presentBoys"),pg=val("presentGirls");
+ const et=(eb!==""||eg!=="")?String((Number(eb)||0)+(Number(eg)||0)):(val("classSize")||"_____");
+ const pt=(pb!==""||pg!=="")?String((Number(pb)||0)+(Number(pg)||0)):"_____";
  const guidance=[
- ["Introduction — "+a+" min","[Select a real-life context and diagnostic question related to the competence.]","[Learners share prior knowledge and identify the problem.]","[Record initial understanding.]"],
- ["Development: Activity 1 — "+b+" min","[Plan a subject-specific exploration or guided inquiry. Add materials, exact prompts and teaching notes from the module.]","[Specify observable learner actions and the evidence they will produce.]","[Define success criteria against the selected competence.]"],
- ["Development: Activity 2 — "+c+" min","[Plan a second application or investigation; consolidate correct subject knowledge after exploration.]","[Apply the competence in a new task and justify the outcome.]","[Specify the evidence demonstrating the expected standard.]"],
- ["Individual assessment — "+e+" min","[Insert an aligned task, expected response and marking criteria.]","[Complete the task independently.]","[Assess actual individual performance.]"],
- ["Homework — "+f+" min","[Set an appropriate transfer task.]","[Record the task.]","[Specify review criteria.]"],
- ["Conclusion — "+g+" min","[Consolidate the learning goal and correct misconceptions.]","[Explain learning and application.]","[Identify follow-up support.]"]
+ ["Introduction ("+intro+" min)","[State a familiar question/scenario to introduce the lesson and check prior knowledge.]","[Learners answer diagnostic questions and share predictions.]","[Observe initial understanding.]"],
+ ["Lesson Development ("+dev+" min)","[Guide learners through the syllabus activity; explain and write key notes on the board.]","[Learners participate in discussion/group work and record notes.]","[Check participation and understanding.]"],
+ ["Exercise / Assessment ("+ex+" min)","[Give a short class exercise aligned to the competence; monitor and mark.]","[Learners complete the exercise individually.]","[Check individual accuracy.]"],
+ ["Homework ("+hw+" min)","[Write a short transfer task on the board.]","[Learners copy the task into exercise books.]","[Check at the next lesson.]"],
+ ["Conclusion ("+end+" min)","[Summarise key points and review the lesson goal.]","[Learners state one key takeaway.]","[Confirm learners met the lesson goal.]"]
  ];
- return '<h2>ZamBright Academy — Curriculum Planning Draft</h2>'+meta()+'<p><strong>Curriculum entry:</strong> '+esc(r.topicCode+" "+r.topic+" / "+r.subtopicCode+" "+r.subtopic)+'</p><p><strong>Specific competence:</strong> '+esc(r.code+" "+r.competence)+'</p><p><strong>Expected standard:</strong> '+esc(r.standard||"Confirm in source")+'</p><p><strong>Source:</strong> <a href="'+esc(sourceURL(r))+'">Official CDC syllabus, PDF p. '+r.page+'</a>.</p><p><strong>Lesson date:</strong> '+esc(val("date")||"________")+' · <strong>Class:</strong> '+esc(val("classSection")||"________")+' · <strong>Duration:</strong> '+d+' minutes · <strong>Learners:</strong> '+esc(val("classSize")||"________")+'</p><p><strong>Planning status:</strong> Curriculum selection saved. Complete the bracketed fields using the subject teaching module before using this as a lesson plan. No detailed subject-specific content has been invented.</p><dl>'+field("Lesson focus / goal","[Identify a measurable component of the selected competence.]")+field("Prior knowledge",val("prior")||"[Identify prerequisite knowledge.]")+field("General competences",val("key")||"[Select relevant general competences from the syllabus.]")+field("Learning environment",val("environment")||"[Choose suitable environment.]")+field("Resources","[List appropriate resources.]")+field("Cross-cutting issues",val("adapt")||"[Identify relevant cross-cutting issues.]")+'</dl><h3>Lesson progression — complete before teaching</h3>'+table(["Stage / time","Teacher activities","Learner activities","Assessment criteria"],guidance)+'<h3>Post-lesson evaluation</h3><p>Successes: ____________________</p><p>Challenges: ____________________</p><p>Follow-up: ____________________</p>';
+ return '<h2>ZamBright Academy — '+(isOBC?"OBC/OBE":"CBC")+' Lesson Plan Draft</h2>'+meta()+'<p><strong>Date:</strong> '+esc(val("date")||"________")+' &nbsp; <strong>Class:</strong> '+esc(val("classSection")||"________")+' &nbsp; <strong>Time:</strong> '+esc(val("startTime")||"________")+' &nbsp; <strong>Duration:</strong> '+d+' min<br><strong>Enrolled:</strong> Boys: '+esc(eb||"___")+' &nbsp; Girls: '+esc(eg||"___")+' &nbsp; Total: '+esc(et)+' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Present:</strong> Boys: '+esc(pb||"___")+' &nbsp; Girls: '+esc(pg||"___")+' &nbsp; Total: '+esc(pt)+'</p><dl>'+field("Topic / Sub-topic",r.topicCode+" "+r.topic+" / "+r.subtopicCode+" "+r.subtopic)+field(isOBC?"Specific Outcome(s) (L.S.B.A.T.)":"Specific Competence(s)",r.code+" — "+r.competence)+field("General Competences",val("key")||"[Select from syllabus]")+field("Lesson Goal","[Write 1–2 sentences describing what learners will achieve.]")+field("Methodology","[e.g. Question and answer, group discussion, guided inquiry]")+field("Rationale","[Content / Value / Method / Position]")+field(isOBC?"Pre-requisite Knowledge / Skills":"Prior Knowledge",val("prior")||"[State what learners already know.]")+(isOBC?"":field("Learning Environment",val("environment")||"Natural: ___ | Artificial: Classroom | Technological: ___"))+field("Teaching & Learning Materials","[List locally available materials.]")+field("Expected Standard",r.standard||"Confirm in official syllabus")+'</dl><p><strong>References:</strong> <a href="'+esc(sourceURL(r))+'" target="_blank" rel="noopener">Official CDC syllabus, PDF p. '+r.page+'</a>.</p><h3>Lesson Development Table</h3>'+table(["Stage & Time","Teacher's Role / Activities","Learners' Role / Activities","Assessment Criteria"],guidance)+'<h3>Lesson Evaluation</h3><p><strong>Successes of the lesson:</strong> ___________________________________________________________</p><p><strong>Challenges of the lesson:</strong> ___________________________________________________________</p><p><strong>Follow-up Action:</strong> ___________________________________________________________</p>';
 }
 function bankScheme(){
  const checked=new Set([...$("choices").querySelectorAll("input:checked")].map(x=>x.value)),rows=sourceRows.filter(r=>checked.has(r.id));
@@ -186,10 +190,36 @@ let aiBusy=false;
 function updateAI(){aiPanel.hidden=manual||!(mode==="scheme"||mode==="lesson"&&selectedRow);$("groqGenerate").hidden=mode!=="lesson";$("zbAISkim").hidden=mode!=="lesson";$("zbAIScheme").hidden=mode!=="scheme";$("groqGenerate").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;$("zbAISkim").disabled=aiBusy||!selectedRow?.activities?.length||!selectedRow?.standard;$("zbAIScheme").disabled=aiBusy||!doc||!sourceRows.length;}
 fetch("/api/teacher-lesson").then(r=>r.json()).then(d=>{const enabled=(d.providers||[]).filter(p=>p.configured).map(p=>p.name);$("zbProviderStatus").textContent=enabled.length?"Configured free providers: "+enabled.join(", ")+".":"AI provider status unavailable.";}).catch(()=>{$("zbProviderStatus").textContent="AI provider status unavailable."});
 function renderAIPlan(d,localMeta){
- const p=d.plan,s=d.source,e=p.learningEnvironment||{};
- const textList=xs=>'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
- const aids=window.zbTeachingAids?.makeAids(d)||p.teachingAids||[];
- return '<h2>ZamBright Academy — CBC Lesson Plan</h2>'+localMeta+'<p><strong>Topic:</strong> '+esc(s.topic)+'<br><strong>Subtopic:</strong> '+esc(s.subtopic)+'<br><strong>Specific competence:</strong> '+esc(s.code+" — "+s.competence)+'<br><strong>Expected standard:</strong> '+esc(s.standard)+'<br><strong>Syllabus activity:</strong> '+esc(s.activity)+'<br><a href="'+esc(s.source)+'" target="_blank" rel="noopener">Official source page — verify extracted text</a></p><dl>'+field("Lesson goal",p.goal)+field("Rationale / real-life problem",p.scenario)+field("Prior knowledge",p.priorKnowledge)+field("General competences",p.generalCompetences.join("; "))+field("Inclusion and adaptations",p.adaptations)+field("Cross-cutting issue and learner action",p.crossCutting||"Review with teacher")+'</dl><h3>Learning environment</h3><dl>'+field("Natural environment",e.natural||"Confirm before teaching")+field("Artificial environment",e.artificial||"Confirm before teaching")+field("Technological environment",e.technological||"Confirm before teaching")+'</dl><h3>Teaching and learning materials</h3>'+table(["Material","Quantity","Local alternative","How to use"],p.materials.map(x=>[x.item,x.quantity,x.alternative,x.use]))+'<p><strong>Preparation:</strong> '+esc(p.preparation)+'</p><p><strong>Safety:</strong> '+esc(p.safety)+'</p><h3>Teaching aids — separate printable resources</h3>'+textList(aids.map(a=>a.id+" — "+a.title+(a.audience?" ("+a.audience+")":"")))+'<p>Print only the resources needed for this lesson.</p><h3>Lesson progression</h3>'+table(["Stage / time","Teacher activities","Learner activities","Assessment criteria"],p.stages.map(x=>[x.name+" — "+x.minutes+" min",x.teacher+(x.bridge?"\n"+x.bridge:""),x.learners,x.criteria]))+'<h3>Subject content and consolidation notes</h3>'+textList(p.teachingNotes)+(p.recordingTable.columns.length?'<p><strong>Recording sheet:</strong> Distribute the separate observation and recording sheet; learners enter their actual observations.</p>':'')+'<h3>Scenario-based assessment and marking guide</h3><p><strong>Scenario:</strong> '+esc(p.assessmentScenario||"")+'</p><p>Distribute the separate assessment sheet. This is classroom practice, not a formal recorded SBA.</p>'+table(["Task","Expected response","Marks","Marking criteria"],p.assessment.map(x=>[x.question,x.answer,String(x.marks),x.marking]))+'<p><strong>Total:</strong> '+p.assessment.reduce((a,x)=>a+x.marks,0)+' marks</p><h3>Homework</h3><p>'+esc(p.homework)+'</p><p><strong>Expected response / criteria:</strong> '+esc(p.homeworkAnswer)+'</p><p class="review-note">AI draft passed automated structural and connected-lesson review. Teacher verification of subject content, source accuracy and classroom suitability is required before use. Original teaching suggestions are not official CDC text.</p><h3>Post-lesson evaluation</h3><p>Successes: ____________________</p><p>Challenges: ____________________</p><p>Follow-up: ____________________</p>';
+ const p=d.plan,s=d.source,e=p.learningEnvironment||{},r=p.rationale||{};
+ const isOBC=d.curriculum==="obc";
+ const textList=xs=>'<ul>'+(xs||[]).map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+ const materials=Array.isArray(p.materials)?p.materials.map(x=>typeof x==="string"?x:x.item+(x.quantity?" ("+x.quantity+")":"")).join("; "):"";
+ const ratText=typeof r==="string"?r:"Content: "+(r.content||"—")+" | Value: "+(r.value||"—")+" | Method: "+(r.method||"—")+" | Position: "+(r.position||"—");
+ const envText="Natural: "+(e.natural||"Not used")+" | Artificial: "+(e.artificial||"Classroom")+" | Technological: "+(e.technological||"Not used");
+ return '<h2>ZamBright Academy — '+(isOBC?"OBC/OBE":"CBC")+' Lesson Plan</h2>'+localMeta+
+  '<dl>'+
+  field("Topic / Sub-topic",s.topic+" / "+s.subtopic)+
+  field(isOBC?"Specific Outcome(s) (L.S.B.A.T.)":"Specific Competence(s)",s.code+" — "+s.competence)+
+  field("General Competences",(p.generalCompetences||[]).join(", "))+
+  field("Lesson Goal",p.goal)+
+  field("Methodology",p.methodology||"Question and answer, group discussion, guided inquiry")+
+  field("Rationale",ratText)+
+  field(isOBC?"Pre-requisite Knowledge / Skills":"Prior Knowledge",p.priorKnowledge)+
+  (isOBC?"":field("Learning Environment",envText))+
+  field("Teaching & Learning Materials",materials)+
+  field("Expected Standard",s.standard)+
+  '</dl>'+
+  '<p><strong>References:</strong> <a href="'+esc(s.source)+'" target="_blank" rel="noopener">Official CDC syllabus, PDF p. '+esc(s.page||"")+'</a>; <a href="https://library.cdcrepository.info/resource.php?id=551&download=1" target="_blank" rel="noopener">CDC Sample Lesson Plan Format</a>.</p>'+
+  '<h3>Lesson Development Table</h3>'+
+  table(["Stage & Time","Teacher's Role / Activities","Learners' Role / Activities","Assessment Criteria"],(p.stages||[]).map(x=>[x.name+" ("+x.minutes+" min)",x.teacher,x.learners,x.criteria]))+
+  '<h3>Key Teaching Notes (Chalkboard Notes)</h3>'+textList(p.teachingNotes)+
+  '<h3>Class Exercise / Assessment</h3><p>'+esc(p.exercise||"")+'</p><p><strong>Expected Answer / Marking Guide (Teacher):</strong> '+esc(p.exerciseAnswer||"")+'</p>'+
+  '<h3>Homework</h3><p>'+esc(p.homework||"")+'</p><p><strong>Expected Answer / Criteria (Teacher):</strong> '+esc(p.homeworkAnswer||"")+'</p>'+
+  '<h3>Lesson Evaluation</h3>'+
+  '<p><strong>Successes of the lesson:</strong> ___________________________________________________________</p>'+
+  '<p><strong>Challenges of the lesson:</strong> ___________________________________________________________</p>'+
+  '<p><strong>Follow-up Action:</strong> ___________________________________________________________</p>'+
+  '<p class="hint">Draft generated with '+esc(d.validation?.model||"AI")+' and checked against official CDC/MoE structure. Review before teaching.</p>';
 }
 let lessonResume=null;
 function loadLessonResume(key){
@@ -204,8 +234,11 @@ $("groqGenerate").onclick=async()=>{
  
  const rowId=selectedRow.id,docId=doc.id,activityIndex=Number($("sourceActivity").value),duration=Number(val("duration"));
  if(val("date")&&val("date").slice(0,4)!==val("year")){$("groqStatus").textContent="Lesson date and academic year must agree.";return}
- const localMeta=meta()+'<p><strong>Date:</strong> '+esc(val("date")||"________")+' · <strong>Class:</strong> '+esc(val("classSection")||"________")+' · <strong>Duration:</strong> '+duration+' minutes · <strong>Learners:</strong> '+esc(val("classSize")||"45 (suggested)")+'</p>';
- const payload={id:rowId,docId,form:currentForm(),activityIndex,duration,classSize:Number(val("classSize"))||45,term:val("term"),focus:prepared>=0?selectedFocus()?.title||"":"",environment:val("environment"),materials:selectedPacks().map(x=>x.materials).join("; ")+" "+$("localCustom").value.trim(),prior:val("prior"),adaptation:val("adapt")};
+ const eb=val("enrolledBoys"),eg=val("enrolledGirls"),pb=val("presentBoys"),pg=val("presentGirls");
+ const et=(eb!==""||eg!=="")?String((Number(eb)||0)+(Number(eg)||0)):(val("classSize")||"45");
+ const pt=(pb!==""||pg!=="")?String((Number(pb)||0)+(Number(pg)||0)):"___";
+ const localMeta=meta()+'<p><strong>Date:</strong> '+esc(val("date")||"________")+' &nbsp; <strong>Class:</strong> '+esc(val("classSection")||"________")+' &nbsp; <strong>Time:</strong> '+esc(val("startTime")||"________")+' &nbsp; <strong>Duration:</strong> '+duration+' min<br><strong>Enrolled:</strong> Boys: '+esc(eb||"___")+' &nbsp; Girls: '+esc(eg||"___")+' &nbsp; Total: '+esc(et)+' &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Present:</strong> Boys: '+esc(pb||"___")+' &nbsp; Girls: '+esc(pg||"___")+' &nbsp; Total: '+esc(pt)+'</p>';
+ const payload={curriculum:$("curriculumMode")?.value||"cbc",id:rowId,docId,form:currentForm(),activityIndex,duration,classSize:Number(et)||Number(val("classSize"))||45,term:val("term"),focus:prepared>=0?selectedFocus()?.title||"":"",environment:val("environment"),materials:selectedPacks().map(x=>x.materials).join("; ")+" "+$("localCustom").value.trim(),prior:val("prior"),adaptation:val("adapt")};
  aiBusy=true;updateAI();$("groqStatus").textContent="Generating lesson and checking quality. If the free AI reaches a short usage limit, the app will pause and resume this request automatically. Keep this page open.";$("result").hidden=true;
  try{
   const key=JSON.stringify(payload),sameSelection=()=>mode==="lesson"&&selectedRow?.id===rowId&&doc?.id===docId&&Number($("sourceActivity").value)===activityIndex&&Number(val("duration"))===duration;
@@ -243,8 +276,8 @@ $("groqGenerate").onclick=async()=>{
   if(!response.ok||!d.validation?.structure||!d.validation?.review||!d.plan)throw Error((d.error||"AI generation failed.")+(Array.isArray(d.issues)?" "+d.issues.join("; "):""));
   if(mode!=="lesson"||selectedRow?.id!==rowId||doc?.id!==docId||Number($("sourceActivity").value)!==activityIndex){$("groqStatus").textContent="Selection changed. Generate again for the new selection.";return}
   $("output").innerHTML=renderAIPlan(d,localMeta);lastDraft=$("output").innerHTML;lastMode="lesson";$("result").hidden=false;
-  window.zbTeachingAids?.show(d);
-  $("groqStatus").textContent="Passed automated timing, completeness and AI review. Read and verify before teaching.";$("result").scrollIntoView({behavior:"smooth"});
+  window.zbTeachingAids?.clear();
+  $("groqStatus").textContent="Ready — simplified to official Zambian CDC/MoE 5-stage format. Review before teaching.";$("result").scrollIntoView({behavior:"smooth"});
  }catch(e){$("groqStatus").textContent=e.message||"AI generation failed. No plan accepted."}
  finally{aiBusy=false;updateAI()}
 };
