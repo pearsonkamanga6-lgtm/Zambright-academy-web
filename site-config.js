@@ -8,10 +8,10 @@ window.ZAMBRIGHT_CONFIG = Object.freeze({
 });
 
 window.ZAMBRIGHT_PAY = Object.freeze({
-  airtelNumber: "0973 731 979",
-  airtelName: "PEARSON KAMANGA",
-  mtnNumber: "0963 790 963",
-  mtnName: "PEARSON KAMANGA"
+  airtelNumber: "0976 888 339",
+  airtelName: "TIONE KAMANGA",
+  mtnNumber: "0964 069 849",
+  mtnName: "TIONE KAMANGA"
 });
 
 window.ZAMBRIGHT_OWNERS = Object.freeze([
