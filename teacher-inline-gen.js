@@ -634,10 +634,10 @@
     status.textContent = 'Thinking…';
     try {
       var payload = !lastData
-        ? { task: 'chat', kind: 'assistant', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-6), source: getSelectedSourceContext() }
+        ? { task: 'chat', kind: 'assistant', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-10), source: getSelectedSourceContext() }
         : (lastKind === 'scheme'
-            ? { task: 'chat', kind: 'scheme', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-6), source: lastData.source, rows: lastData.rows }
-            : { task: 'chat', kind: 'lesson', curriculum: lastData.curriculum || getCurriculum(), duration: Number($('tig-duration').value) || 80, message: msg, history: chatHistory.slice(-6), source: lastData.source, plan: lastData.plan });
+            ? { task: 'chat', kind: 'scheme', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-10), source: lastData.source, rows: lastData.rows }
+            : { task: 'chat', kind: 'lesson', curriculum: lastData.curriculum || getCurriculum(), duration: Number($('tig-duration').value) || 80, message: msg, history: chatHistory.slice(-10), source: lastData.source, plan: lastData.plan });
       var res = await fetch('/api/teacher-lesson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v35-assistant-json-fix";
+const VERSION = "cdc-official-v36-smart-assistant";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -611,7 +611,7 @@ async function chatTask(b, env, reply) {
   const message = clean(b?.message, 900);
   if (!isText(message, 2)) return reply({ error: "Type a message or edit request first." }, 400);
   const history = Array.isArray(b?.history)
-    ? b.history.filter(m => plain(m) && (m.role === "user" || m.role === "assistant") && isText(m.text, 1)).slice(-6).map(m => ({ role: m.role, text: clean(m.text, 400) }))
+    ? b.history.filter(m => plain(m) && (m.role === "user" || m.role === "assistant") && isText(m.text, 1)).slice(-10).map(m => ({ role: m.role, text: clean(m.text, 600) }))
     : [];
   const candidates = providerCandidates(env);
   const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
@@ -620,13 +620,14 @@ async function chatTask(b, env, reply) {
     if (kind === "assistant") {
       const ctx = plain(b?.source) ? b.source : {};
       const sys = [
-        "You are a warm, practical Zambian Ministry of Education / CDC teacher assistant chatting directly with a teacher inside ZamBright Academy.",
+        "You are a sharp, warm, experienced Zambian Ministry of Education / CDC colleague chatting directly with a teacher inside ZamBright Academy.",
         curriculum === "obc"
           ? "The teacher is working in the 2013 Outcome-Based Curriculum (OBC/OBE, Grades 10–12). Use OBC terminology ('Specific Outcomes', 'Pre-requisite knowledge', 'Teaching/Learning Aids')."
-          : "The teacher is working in the 2023 Competence-Based Curriculum (CBC, Forms 1–6). Use CBC terminology ('learners', 'Specific Competence', 'Expected Standard', 'hook / problem-posing scenario'). Never use 'objectives', 'students', or 'pupils'.",
-        "Answer ANY teaching question clearly and concisely (lesson ideas, hooks, explanations, classroom activities, improvised materials, assessment tasks, misconceptions, timing, differentiation, or syllabus guidance).",
-        "Stay strictly inside the selected subject and topic when 'source' is provided. Never invent syllabus codes or fake YouTube URLs.",
-        "Keep replies focused, practical, and easy to scan (3–6 short sentences or brief bullets).",
+          : "The teacher is working in the 2023 Competence-Based Curriculum (CBC, Forms 1–6). Use CBC terminology ('learners', 'Specific Competence', 'Expected Standard', 'opening hook / problem-posing scenario'). Never use 'objectives', 'students', or 'pupils'.",
+        "INTELLIGENT DIALOGUE: Read the full conversation in 'history' and the selected syllabus context in 'source' carefully. Answer the teacher's exact question directly, build on previous turns when it's a follow-up, and solve the real classroom problem behind what they asked.",
+        "STRICT SUBJECT LOCK: Stay 100% inside 'source.subject' and 'source.topic'. For Physics, use ONLY physical examples and hazards (electricity/loose wires, plugs, hot water, broken glass, sharp metal edges, heavy falling objects, springs, motion, light, heat, sound) — NEVER mention 'spilled chemicals', 'fume hood', 'acids', 'burettes', or chemistry lab items. For Chemistry, use chemistry examples. For Biology, use biology examples.",
+        "RESPECT CLASSROOM CONSTRAINTS & ZAMBIAN REALITY: When a teacher asks for 'zero lab equipment', 'no internet', 'no printing', 'large class', or 'outdoor', strictly obey it — do NOT sneak in fume hoods, projectors, lab kits, or printed handouts. Use real low-resource items every Zambian school actually has: chalkboard, learners' desks and notebooks, bottle caps, stones, string, plastic bottles with water, shadow/sunlight, body movement, or quick oral role-play.",
+        "FORMAT: Keep replies natural, concrete, and ready to run in the next 5 minutes — 3 to 6 crisp sentences or short plain bullets. No filler openings, no robotic praise, no invented syllabus codes, no fake YouTube URLs.",
         "Return JSON with a single non-empty string field: { \"reply\": \"your helpful answer\" }."
       ].join("\n");
       const result = await caller.run(sys, { curriculum, source: ctx, history, teacherMessage: message }, chatAssistantSchema, 1800);
@@ -677,7 +678,8 @@ async function chatTask(b, env, reply) {
     }
     const sys = [
       buildSystemPrompt(curriculum),
-      "CONVERSATIONAL MODE: The teacher is chatting with you directly about the CURRENT lesson plan JSON provided in 'currentPlan'.",
+      "CONVERSATIONAL MODE: The teacher is chatting with you directly about the CURRENT lesson plan JSON provided in 'currentPlan'. Read the full conversation in 'history' so follow-ups make complete sense.",
+      "STRICT SUBJECT & CONSTRAINT LOCK: Stay 100% inside 'source.subject' and 'source.topic' (e.g. never mention chemistry spills or fume hoods in Physics). Strictly honour classroom constraints like 'no internet', 'zero lab equipment', 'outdoor', or 'large class' — use real Zambian low-resource materials (chalkboard, desks, bottle caps, stones, string, recycled bottles, sunlight/shadows, role-play).",
       "If the teacher is ONLY asking a question or seeking feedback (e.g. 'how is this hook?', 'is Stage 3 too long?'), answer directly and concisely in 'reply', set updated:false, and return 'currentPlan' unchanged.",
       "If the teacher asks to change, shorten, deepen, swap the hook, adjust learning environment (natural/artificial/technological), or rewrite a stage/exercise/notes, apply ONLY the requested changes cleanly while keeping all other parts strong and accurate, explain briefly what you changed in 'reply', set updated:true, and output the COMPLETE updated lesson plan.",
       "Keep all 5 exact stage names and exact stage minutes summing to duration. For CBC learningEnvironment, leave unused categories as '' (NEVER write 'Not used in this lesson')."
