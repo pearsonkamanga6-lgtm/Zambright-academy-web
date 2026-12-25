@@ -522,6 +522,62 @@ export function validateSkim(result) {
   return plain(result) && isText(result.summary, 10) && result.summary.length <= 2200 && list(result.points, 1, 12, x => isText(x, 5) && x.length <= 800) && list(result.limitations, 0, 8, x => isText(x, 3) && x.length <= 800);
 }
 
+export function validateHooks(result) {
+  return plain(result) && list(result.hooks, 3, 3, h => plain(h) && isText(h.style, 3) && isText(h.title, 3) && isText(h.text, 20) && h.text.length <= 600);
+}
+
+async function hooksTask(b, env, request, reply) {
+  const form = Number(b?.form), activityIndex = Number(b?.activityIndex || 0);
+  const id = clean(b?.id, 100), docId = clean(b?.docId, 40);
+  const previousHooks = Array.isArray(b?.previousHooks) ? b.previousHooks.map(x => clean(String(x || ""), 350)).filter(Boolean).slice(0, 12) : [];
+  if (!Number.isInteger(form) || form < 1 || form > 6 || !Number.isInteger(activityIndex) || activityIndex < 0 || !id || !docId) {
+    return reply({ error: "Select a valid subject, form, competence and activity first." }, 400);
+  }
+  let doc, row;
+  try {
+    const a = await env.ASSETS.fetch(new URL("/curriculum-bank-v2.json", request.url));
+    if (!a.ok) throw Error("bank");
+    doc = (await a.json()).documents.find(d => d.id === docId);
+    row = doc?.rows.find(r => r.id === id && r.form === form);
+  } catch {
+    return reply({ error: "Curriculum source unavailable." }, 503);
+  }
+  if (!row || !row.activities?.[activityIndex]) {
+    return reply({ error: "This syllabus entry needs source verification." }, 422);
+  }
+  const source = {
+    subject: doc.subject,
+    form,
+    topic: row.topic,
+    subtopic: row.subtopic,
+    code: row.code,
+    competence: row.competence,
+    standard: row.standard,
+    activity: row.activities[activityIndex].text
+  };
+  const candidates = providerCandidates(env);
+  const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
+  const prompt = [
+    "You are a Zambian CDC teacher assistant creating 3 DISTINCT, vivid, classroom-ready CBC Opening Hooks (2023 ZECF) for the supplied subject, topic, sub-topic, specific competence, and activity.",
+    "Give EXACTLY 3 different angles:",
+    "1. style: 'Everyday Zambian Scenario' — relatable local Zambian home/school/market/community situation.",
+    "2. style: 'Problem / Dilemma' — a tricky decision, mistake, or urgent challenge learners must think through.",
+    "3. style: 'Observation / Phenomenon' — a surprising real-world observation or short demonstration that sparks curiosity.",
+    "Each 'text' must be 2–3 sentences ending with an open-ended thinking question (NOT a recall definition question).",
+    "Keep every hook STRICTLY locked to the selected SUBJECT and TOPIC (e.g. in Physics, NEVER mention mixing acids — use physical apparatus/electricity/motion/heat/water/light).",
+    "Use 'learners' (never 'students' or 'pupils'). Do NOT give away the answer or lecture definitions.",
+    "If 'previousHooks' are provided, make ALL 3 hooks completely fresh and DIFFERENT from every item in 'previousHooks'."
+  ].join("\n");
+  try {
+    const result = await caller.run(prompt, { source, previousHooks }, hooksSchema, 900);
+    if (!validateHooks(result)) return reply({ error: "Could not generate 3 valid hooks. Please try again." }, 422);
+    return reply({ task: "hooks", hooks: result.hooks, model: caller.lastModel });
+  } catch (e) {
+    if (e.status === 429) return reply({ error: "AI providers are temporarily rate limited. Try again in a moment.", retryAfter: Math.max(2, Math.ceil(Number(e.retry) || 62)) }, 429);
+    return reply({ error: "Could not generate hooks right now. Please try again.", diagnostic: e.providerCode || "provider_failed" }, 502);
+  }
+}
+
 async function curriculumTask(b, env, request, reply) {
   const task = b.task, form = Number(b.form), docId = clean(b.docId, 40), week = Number(b.week), periods = Number(b.periods);
   const ids = task === "skim" ? [clean(b.id, 100)] : Array.isArray(b.ids) ? b.ids.map(x => clean(x, 100)) : [];
