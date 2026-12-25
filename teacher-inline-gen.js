@@ -350,7 +350,8 @@
           duration: dur,
           classSize: (eb + eg) > 0 ? (eb + eg) : 45,
           term: $('tig-term').value || 'Term 1',
-          selectedHook: (getCurriculum() === 'cbc' && $('tig-hook-input')) ? ($('tig-hook-input').value || '').trim() : ''
+          selectedHook: (getCurriculum() === 'cbc' && $('tig-hook-input')) ? ($('tig-hook-input').value || '').trim() : '',
+          teacherPreferences: chatHistory.slice(-10)
         };
       }
 
@@ -362,11 +363,22 @@
       var d = await res.json();
       if (!res.ok) throw Error(d.error || ('Generation failed (HTTP ' + res.status + ')'));
 
+      var hadPreChat = chatHistory.length > 0;
       lastKind = schemeMode ? 'scheme' : 'lesson';
       lastData = d;
-      chatHistory = [];
-      chatCount = 0;
-      resetChatUI();
+      if (hadPreChat && !schemeMode) {
+        chatHistory.push({ role: 'assistant', text: 'I generated your lesson plan above using all the ideas and preferences we discussed in this chat.' });
+        refreshChatChips();
+        appendChatBubble('assistant', 'Your lesson plan is ready above — I integrated our discussion into it. Tell me if you want to adjust anything else.', true);
+        if ($('tig-chat-status')) {
+          $('tig-chat-status').style.color = '#0E6B38';
+          $('tig-chat-status').textContent = 'Integrated into lesson plan above!';
+        }
+      } else {
+        chatHistory = [];
+        chatCount = 0;
+        resetChatUI();
+      }
       lastHtml = schemeMode ? renderSchemeHTML(d) : renderLessonHTML(d);
       out.innerHTML = lastHtml;
       if (!schemeMode && d.curriculum === 'cbc' && d.plan && d.plan.hook && seenHooks.indexOf(d.plan.hook) === -1) {
@@ -620,6 +632,18 @@
     var msg = (inp && inp.value || '').trim();
     if (!msg) return;
     setChatPanelOpen(true);
+    // If the teacher approves and asks to build/generate the lesson plan directly from the chat box
+    var wantsGenerate = !lastData && !isSchemeMode() && /\b(make|generate|create|build|write|produce|put\s+it\s+in)\b.{0,30}\b(lesson\s*plan|plan)\b/i.test(msg);
+    if (wantsGenerate) {
+      inp.value = '';
+      autoSizeChatInput();
+      appendChatBubble('user', msg, false);
+      chatHistory.push({ role: 'user', text: msg });
+      status.style.color = '#0B2A5B';
+      status.textContent = 'Building your lesson plan with our ideas…';
+      await generateNow();
+      return;
+    }
     if (chatCount >= MAX_CHAT) {
       status.style.color = '#92400e';
       status.textContent = 'You reached the ' + MAX_CHAT + '-message limit for this chat. Click "New chat" to start fresh.';

@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v36-smart-assistant";
+const VERSION = "cdc-official-v37-chat-to-plan-integration";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -879,6 +879,12 @@ export async function onRequest({ request, env }) {
   };
   const alloc = stageAllocation(duration);
   const classSize = Math.min(150, Math.max(1, Math.round(Number(b.classSize) || 45)));
+  const teacherPreferences = Array.isArray(b?.teacherPreferences)
+    ? b.teacherPreferences
+        .filter(m => plain(m) && (m.role === "user" || m.role === "assistant") && isText(m.text, 1))
+        .slice(-10)
+        .map(m => ({ role: m.role, text: clean(m.text, 600) }))
+    : [];
   const context = {
     curriculum,
     duration,
@@ -889,14 +895,19 @@ export async function onRequest({ request, env }) {
     environment: clean(b.environment, 120),
     materials: clean(b.materials, 700),
     priorKnowledge: clean(b.prior, 180),
-    selectedHook: curriculum === "cbc" ? clean(b.selectedHook, 600) : ""
+    selectedHook: curriculum === "cbc" ? clean(b.selectedHook, 600) : "",
+    teacherPreferences
   };
 
   const candidates = providerCandidates(env);
   const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
-  const sysPrompt = buildSystemPrompt(curriculum) + (curriculum === "cbc" && context.selectedHook
-    ? "\nIMPORTANT: The teacher has chosen this exact opening Hook. Use 'context.selectedHook' VERBATIM as the 'hook' field and build Stage 1 (Introduction) directly around it."
-    : "");
+  const sysPrompt = buildSystemPrompt(curriculum)
+    + (curriculum === "cbc" && context.selectedHook
+      ? "\nIMPORTANT: The teacher has chosen this exact opening Hook. Use 'context.selectedHook' VERBATIM as the 'hook' field and build Stage 1 (Introduction) directly around it."
+      : "")
+    + (teacherPreferences.length
+      ? "\nIMPORTANT — INTEGRATE TEACHER'S APPROVED CHAT IDEAS: Before generating, the teacher discussed and adjusted preferences in 'context.teacherPreferences'. You MUST weave ALL approved activities, role-plays, hooks, class-size adaptations, timing adjustments, material/equipment constraints (e.g. 'zero lab equipment', 'only the chalkboard', 'outdoor', 'no internet'), and closing checks DIRECTLY into the actual 5-stage lesson plan (Hook, Stage 1–5, Materials, Learning Environment, Chalkboard Notes, Exercise, Homework) — while preserving the official syllabus competence, Expected Standard, exact 5 stage names/minutes, and subject accuracy."
+      : "");
 
   let plan = null, issues = [], genModel = MODEL;
   try {
