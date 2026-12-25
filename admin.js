@@ -251,6 +251,12 @@
            wa.href="https://wa.me/"+waNum+"?text="+encodeURIComponent("Hello from ZamBright Academy regarding your message: "+(r.subject||""));
            wa.textContent="Reply on WhatsApp";
            btns.append(wa);
+           const sms=document.createElement("a");
+           sms.className="button secondary";
+           sms.style.textDecoration="none";
+           sms.href="sms:+"+waNum+"?body="+encodeURIComponent("Hello from ZamBright Academy regarding your request: "+(r.subject||""));
+           sms.textContent="Reply by SMS";
+           btns.append(sms);
          }
        }
        if(r.contact_email){
@@ -261,6 +267,35 @@
          ml.textContent="Reply by email";
          btns.append(ml);
        }
+       const replyBtn=document.createElement("button");
+       replyBtn.type="button";
+       replyBtn.className="button secondary";
+       replyBtn.textContent="Reply in app";
+       const replyWrap=document.createElement("div");
+       replyWrap.style.cssText="display:none;margin-top:8px;gap:8px;align-items:flex-end;flex-wrap:wrap";
+       const replyInp=document.createElement("textarea");
+       replyInp.rows=2;
+       replyInp.placeholder="Type your note / reply for this request…";
+       replyInp.value=r.admin_reply||"";
+       replyInp.style.cssText="flex:1;min-width:220px;min-height:60px";
+       const saveReply=document.createElement("button");
+       saveReply.type="button";
+       saveReply.className="button gold";
+       saveReply.textContent="Save reply";
+       saveReply.addEventListener("click",async()=>{
+         const txt=(replyInp.value||"").trim();
+         if(!txt)return;
+         saveReply.disabled=true;
+         const u=await client.from("zambright_requests").update({admin_reply:txt,status:r.status==="done"?"done":"in_progress"}).eq("id",r.id);
+         if(u.error){notify(u.error.message||"Could not save reply.","error");saveReply.disabled=false;return;}
+         notify("Reply saved.","ok");
+         loadRequests();
+       });
+       replyWrap.append(replyInp,saveReply);
+       replyBtn.addEventListener("click",()=>{
+         replyWrap.style.display=replyWrap.style.display==="none"?"flex":"none";
+       });
+       btns.append(replyBtn);
        if(r.status!=="in_progress"&&r.status!=="done"){
          const ip=document.createElement("button");
          ip.type="button";
@@ -287,7 +322,29 @@
          });
          btns.append(dn);
        }
-       card.append(h,msgP,meta,btns);
+       if(currentRole.isPrimary){
+         const del=document.createElement("button");
+         del.type="button";
+         del.className="button danger";
+         del.textContent="Delete";
+         del.addEventListener("click",async()=>{
+           if(!confirm("Delete this request message?"))return;
+           del.disabled=true;
+           const d=await client.rpc("owner_delete_request",{p_id:r.id});
+           if(d.error){notify(d.error.message||"Could not delete.","error");del.disabled=false;return;}
+           notify("Request deleted.","ok");
+           loadRequests();
+         });
+         btns.append(del);
+       }
+       card.append(h,msgP);
+       if(r.admin_reply){
+         const rep=document.createElement("p");
+         rep.style.cssText="background:#E8F8EE;color:#0E6B38;padding:8px 10px;border-radius:8px;font-size:12.5px;margin:6px 0";
+         rep.textContent="Saved reply: "+r.admin_reply;
+         card.append(rep);
+       }
+       card.append(meta,btns,replyWrap);
        host.append(card);
      });
    }catch(e){
