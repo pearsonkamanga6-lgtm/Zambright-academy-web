@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v37-chat-to-plan-integration";
+const VERSION = "cdc-official-v38-scheme-chat-integration";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -789,7 +789,17 @@ async function curriculumTask(b, env, request, reply) {
       return reply({ task, source, result, validation: { sourceGrounded: true, teacherReviewRequired: true, model: caller.lastModel } });
     }
     const term = clean(b.term, 20);
-    const result = await caller.run("You are a Zambia CBC scheme-of-work assistant. Preserve exact specific competence, expected standard and learning activity text from the supplied extract. For each row provide concise suggested resources (with local alternatives), observable assessment evidence, learning environment, and brief teacher notes. Use only supplied row IDs.", { subject: doc.subject, form, term, week, periods, records }, schemeSchema, Math.min(4000, 800 + records.length * 200));
+    const teacherPreferences = Array.isArray(b?.teacherPreferences)
+      ? b.teacherPreferences
+          .filter(m => plain(m) && (m.role === "user" || m.role === "assistant") && isText(m.text, 1))
+          .slice(-10)
+          .map(m => ({ role: m.role, text: clean(m.text, 600) }))
+      : [];
+    const schemeSys = "You are a Zambia CBC scheme-of-work assistant. Preserve exact specific competence, expected standard and learning activity text from the supplied extract. For each row provide concise suggested resources (with local alternatives), observable assessment evidence, learning environment, and brief teacher notes. Use only supplied row IDs."
+      + (teacherPreferences.length
+        ? "\nIMPORTANT — INTEGRATE TEACHER'S APPROVED CHAT IDEAS: Before generating, the teacher discussed preferences in 'teacherPreferences'. Weave ALL approved priorities (e.g. zero lab equipment, locally available improvised resources, outdoor activities, large class strategies, practical assessments, environment, notes) directly into every row's resources, assessment, environment, and teacherNotes while staying strictly inside the selected subject."
+        : "");
+    const result = await caller.run(schemeSys, { subject: doc.subject, form, term, week, periods, records, teacherPreferences }, schemeSchema, Math.min(4000, 800 + records.length * 200));
     if (!validateSchemeRows(result, records)) return reply({ error: "The AI scheme did not include a complete row for every selected competence." }, 422);
     const byId = new Map(result.rows.map(r => [r.id, r]));
     return reply({ task, source: { subject: doc.subject, form, term, pdf: doc.pdf }, rows: records.map((r, i) => ({ week: week + i, periods, ...r, suggestions: byId.get(r.id) })), validation: { sourceGrounded: true, teacherReviewRequired: true, model: caller.lastModel } });

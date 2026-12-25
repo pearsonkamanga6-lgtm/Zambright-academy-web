@@ -332,7 +332,8 @@
           ids: ids,
           week: Number($('tig-week').value) || 1,
           periods: Number($('tig-periods').value) || 4,
-          term: $('tig-term').value || 'Term 1'
+          term: $('tig-term').value || 'Term 1',
+          teacherPreferences: chatHistory.slice(-10)
         };
       } else {
         var rowId = $('tig-competence').value;
@@ -366,13 +367,14 @@
       var hadPreChat = chatHistory.length > 0;
       lastKind = schemeMode ? 'scheme' : 'lesson';
       lastData = d;
-      if (hadPreChat && !schemeMode) {
-        chatHistory.push({ role: 'assistant', text: 'I generated your lesson plan above using all the ideas and preferences we discussed in this chat.' });
+      if (hadPreChat) {
+        var docLabel = schemeMode ? 'Scheme of Work' : 'lesson plan';
+        chatHistory.push({ role: 'assistant', text: 'I generated your ' + docLabel + ' above using all the ideas and preferences we discussed in this chat.' });
         refreshChatChips();
-        appendChatBubble('assistant', 'Your lesson plan is ready above — I integrated our discussion into it. Tell me if you want to adjust anything else.', true);
+        appendChatBubble('assistant', 'Your ' + docLabel + ' is ready above — I integrated our discussion into it. Tell me if you want to adjust anything else.', true);
         if ($('tig-chat-status')) {
           $('tig-chat-status').style.color = '#0E6B38';
-          $('tig-chat-status').textContent = 'Integrated into lesson plan above!';
+          $('tig-chat-status').textContent = 'Integrated into ' + docLabel + ' above!';
         }
       } else {
         chatHistory = [];
@@ -632,15 +634,16 @@
     var msg = (inp && inp.value || '').trim();
     if (!msg) return;
     setChatPanelOpen(true);
-    // If the teacher approves and asks to build/generate the lesson plan directly from the chat box
-    var wantsGenerate = !lastData && !isSchemeMode() && /\b(make|generate|create|build|write|produce|put\s+it\s+in)\b.{0,30}\b(lesson\s*plan|plan)\b/i.test(msg);
-    if (wantsGenerate) {
+    // If the teacher approves and asks to build/generate the lesson plan or scheme of work directly from the chat box
+    var wantsLesson = !lastData && !isSchemeMode() && /\b(make|generate|create|build|write|produce|put\s+it\s+in)\b.{0,30}\b(lesson\s*plan|plan)\b/i.test(msg);
+    var wantsScheme = !lastData && isSchemeMode() && /\b(make|generate|create|build|write|produce|put\s+it\s+in)\b.{0,30}\b(scheme|scheme\s+of\s+work)\b/i.test(msg);
+    if (wantsLesson || wantsScheme) {
       inp.value = '';
       autoSizeChatInput();
       appendChatBubble('user', msg, false);
       chatHistory.push({ role: 'user', text: msg });
       status.style.color = '#0B2A5B';
-      status.textContent = 'Building your lesson plan with our ideas…';
+      status.textContent = wantsScheme ? 'Building your Scheme of Work with our ideas…' : 'Building your lesson plan with our ideas…';
       await generateNow();
       return;
     }
