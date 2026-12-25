@@ -609,6 +609,14 @@
           <label for="tf-ended" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Where did you end last term? (for Schemes of Work)</label>
           <input id="tf-ended" type="text" placeholder="e.g. Starting Term 1, or stopped at Atomic Structure" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
         </div>
+        <div style="margin-bottom:10px;padding:10px 12px;border:1.2px solid var(--line);border-radius:10px;background:#f8fafc">
+          <label style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px">When does your school have tests?</label>
+          <div id="tf-test-weeks" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer">
+            <input id="tf-teach-during-tests" type="checkbox" style="width:16px;height:16px;accent-color:var(--navy)">
+            <span>We still teach normal lessons during test weeks</span>
+          </label>
+        </div>
         <div style="padding:10px 12px;border:1.2px dashed var(--line-strong);border-radius:10px;background:#f8fafc">
           <label for="tf-timetable-file" style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:4px">Optional: Upload teaching timetable (photo or PDF)</label>
           <input id="tf-timetable-file" type="file" accept="image/*,.pdf" style="font-size:13px;max-width:100%">
@@ -1034,6 +1042,8 @@
               subjects: Array.isArray(p.subjects) && p.subjects.length ? p.subjects : [activeSubj],
               classes: p.classes || '',
               ended: p.ended || '',
+              testWeeks: Array.isArray(p.testWeeks) ? p.testWeeks : [4, 8, 13],
+              teachDuringTests: Boolean(p.teachDuringTests),
               timetableName: p.timetableName || '',
               checked: p.checked && typeof p.checked === 'object' ? p.checked : {}
             };
@@ -1049,6 +1059,8 @@
           subjects: [activeSubj],
           classes: '',
           ended: '',
+          testWeeks: [4, 8, 13],
+          teachDuringTests: false,
           timetableName: '',
           checked: {}
         };
@@ -1090,10 +1102,17 @@
         });
 
         // Step 3: Pacing & Scheme / Lesson Plan cards
-        var termLessons = (Number(tfState.periods) || 4) * 13;
+        var testWks = Array.isArray(tfState.testWeeks) ? tfState.testWeeks : [];
+        var teachingWeeks = tfState.teachDuringTests ? 13 : Math.max(1, 13 - testWks.length);
+        var termLessons = (Number(tfState.periods) || 4) * teachingWeeks;
+        var testNote = testWks.length
+          ? (tfState.teachDuringTests
+            ? ' · Tests in Wk ' + testWks.join(', ') + ' (teaching continues)'
+            : ' · Skipping test Wk ' + testWks.join(', '))
+          : '';
         var endedNote = tfState.ended ? ' · Continuing from: "' + tfState.ended + '"' : '';
         document.getElementById('tf-pace-summary').textContent =
-          (tfState.periods || 4) + ' periods/week × ~13 weeks ≈ ' + termLessons + ' lessons this term' + endedNote + '.';
+          (tfState.periods || 4) + ' periods/week × ' + teachingWeeks + ' teaching weeks ≈ ' + termLessons + ' lessons' + testNote + endedNote + '. You can also generate a lesson plan for any single day.';
 
         var planHost = document.getElementById('tf-planning-cards');
         planHost.textContent = '';
@@ -1169,6 +1188,30 @@
         updateTFBadge();
       }
 
+      function renderTFTestWeeks() {
+        var host = document.getElementById('tf-test-weeks');
+        if (!host) return;
+        host.textContent = '';
+        var opts = [4, 8, 12, 13];
+        opts.forEach(function (wk) {
+          var active = tfState.testWeeks.indexOf(wk) !== -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-sm' + (active ? ' solid' : '');
+          btn.textContent = (active ? '✓ ' : '+ ') + 'Week ' + wk;
+          btn.addEventListener('click', function () {
+            var idx = tfState.testWeeks.indexOf(wk);
+            if (idx === -1) tfState.testWeeks.push(wk);
+            else tfState.testWeeks.splice(idx, 1);
+            tfState.testWeeks.sort(function (a, b) { return a - b; });
+            saveTF();
+            renderTFTestWeeks();
+            renderTFDerived();
+          });
+          host.appendChild(btn);
+        });
+      }
+
       function renderTeachingFile() {
         tfState = loadTF();
         document.getElementById('tf-name').value = tfState.name;
@@ -1178,6 +1221,8 @@
         document.getElementById('tf-periods').value = String(tfState.periods);
         document.getElementById('tf-classes').value = tfState.classes;
         document.getElementById('tf-ended').value = tfState.ended;
+        var tdt = document.getElementById('tf-teach-during-tests');
+        if (tdt) tdt.checked = Boolean(tfState.teachDuringTests);
         document.getElementById('tf-timetable-status').textContent = tfState.timetableName
           ? 'Uploaded: ' + tfState.timetableName + ' (saved in this file checklist)'
           : 'No file uploaded yet — using your weekly periods above.';
@@ -1193,6 +1238,7 @@
         });
 
         renderTFSubjectPicks();
+        renderTFTestWeeks();
         renderTFDerived();
         renderTFChecklist();
       }
@@ -1239,9 +1285,15 @@
 
       function printRecordOfWork() {
         var subjects = (tfState.subjects.length ? tfState.subjects : ['________']).join(', ');
+        var testWks = Array.isArray(tfState.testWeeks) ? tfState.testWeeks : [];
         var rows = '';
         for (var w = 1; w <= 13; w++) {
-          rows += '<tr><td style="height:36px">' + w + '</td><td></td><td></td><td></td><td></td><td></td></tr>';
+          var isTest = testWks.indexOf(w) !== -1;
+          if (isTest && !tfState.teachDuringTests) {
+            rows += '<tr style="background:#fff8e3"><td style="height:36px"><strong>' + w + '</strong></td><td><strong>TEST WEEK</strong> — Assessment &amp; marking (no regular lesson)</td><td>Test papers / marking key</td><td>Formal Test / Assessment</td><td></td><td></td></tr>';
+          } else {
+            rows += '<tr><td style="height:36px">' + w + (isTest ? ' (Test)' : '') + '</td><td></td><td></td><td></td><td></td><td></td></tr>';
+          }
         }
         var html = '<h1>REPUBLIC OF ZAMBIA — MINISTRY OF EDUCATION</h1>' +
           '<h2>WEEKLY RECORD OF WORK</h2>' +
@@ -1514,6 +1566,11 @@
         tfState.subjects = list.length ? [list[0]] : [];
         saveTF();
         renderTFSubjectPicks();
+        renderTFDerived();
+      });
+      document.getElementById('tf-teach-during-tests').addEventListener('change', function () {
+        tfState.teachDuringTests = this.checked;
+        saveTF();
         renderTFDerived();
       });
       document.getElementById('tf-timetable-file').addEventListener('change', function () {
