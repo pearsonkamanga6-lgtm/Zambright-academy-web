@@ -7,8 +7,13 @@
   var currentRows = [];
   var lastHtml = '';
   var lastKind = 'lesson';
+  var lastData = null;
   var busy = false;
   var hookBusy = false;
+  var chatBusy = false;
+  var chatHistory = [];
+  var chatCount = 0;
+  var MAX_CHAT = 10;
   var seenHooks = [];
 
   function $(id) { return document.getElementById(id); }
@@ -358,6 +363,10 @@
       if (!res.ok) throw Error(d.error || ('Generation failed (HTTP ' + res.status + ')'));
 
       lastKind = schemeMode ? 'scheme' : 'lesson';
+      lastData = d;
+      chatHistory = [];
+      chatCount = 0;
+      resetChatUI();
       lastHtml = schemeMode ? renderSchemeHTML(d) : renderLessonHTML(d);
       out.innerHTML = lastHtml;
       if (!schemeMode && d.curriculum === 'cbc' && d.plan && d.plan.hook && seenHooks.indexOf(d.plan.hook) === -1) {
@@ -452,6 +461,184 @@
     }
   }
 
+  async function checkHook() {
+    if (hookBusy) return;
+    var btn = $('tig-check-hook');
+    var hStatus = $('tig-hooks-status');
+    var hInput = $('tig-hook-input');
+    var fb = $('tig-hook-feedback');
+    var draft = (hInput && hInput.value || '').trim();
+    var subj = ($('plan-subject') && $('plan-subject').value) || 'Physics';
+    var doc = getDoc(subj);
+    var rowId = $('tig-competence') && $('tig-competence').value;
+    var actIdx = Number(($('tig-activity') && $('tig-activity').value) || 0);
+    if (!doc || !rowId) {
+      hStatus.hidden = false;
+      hStatus.style.color = '#991B1B';
+      hStatus.textContent = 'Select a subject, form, and specific competence first.';
+      return;
+    }
+    if (draft.length < 6) {
+      hStatus.hidden = false;
+      hStatus.style.color = '#92400e';
+      hStatus.textContent = 'Type your hook idea in the box above first, then click Check / Refine.';
+      if (hInput) hInput.focus();
+      return;
+    }
+    hookBusy = true;
+    btn.disabled = true;
+    if (fb) fb.hidden = true;
+    hStatus.hidden = false;
+    hStatus.style.color = '#0B2A5B';
+    hStatus.textContent = 'Reviewing your hook…';
+    try {
+      var res = await fetch('/api/teacher-lesson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          task: 'hook-check',
+          docId: doc.id,
+          id: rowId,
+          form: getFormNumber(),
+          activityIndex: actIdx,
+          hook: draft
+        })
+      });
+      var d = await res.json();
+      if (!res.ok) throw Error(d.error || 'Could not review hook.');
+      hStatus.hidden = true;
+      var vLink = extractHookVideoLink(d.improvedHook);
+      fb.innerHTML = '<div style="font-weight:700;color:#0B2A5B;margin-bottom:3px">' + esc(d.verdict) + '</div>'
+        + '<div style="margin-bottom:7px">' + esc(d.feedback) + '</div>'
+        + '<div style="padding:7px 9px;background:#fff;border:1px solid #93C5FD;border-radius:8px">'
+        + '<div style="font-size:11.5px;font-weight:700;color:#0E6B38;margin-bottom:2px">Suggested Refined Hook</div>'
+        + '<div>' + esc(d.improvedHook) + '</div>'
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+        + '<button type="button" id="tig-use-refined-hook" style="padding:4px 10px;border:none;border-radius:6px;background:#0E6B38;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Use this hook</button>'
+        + (vLink ? '<a href="' + esc(vLink.url) + '" target="_blank" rel="noopener" style="padding:4px 10px;border:1px solid #0E6B38;border-radius:6px;color:#0E6B38;font-size:12px;font-weight:700;text-decoration:none">' + esc(vLink.label) + '</a>' : '')
+        + '</div></div>';
+      fb.hidden = false;
+      var useBtn = $('tig-use-refined-hook');
+      if (useBtn) {
+        useBtn.addEventListener('click', function () {
+          hInput.value = d.improvedHook;
+          hStatus.hidden = false;
+          hStatus.style.color = '#0E6B38';
+          hStatus.textContent = 'Refined hook applied! Click "Generate Lesson Plan" to build the lesson around it.';
+        });
+      }
+    } catch (e) {
+      hStatus.style.color = '#991B1B';
+      hStatus.textContent = e.message || 'Could not review the hook right now.';
+    } finally {
+      hookBusy = false;
+      btn.disabled = false;
+    }
+  }
+
+  function resetChatUI() {
+    var log = $('tig-chat-log'), status = $('tig-chat-status'), count = $('tig-chat-count'), chips = $('tig-chat-chips');
+    if (log) log.innerHTML = '';
+    if (status) status.textContent = '';
+    if (count) count.textContent = chatCount + ' / ' + MAX_CHAT + ' edits used';
+    if (!chips) return;
+    var items = lastKind === 'scheme'
+      ? ['Use more locally available resources', 'Make assessments more practical', 'Suggest outdoor activities where possible']
+      : (lastData && lastData.curriculum === 'obc'
+          ? ['Shorten the chalkboard summary', 'Add one more worked example in Stage 2', 'Make the exercise slightly harder']
+          : ['Change the hook to an outdoor activity (no internet)', 'Is this hook good for this class?', 'Make Stage 2 more learner-centered', 'Shorten the chalkboard notes']);
+    chips.innerHTML = '';
+    items.forEach(function (txt) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = txt;
+      b.style.cssText = 'padding:5px 9px;border:1px solid #CBD5E1;border-radius:999px;background:#F8FAFC;color:#0B2A5B;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer';
+      b.addEventListener('click', function () {
+        var inp = $('tig-chat-input');
+        if (inp) { inp.value = txt; inp.focus(); }
+      });
+      chips.appendChild(b);
+    });
+  }
+
+  function appendChatBubble(role, text, updated) {
+    var log = $('tig-chat-log');
+    if (!log) return;
+    var wrap = document.createElement('div');
+    var isUser = role === 'user';
+    wrap.style.cssText = 'padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;max-width:92%;'
+      + (isUser ? 'align-self:flex-end;background:#0B2A5B;color:#fff' : 'align-self:flex-start;background:#F1F5F9;color:#0F172A;border:1px solid #E2E8F0');
+    wrap.innerHTML = (updated ? '<div style="font-size:11px;font-weight:700;color:#0E6B38;margin-bottom:2px">Document updated above ✓</div>' : '') + esc(text);
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendChat() {
+    if (chatBusy || !lastData) return;
+    var inp = $('tig-chat-input'), status = $('tig-chat-status'), btn = $('tig-chat-send'), count = $('tig-chat-count');
+    var msg = (inp && inp.value || '').trim();
+    if (!msg) return;
+    if (chatCount >= MAX_CHAT) {
+      status.style.color = '#92400e';
+      status.textContent = 'You reached the ' + MAX_CHAT + '-message limit for this draft. Regenerate to start a fresh chat.';
+      return;
+    }
+    chatBusy = true;
+    btn.disabled = true;
+    inp.value = '';
+    appendChatBubble('user', msg, false);
+    status.style.color = '#0B2A5B';
+    status.textContent = 'Thinking…';
+    try {
+      var payload = lastKind === 'scheme'
+        ? { task: 'chat', kind: 'scheme', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-6), source: lastData.source, rows: lastData.rows }
+        : { task: 'chat', kind: 'lesson', curriculum: lastData.curriculum || getCurriculum(), duration: Number($('tig-duration').value) || 80, message: msg, history: chatHistory.slice(-6), source: lastData.source, plan: lastData.plan };
+      var res = await fetch('/api/teacher-lesson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      var d = await res.json();
+      if (!res.ok) throw Error(d.error || 'Could not update right now.');
+      chatCount++;
+      if (count) count.textContent = chatCount + ' / ' + MAX_CHAT + ' edits used';
+      chatHistory.push({ role: 'user', text: msg });
+      chatHistory.push({ role: 'assistant', text: d.reply });
+      if (d.updated) {
+        if (lastKind === 'scheme' && Array.isArray(d.rows)) {
+          var byId = {};
+          d.rows.forEach(function (r) { byId[r.id] = r; });
+          lastData.rows = lastData.rows.map(function (r) {
+            return byId[r.id] ? Object.assign({}, r, { suggestions: { resources: byId[r.id].resources, assessment: byId[r.id].assessment, environment: byId[r.id].environment, teacherNotes: byId[r.id].teacherNotes } }) : r;
+          });
+          lastHtml = renderSchemeHTML(lastData);
+          $('tig-output').innerHTML = lastHtml;
+        } else if (lastKind === 'lesson' && d.plan) {
+          lastData.plan = d.plan;
+          lastHtml = renderLessonHTML(lastData);
+          $('tig-output').innerHTML = lastHtml;
+          var inlineHookBtn = $('tig-change-hook-inline');
+          if (inlineHookBtn) {
+            inlineHookBtn.addEventListener('click', function () {
+              var wrap = $('tig-hook-wrap');
+              if (wrap) { wrap.hidden = false; wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+              fetchHooks();
+            });
+          }
+        }
+      }
+      appendChatBubble('assistant', d.reply, Boolean(d.updated));
+      status.style.color = '#0E6B38';
+      status.textContent = d.updated ? 'Updated! Check the document above.' : '';
+    } catch (e) {
+      status.style.color = '#991B1B';
+      status.textContent = e.message || 'Could not complete chat request.';
+    } finally {
+      chatBusy = false;
+      btn.disabled = false;
+    }
+  }
+
   function wire() {
     var box = $('tig-box');
     if (!box) return;
@@ -468,6 +655,7 @@
     function resetHooks() {
       seenHooks = [];
       if ($('tig-hook-input')) $('tig-hook-input').value = '';
+      if ($('tig-hook-feedback')) { $('tig-hook-feedback').innerHTML = ''; $('tig-hook-feedback').hidden = true; }
       if ($('tig-hooks-list')) { $('tig-hooks-list').innerHTML = ''; $('tig-hooks-list').hidden = true; }
       if ($('tig-hooks-status')) $('tig-hooks-status').hidden = true;
       if ($('tig-suggest-hooks')) $('tig-suggest-hooks').textContent = 'Suggest 3 AI Hooks';
@@ -478,6 +666,13 @@
     $('tig-competence').addEventListener('change', function () { resetHooks(); fillActivities(); });
     $('tig-activity').addEventListener('change', resetHooks);
     if ($('tig-suggest-hooks')) $('tig-suggest-hooks').addEventListener('click', fetchHooks);
+    if ($('tig-check-hook')) $('tig-check-hook').addEventListener('click', checkHook);
+    if ($('tig-chat-send')) $('tig-chat-send').addEventListener('click', sendChat);
+    if ($('tig-chat-input')) {
+      $('tig-chat-input').addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); sendChat(); }
+      });
+    }
     $('plan-grade').addEventListener('change', populateSelectors);
     $('plan-subject').addEventListener('change', populateSelectors);
     $('plan-curr-cbc').addEventListener('click', function () { setTimeout(populateSelectors, 30); });

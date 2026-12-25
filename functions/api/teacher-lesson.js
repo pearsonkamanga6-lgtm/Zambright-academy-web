@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v30-clean-env";
+const VERSION = "cdc-official-v31-ai-chat-hook-check";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -90,6 +90,30 @@ const hooksSchema = obj({
     style: str,
     title: str,
     text: str
+  }))
+});
+
+const hookCheckSchema = obj({
+  verdict: str,
+  feedback: str,
+  improvedHook: str
+});
+
+const chatLessonSchema = obj({
+  reply: str,
+  updated: { type: "boolean" },
+  plan: schema
+});
+
+const chatSchemeSchema = obj({
+  reply: str,
+  updated: { type: "boolean" },
+  rows: arr(obj({
+    id: str,
+    resources: str,
+    assessment: str,
+    environment: str,
+    teacherNotes: str
   }))
 });
 
@@ -360,6 +384,9 @@ function parseProviderJson(value, format) {
 
 function formatPrompt(system, format) {
   if (format === hooksSchema) return system + "\nReturn JSON only: {hooks:[{style:string,title:string,text:string}]}. Provide EXACTLY 3 distinct hooks.";
+  if (format === hookCheckSchema) return system + "\nReturn JSON only: {verdict:string,feedback:string,improvedHook:string}.";
+  if (format === chatLessonSchema) return system + "\nReturn JSON only: {reply:string,updated:boolean,plan:object}. If you only answered a question without changing the plan, set updated:false and return the existing plan unchanged. If you edited the plan, set updated:true and output the COMPLETE plan with all exact keys and exact 5 stage names and minutes: " + JSON.stringify(planShape);
+  if (format === chatSchemeSchema) return system + "\nReturn JSON only: {reply:string,updated:boolean,rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once. If you only answered a question, set updated:false and return existing rows unchanged.";
   if (format === schemeSchema) return system + "\nReturn JSON only: {rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once.";
   if (format === skimSchema) return system + "\nReturn JSON only: {summary:string,points:[string],limitations:[string]}. Use only facts from the supplied source extract.";
   if (format === schema) return system + "\nOutput exactly ONE JSON object matching these exact keys and types (replace values with real lesson content, using the exact 5 stage names and minutes from input): " + JSON.stringify(planShape);
@@ -527,6 +554,121 @@ export function validateHooks(result) {
   return plain(result) && list(result.hooks, 3, 3, h => plain(h) && isText(h.style, 3) && isText(h.title, 3) && isText(h.text, 20) && h.text.length <= 600);
 }
 
+async function hookCheckTask(b, env, request, reply) {
+  const form = Number(b?.form), activityIndex = Number(b?.activityIndex || 0);
+  const id = clean(b?.id, 100), docId = clean(b?.docId, 40), draftHook = clean(b?.hook, 600);
+  if (![1, 2, 3, 4, 5, 6, 10, 11, 12].includes(form) || !Number.isInteger(activityIndex) || activityIndex < 0 || !id || !docId) {
+    return reply({ error: "Select a valid subject, form, competence and activity first." }, 400);
+  }
+  if (!isText(draftHook, 6)) return reply({ error: "Type a hook idea or question first so I can review it." }, 400);
+  let doc, row;
+  try {
+    const a = await env.ASSETS.fetch(new URL(String(docId || "").startsWith("obc-") ? "/obc-bank-2013.json" : "/curriculum-bank-v2.json", request.url));
+    if (!a.ok) throw Error("bank");
+    doc = (await a.json()).documents.find(d => d.id === docId);
+    row = doc?.rows.find(r => r.id === id && r.form === form);
+  } catch {
+    return reply({ error: "Curriculum source unavailable." }, 503);
+  }
+  if (!row || !row.activities?.[activityIndex]) return reply({ error: "This syllabus entry needs source verification." }, 422);
+  const source = { subject: doc.subject, form, topic: row.topic, subtopic: row.subtopic, code: row.code, competence: row.competence, standard: row.standard, activity: row.activities[activityIndex].text };
+  const candidates = providerCandidates(env);
+  const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
+  const prompt = [
+    "You are a warm, practical Zambian CDC teacher mentor reviewing a teacher's CBC Opening Hook idea.",
+    "Check whether it fits the selected subject, topic, competence, and age group, sparks curiosity WITHOUT lecturing definitions upfront, and uses 'learners' (not 'students' or 'pupils').",
+    "In 'verdict', write a short label like 'Strong Hook', 'Good — Needs Polish', or 'Too Recall-Focused'.",
+    "In 'feedback', write 2–3 direct, helpful sentences explaining what works and what to improve (never patronising).",
+    "In 'improvedHook', write one ready-to-use 2–3 sentence Zambian CBC hook ending with an open-ended thinking question. Do NOT invent fake YouTube URLs. If the teacher asked for a video hook, include YouTube search: \"<short search query>\"."
+  ].join("\n");
+  try {
+    const result = await caller.run(prompt, { source, teacherHook: draftHook }, hookCheckSchema, 700);
+    if (!plain(result) || !isText(result.verdict, 3) || !isText(result.feedback, 10) || !isText(result.improvedHook, 15)) {
+      return reply({ error: "Could not review the hook right now. Please try again." }, 422);
+    }
+    return reply({ task: "hook-check", verdict: clean(result.verdict, 60), feedback: clean(result.feedback, 700), improvedHook: clean(result.improvedHook, 600), model: caller.lastModel });
+  } catch (e) {
+    if (e.status === 429) return reply({ error: "AI providers are temporarily rate limited. Try again in a moment.", retryAfter: Math.max(2, Math.ceil(Number(e.retry) || 62)) }, 429);
+    return reply({ error: "Could not check the hook right now. Please try again.", diagnostic: e.providerCode || "provider_failed" }, 502);
+  }
+}
+
+async function chatTask(b, env, reply) {
+  const kind = b?.kind === "scheme" ? "scheme" : "lesson";
+  const curriculum = b?.curriculum === "obc" ? "obc" : "cbc";
+  const message = clean(b?.message, 900);
+  if (!isText(message, 2)) return reply({ error: "Type a message or edit request first." }, 400);
+  const history = Array.isArray(b?.history)
+    ? b.history.filter(m => plain(m) && (m.role === "user" || m.role === "assistant") && isText(m.text, 1)).slice(-6).map(m => ({ role: m.role, text: clean(m.text, 400) }))
+    : [];
+  const candidates = providerCandidates(env);
+  const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
+
+  try {
+    if (kind === "scheme") {
+      const rows = Array.isArray(b?.rows) ? b.rows : [];
+      if (!rows.length || rows.length > 16 || !rows.every(r => plain(r) && isText(r.id, 1) && plain(r.suggestions))) {
+        return reply({ error: "No active Scheme of Work found to refine." }, 400);
+      }
+      const compactRows = rows.map(r => ({
+        id: r.id, week: r.week, topic: r.topic, subtopic: r.subtopic, competence: r.competence,
+        resources: clean(r.suggestions.resources, 600),
+        assessment: clean(r.suggestions.assessment, 600),
+        environment: clean(r.suggestions.environment, 400),
+        teacherNotes: clean(r.suggestions.teacherNotes, 600)
+      }));
+      const sys = [
+        "You are a helpful Zambian curriculum teacher assistant having a direct conversation about an active Scheme of Work.",
+        "If the teacher asks a question (e.g. 'is week 2 too packed?'), answer briefly in 'reply', set updated:false, and return all existing rows unchanged.",
+        "If the teacher asks to edit/improve resources, assessment, environment, or teacherNotes, apply ONLY what they asked, explain clearly in 'reply', set updated:true, and return EVERY supplied row ID exactly once.",
+        "Never invent syllabus codes, outcomes, or fake URLs. Use 'learners' (not 'students' or 'pupils')."
+      ].join("\n");
+      const result = await caller.run(sys, { curriculum, source: b.source || {}, rows: compactRows, history, teacherMessage: message }, chatSchemeSchema, Math.min(3600, 900 + rows.length * 200));
+      if (!plain(result) || !isText(result.reply, 4)) return reply({ error: "AI reply was incomplete. Please try again." }, 422);
+      const validRows = validateSchemeRows({ rows: result.rows }, compactRows);
+      return reply({
+        task: "chat",
+        kind: "scheme",
+        reply: clean(result.reply, 1200),
+        updated: Boolean(result.updated && validRows),
+        rows: result.updated && validRows ? result.rows : null,
+        model: caller.lastModel
+      });
+    }
+
+    const duration = Number(b?.duration) || 80;
+    if (![40, 60, 80, 120].includes(duration) || !plain(b?.plan) || !plain(b?.source)) {
+      return reply({ error: "No active Lesson Plan found to refine." }, 400);
+    }
+    const sys = [
+      buildSystemPrompt(curriculum),
+      "CONVERSATIONAL MODE: The teacher is chatting with you directly about the CURRENT lesson plan JSON provided in 'currentPlan'.",
+      "If the teacher is ONLY asking a question or seeking feedback (e.g. 'how is this hook?', 'is Stage 3 too long?'), answer directly and concisely in 'reply', set updated:false, and return 'currentPlan' unchanged.",
+      "If the teacher asks to change, shorten, deepen, swap the hook, adjust learning environment (natural/artificial/technological), or rewrite a stage/exercise/notes, apply ONLY the requested changes cleanly while keeping all other parts strong and accurate, explain briefly what you changed in 'reply', set updated:true, and output the COMPLETE updated lesson plan.",
+      "Keep all 5 exact stage names and exact stage minutes summing to duration. For CBC learningEnvironment, leave unused categories as '' (NEVER write 'Not used in this lesson')."
+    ].join("\n");
+    const result = await caller.run(sys, { curriculum, duration, source: b.source, currentPlan: b.plan, history, teacherMessage: message }, chatLessonSchema, 2900);
+    if (!plain(result) || !isText(result.reply, 4)) return reply({ error: "AI reply was incomplete. Please try again." }, 422);
+    let updatedPlan = null;
+    if (result.updated && plain(result.plan)) {
+      const normalized = normalizeLesson(result.plan, duration);
+      const errs = validatePlan(normalized, duration);
+      if (!errs.length) updatedPlan = normalized;
+    }
+    return reply({
+      task: "chat",
+      kind: "lesson",
+      reply: clean(result.reply, 1200),
+      updated: Boolean(updatedPlan),
+      plan: updatedPlan,
+      model: caller.lastModel
+    });
+  } catch (e) {
+    if (e.status === 429) return reply({ error: "AI providers are temporarily rate limited. Try again in a moment.", retryAfter: Math.max(2, Math.ceil(Number(e.retry) || 62)) }, 429);
+    return reply({ error: "Could not complete your request right now. Please try again.", diagnostic: e.providerCode || "provider_failed" }, 502);
+  }
+}
+
 async function hooksTask(b, env, request, reply) {
   const form = Number(b?.form), activityIndex = Number(b?.activityIndex || 0);
   const id = clean(b?.id, 100), docId = clean(b?.docId, 40);
@@ -646,7 +788,7 @@ export async function onRequest({ request, env }) {
       version: VERSION,
       stages: STAGES,
       curricula: ["cbc", "obc"],
-      tasks: ["lesson", "hooks", "scheme", "skim", "test-providers"]
+      tasks: ["lesson", "hooks", "hook-check", "chat", "scheme", "skim", "test-providers"]
     });
   }
   if (request.method !== "POST") return reply({ error: "Use POST." }, 405);
@@ -661,6 +803,8 @@ export async function onRequest({ request, env }) {
   }
   if (b?.task === "test-providers") return testConfiguredProviders(env, reply);
   if (b?.task === "hooks") return hooksTask(b, env, request, reply);
+  if (b?.task === "hook-check") return hookCheckTask(b, env, request, reply);
+  if (b?.task === "chat") return chatTask(b, env, reply);
   if (b?.task === "scheme" || b?.task === "skim") return curriculumTask(b, env, request, reply);
 
   const curriculum = b?.curriculum === "obc" ? "obc" : "cbc";
