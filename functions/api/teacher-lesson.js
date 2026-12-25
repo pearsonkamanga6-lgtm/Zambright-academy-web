@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v26-cbc-intro-hook";
+const VERSION = "cdc-official-v27-env-and-obc";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -106,7 +106,8 @@ function buildSystemPrompt(curriculum) {
       "In 'teacherTips', provide ['Standard OBC lesson delivery; guide learners through worked examples.'].",
       "In 'priorKnowledge', state the Pre-requisite Knowledge and Skills.",
       "In 'rationale', give 1 concise sentence each for content (what learners will learn), value (why it matters in Zambia/daily life), method (teaching approach), and position (where it fits in the topic sequence).",
-      "In 'learningEnvironment', use 'Not applicable (OBC)' or brief classroom note.",
+      "In 'learningEnvironment', write {natural: 'Not applicable (OBC)', artificial: 'Not applicable (OBC)', technological: 'Not applicable (OBC)'}.",
+      "Use traditional 2013 OBC phrasing: Specific Outcomes ('Learners should be able to...'), Pre-requisite Knowledge and Skills, Teaching/Learning Aids, and Chalkboard Summary. Do NOT include CBC 'General Competences', 'Expected Standard', 'Opening Hook', or 'Observation / Conversation / Product' labels.",
       "In 'materials', list 2 to 6 simple, realistic locally available materials.",
       "In 'stages', keep each column concise (2–4 clear sentences or short steps). Show what the teacher does/asks, what learners actually do, and observable assessment criteria.",
       "In 'teachingNotes', provide 3–5 brief, accurate key points / chalkboard notes.",
@@ -126,7 +127,7 @@ function buildSystemPrompt(curriculum) {
     "For 'generalCompetences', list 2–4 relevant CBC general competences (e.g. Critical thinking, Communication, Collaboration, Problem solving, Analytical thinking, Creativity and innovation).",
     "For 'rationale', give 1 short sentence each for: content (what learners explore), value (real-life Zambian relevance), method (learner-centred facilitation approach), position (sequence in the sub-topic).",
     "For 'priorKnowledge', state briefly what everyday experiences or prior concepts learners bring.",
-    "For 'learningEnvironment', briefly fill natural, artificial, and technological (write 'Not used in this lesson' if a category does not apply).",
+    "For 'learningEnvironment', select ONLY the category or categories actually used in this lesson (one, two, or all three — do NOT force 'technological' onto every lesson). Use 'natural' when learners explore outdoors or handle natural specimens; use 'artificial' for indoor classroom/lab setups, desks, chalkboard, or improvised models; use 'technological' ONLY when internet, video/YouTube clips, audio, simulations, or digital devices are actually used (e.g., playing a YouTube hook video inside the classroom uses BOTH 'artificial' and 'technological'). Write 'Not used in this lesson' for any category not used.",
     "For 'materials', list 2–6 realistic, locally available materials, tagging them as Natural vs. Artificial/Improvised where appropriate (e.g., 'Natural: water, stones/leaves; Artificial: shallow tray, cardboard, chalk, stopwatch').",
     "For 'methodology', give a concise CBC learner-centred phrase (e.g., 'Inquiry-based learning, problem-posing scenario, collaborative group task, role-play, guided discovery'). Do NOT default to 'Question and answer'.",
     "STAGE 1 — Introduction: Open directly with the 'hook' (NO front-loading definitions, NO lecturing, NO 'Today we will learn... state the goal and ask Why is X important?'). Invite learners to observe, predict, brainstorm, or discuss the scenario in pairs/groups.",

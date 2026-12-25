@@ -199,21 +199,21 @@
       + '<div style="font-size:13.5px;line-height:1.5;margin-bottom:10px">'
       + '<p style="margin:3px 0"><strong>Topic / Sub-topic:</strong> ' + esc(s.topic) + ' / ' + esc(s.subtopic) + '</p>'
       + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Specific Outcome(s) (L.S.B.A.T.)' : 'Specific Competence(s)') + ':</strong> ' + esc(s.code + ' — ' + s.competence) + '</p>'
-      + '<p style="margin:3px 0"><strong>General Competences:</strong> ' + esc((p.generalCompetences || []).join(', ')) + '</p>'
-      + '<p style="margin:3px 0"><strong>Lesson Goal:</strong> ' + esc(p.goal) + '</p>'
+      + (isOBC ? '' : '<p style="margin:3px 0"><strong>General Competences:</strong> ' + esc((p.generalCompetences || []).join(', ')) + '</p>')
+      + (isOBC ? '' : '<p style="margin:3px 0"><strong>Lesson Goal:</strong> ' + esc(p.goal) + '</p>')
       + '<p style="margin:3px 0"><strong>Methodology:</strong> ' + esc(p.methodology) + '</p>'
       + '<p style="margin:3px 0"><strong>Rationale:</strong> ' + ratText + '</p>'
       + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Pre-requisite Knowledge / Skills' : 'Prior Knowledge') + ':</strong> ' + esc(p.priorKnowledge) + '</p>'
       + (isOBC ? '' : '<p style="margin:3px 0"><strong>Learning Environment:</strong> ' + envText + '</p>')
-      + '<p style="margin:3px 0"><strong>Teaching &amp; Learning Materials:</strong> ' + esc(materials) + '</p>'
-      + '<p style="margin:3px 0"><strong>Expected Standard:</strong> ' + esc(s.standard) + '</p>'
+      + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Teaching / Learning Aids' : 'Teaching &amp; Learning Materials') + ':</strong> ' + esc(materials) + '</p>'
+      + (isOBC ? '' : '<p style="margin:3px 0"><strong>Expected Standard:</strong> ' + esc(s.standard) + '</p>')
       + '<p style="margin:3px 0"><strong>References:</strong> <a href="' + esc(s.source) + '" target="_blank" rel="noopener">Official CDC Syllabus, PDF p. ' + esc(s.page || '') + '</a>; <a href="https://library.cdcrepository.info/resource.php?id=551&download=1" target="_blank" rel="noopener">CDC Sample Lesson Plan Format</a></p>'
       + '</div>'
       + '<h3 style="margin:12px 0 6px;color:#0B2A5B;font-size:15px">Lesson Development Table</h3>'
       + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
-      + '<thead><tr><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Stage &amp; Time</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Teacher&#39;s Role</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Learners&#39; Role</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Assessment Criteria</th></tr></thead>'
+      + '<thead><tr><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Stage &amp; Time</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">' + (isOBC ? "Teacher&#39;s Activity" : "Teacher&#39;s Role") + '</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">' + (isOBC ? "Learner&#39;s Activity" : "Learners&#39; Role") + '</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">' + (isOBC ? 'Learning Points / Assessment' : 'Assessment Criteria') + '</th></tr></thead>'
       + '<tbody>' + rowsHtml + '</tbody></table></div>'
-      + '<h3 style="margin:12px 0 4px;color:#0B2A5B;font-size:15px">Key Notes (Chalkboard Notes)</h3><ul style="margin:4px 0 10px;padding-left:20px;font-size:13.5px">' + notesHtml + '</ul>'
+      + '<h3 style="margin:12px 0 4px;color:#0B2A5B;font-size:15px">' + (isOBC ? 'Chalkboard Summary / Key Points' : 'Key Notes (Chalkboard Notes)') + '</h3><ul style="margin:4px 0 10px;padding-left:20px;font-size:13.5px">' + notesHtml + '</ul>'
       + tipsHtml
       + '<h3 style="margin:10px 0 4px;color:#0B2A5B;font-size:15px">Class Exercise / Assessment</h3><p style="margin:3px 0;font-size:13.5px">' + esc(p.exercise) + '</p><p style="margin:3px 0;font-size:13px;color:#334155"><strong>Expected Answer (Teacher):</strong> ' + esc(p.exerciseAnswer) + '</p>'
       + '<h3 style="margin:10px 0 4px;color:#0B2A5B;font-size:15px">Homework</h3><p style="margin:3px 0;font-size:13.5px">' + esc(p.homework) + '</p><p style="margin:3px 0;font-size:13px;color:#334155"><strong>Expected Answer (Teacher):</strong> ' + esc(p.homeworkAnswer) + '</p>'
