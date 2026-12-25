@@ -1973,6 +1973,21 @@
         }
       });
 
+      function logPamphletDownload(title, action) {
+        if (!sb) return;
+        try {
+          var refs = getSavedPayRefs();
+          var email = getSavedPayEmail();
+          sb.from('zambright_download_events').insert([{
+            paper_title: String(title || 'Pamphlet'),
+            category: 'chemistry-pamphlet',
+            action: action === 'open' ? 'open' : 'download',
+            user_email: email || '',
+            reference: refs[0] || ''
+          }]).then(function () {}, function () {});
+        } catch (e) {}
+      }
+
       function openPamphletsSubjects() {
         pamphletNav = 'subjects';
         document.getElementById('pamphlet-unlock-box').hidden = true;
@@ -2090,11 +2105,17 @@
               open.target = '_blank';
               open.rel = 'noopener noreferrer';
               open.textContent = isFree ? 'Open Free Sample' : 'Open PDF';
+              open.addEventListener('click', function () {
+                logPamphletDownload(p.title, 'open');
+              });
               var dl = document.createElement('a');
               dl.className = 'btn-sm';
               dl.href = p.file;
               dl.download = '';
               dl.textContent = 'Download';
+              dl.addEventListener('click', function () {
+                logPamphletDownload(p.title, 'download');
+              });
               acts.appendChild(open);
               acts.appendChild(dl);
             } else if (isPending) {

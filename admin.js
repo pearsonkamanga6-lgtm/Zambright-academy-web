@@ -74,7 +74,134 @@
    if(tab==="payments")loadPayments();
  }
 
+ let currentRole={isPrimary:false,isCoOwner:false,email:""};
+
+ async function loadDownloads(){
+   const elCount=$("zb-pay-downloads"),summary=$("zb-downloads-summary");
+   if(!client)return;
+   try{
+     const res=await client.from("zambright_download_events")
+       .select("paper_title,action,user_email,reference,created_at")
+       .order("created_at",{ascending:false})
+       .limit(500);
+     if(res.error)throw res.error;
+     const rows=Array.isArray(res.data)?res.data:[];
+     if(elCount)elCount.textContent=String(rows.length);
+     if(summary){
+       summary.replaceChildren();
+       if(!rows.length){
+         summary.textContent="No pamphlet opens or downloads recorded yet.";
+         return;
+       }
+       const byTitle={};
+       rows.forEach(r=>{
+         const t=r.paper_title||"Pamphlet";
+         byTitle[t]=(byTitle[t]||0)+1;
+       });
+       const items=Object.entries(byTitle).sort((a,b)=>b[1]-a[1]).slice(0,8);
+       const label=document.createElement("strong");
+       label.textContent="Recent downloads: ";
+       summary.append(label);
+       summary.append(document.createTextNode(items.map(([t,c])=>t+" ("+c+")").join(" · ")));
+     }
+   }catch(e){
+     if(elCount)elCount.textContent="0";
+   }
+ }
+
+ async function loadTeam(){
+   const status=$("zb-team-status"),host=$("zb-team-list");
+   if(!host||!client||!currentRole.isPrimary)return;
+   host.replaceChildren();
+   try{
+     const res=await client.from("zambright_team_members")
+       .select("*")
+       .order("created_at",{ascending:false});
+     if(res.error)throw res.error;
+     const rows=Array.isArray(res.data)?res.data:[];
+     if(status)status.textContent=rows.length?rows.length+" team member"+(rows.length===1?"":"s")+".":"No co-owners invited yet.";
+     rows.forEach(m=>{
+       const card=document.createElement("div");
+       card.className="entry";
+       const h=document.createElement("h3");
+       h.textContent=m.email;
+       const badge=document.createElement("span");
+       badge.className="badge";
+       badge.textContent=(m.status||"active").toUpperCase();
+       h.append(badge);
+       const p=document.createElement("p");
+       p.className="meta";
+       p.textContent=(m.note?m.note+" · ":"")+"Invited "+new Date(m.created_at).toLocaleDateString();
+       const btns=document.createElement("div");
+       btns.className="buttons";
+       const inviteUrl=window.location.origin+"/admin.html";
+       const mail=document.createElement("a");
+       mail.className="button secondary";
+       mail.style.textDecoration="none";
+       mail.textContent="Send invite email";
+       const subj=encodeURIComponent("Invitation: ZamBright Academy Payment Approver");
+       const body=encodeURIComponent("You have been invited as a co-owner (payment approver) for ZamBright Academy.\n\nOpen: "+inviteUrl+"\n\nSign in using this email address: "+m.email+"\n\nIf you don't have a password yet, sign up first on ZamBright Academy with this exact email, then open the link above.");
+       mail.href="mailto:"+encodeURIComponent(m.email)+"?subject="+subj+"&body="+body;
+       const copyBtn=document.createElement("button");
+       copyBtn.type="button";
+       copyBtn.className="button secondary";
+       copyBtn.textContent="Copy link";
+       copyBtn.addEventListener("click",async()=>{
+         try{await navigator.clipboard.writeText(inviteUrl);notify("Invite link copied: "+inviteUrl,"ok");}
+         catch(_){notify("Invite link: "+inviteUrl,"ok");}
+       });
+       const toggle=document.createElement("button");
+       toggle.type="button";
+       toggle.className=m.status==="active"?"button danger":"button gold";
+       toggle.textContent=m.status==="active"?"Revoke access":"Re-activate";
+       toggle.addEventListener("click",async()=>{
+         toggle.disabled=true;
+         const next=m.status==="active"?"revoked":"active";
+         const u=await client.from("zambright_team_members").update({status:next}).eq("id",m.id);
+         if(u.error){notify(u.error.message||"Could not update access.","error");toggle.disabled=false;return;}
+         notify(m.email+" marked "+next+".","ok");
+         loadTeam();
+       });
+       btns.append(mail,copyBtn,toggle);
+       card.append(h,p,btns);
+       host.append(card);
+     });
+   }catch(e){
+     if(status)status.textContent="Could not load team members: "+(e.message||e);
+   }
+ }
+
+ async function loadAuditLog(){
+   const host=$("zb-audit-list");
+   if(!host||!client||!currentRole.isPrimary)return;
+   host.replaceChildren();
+   try{
+     const res=await client.from("zambright_payment_audit_log")
+       .select("*")
+       .order("changed_at",{ascending:false})
+       .limit(100);
+     if(res.error)throw res.error;
+     const rows=Array.isArray(res.data)?res.data:[];
+     if(!rows.length){
+       const p=document.createElement("p");
+       p.className="hint";
+       p.textContent="No status changes recorded yet. Every future approval or rejection will appear here permanently.";
+       host.append(p);
+       return;
+     }
+     reportTable(host,"Recent status changes",["Time","Ref","Amount","Change","By"],rows.map(r=>[
+       new Date(r.changed_at).toLocaleString(),
+       r.reference||"—",
+       "K"+Number(r.amount_zmw||0).toFixed(2),
+       (r.old_status||"—")+" → "+(r.new_status||"—"),
+       r.changed_by||"unknown"
+     ]));
+   }catch(e){}
+ }
+
  async function loadPayments(){
+   loadDownloads();
+   if(currentRole.isPrimary){loadTeam();loadAuditLog();}
    const status=$("zb-payments-status"),host=$("zb-payments-list");
    if(!status||!host||!client)return;
    status.textContent="Loading payment proofs…";
@@ -126,7 +253,8 @@
          });
          btns.append(shotBtn);
        }
-       if(r.status!=="approved"){
+       const canModify=currentRole.isPrimary||r.status==="pending";
+       if(canModify&&r.status!=="approved"){
          const ok=document.createElement("button");
          ok.type="button";
          ok.className="button gold";
@@ -140,7 +268,7 @@
          });
          btns.append(ok);
        }
-       if(r.status!=="rejected"){
+       if(canModify&&r.status!=="rejected"){
          const no=document.createElement("button");
          no.type="button";
          no.className="button danger";
@@ -250,11 +378,29 @@
  async function checkAdmin(){
    const u=await client.auth.getUser();
    if(u.error || !u.data.user) return false;
-   const res=await client.from("zambright_admins").select("user_id").eq("user_id",u.data.user.id).maybeSingle();
-   if(res.error) throw res.error;
-   if(!res.data) return false;
+   const email=String(u.data.user.email||"").trim().toLowerCase();
+   currentRole={isPrimary:false,isCoOwner:false,email};
+   if(email==="pearsonkamanga6@gmail.com"){
+     currentRole.isPrimary=true;
+   } else {
+     try{
+       const res=await client.from("zambright_admins").select("user_id").eq("user_id",u.data.user.id).maybeSingle();
+       if(res.data) currentRole.isPrimary=true;
+     }catch(_){}
+   }
+   if(!currentRole.isPrimary){
+     try{
+       const tm=await client.from("zambright_team_members").select("status").ilike("email",email).maybeSingle();
+       if(tm.data && tm.data.status==="active") currentRole.isCoOwner=true;
+     }catch(_){}
+   }
+   if(!currentRole.isPrimary && !currentRole.isCoOwner) return false;
    try{localStorage.setItem("zb_owner_analytics_excluded_v1","1");}catch(_){}
-   $("admin-email").textContent = u.data.user.email || "Owner";
+   $("admin-email").textContent = (u.data.user.email || "Owner") + (currentRole.isCoOwner?" (Co-owner · Payment approver)":"");
+   const teamPanel=$("owner-team-panel"),auditPanel=$("owner-audit-panel"),uploadsPanel=$("owner-uploads-panel");
+   if(teamPanel)teamPanel.classList.toggle("hidden",!currentRole.isPrimary);
+   if(auditPanel)auditPanel.classList.toggle("hidden",!currentRole.isPrimary);
+   if(uploadsPanel)uploadsPanel.classList.toggle("hidden",!currentRole.isPrimary);
    return true;
  }
  async function showAuthenticated(){
@@ -265,8 +411,29 @@
      showTab(window.location.hash==="#upload"?"materials":"analytics");
      loadToday();
      loadPayments();
-     notify("Owner access verified. Today’s website activity is shown above.","ok");
-     if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
+     const teamForm=$("zb-team-form");
+     if(teamForm && !teamForm.dataset.bound){
+       teamForm.dataset.bound="yes";
+       teamForm.addEventListener("submit",async(ev)=>{
+         ev.preventDefault();
+         const em=($("zb-team-email").value||"").trim().toLowerCase();
+         const note=($("zb-team-note").value||"").trim();
+         const btn=$("zb-team-invite-btn");
+         if(!em)return;
+         btn.disabled=true;
+         const ins=await client.from("zambright_team_members").upsert([{
+           email:em,role:"approver",status:"active",invited_by:currentRole.email,note
+         }],{onConflict:"email"});
+         btn.disabled=false;
+         if(ins.error){notify(ins.error.message||"Could not invite.","error");return;}
+         $("zb-team-email").value="";
+         $("zb-team-note").value="";
+         notify("Invited "+em+". Tap 'Send invite email' or 'Copy link' below.","ok");
+         loadTeam();
+       });
+     }
+     notify(currentRole.isPrimary?"Owner access verified.":"Co-owner payment approver access verified.","ok");
+     if(currentRole.isPrimary && window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
      const prepare=$("zb-prepare-edubridge");
      if(prepare&&!prepare.dataset.bound){
        prepare.dataset.bound="yes";

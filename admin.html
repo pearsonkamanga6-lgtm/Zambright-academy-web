@@ -70,7 +70,7 @@
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.6-20261212-paper4"></script>
-  <script defer src="admin.js?v=9.1-20261225-fix"></script>
+  <script defer src="admin.js?v=9.2-20261225-team"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -102,16 +102,38 @@
           </div>
           <button class="button gold" type="button" id="zb-payments-refresh">Refresh payments</button>
         </div>
-        <div class="zb-today-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0">
+        <div class="zb-today-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0">
           <div class="zb-today-stat" style="background:#FFF8E7;border-color:#F1C96A"><span>Pending approval</span><strong id="zb-pay-pending">—</strong></div>
           <div class="zb-today-stat" style="background:#E8F8EE;border-color:#9AD3B2"><span>Approved buyers</span><strong id="zb-pay-approved">—</strong></div>
           <div class="zb-today-stat" style="background:#EEF4FF;border-color:#B8CEEE"><span>Total earned (K)</span><strong id="zb-pay-total">—</strong></div>
+          <div class="zb-today-stat" style="background:#F3F0FF;border-color:#C9BBEF"><span>Downloads</span><strong id="zb-pay-downloads">—</strong></div>
         </div>
+        <div id="zb-downloads-summary" style="margin:8px 0 14px;font-size:13px;color:var(--muted)"></div>
         <p id="zb-payments-status" role="status" aria-live="polite" class="hint" style="margin:8px 0">Loading submitted payment proofs…</p>
         <div id="zb-payments-list"></div>
       </section>
 
-      <details class="panel" style="padding:14px 18px">
+      <!-- PRIMARY OWNER ONLY: Manual Co-Owner / Payment Approver Invites -->
+      <section id="owner-team-panel" class="panel hidden" style="border:1px solid #B8CEEE;padding:20px">
+        <h2 style="margin:0 0 6px;color:var(--navy);font-size:20px">👥 Co-Owners / Payment Approvers</h2>
+        <p class="hint" style="margin:0 0 12px">Invite someone (for example, your sister) by email to approve payments. <strong>Protected at database level:</strong> co-owners can view payments, view screenshots, and approve/reject pending payments — they <strong>cannot</strong> delete records, change amounts, reverse approved payments, or manage owners.</p>
+        <form id="zb-team-form" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px">
+          <label style="flex:2;min-width:220px">Co-owner email<input id="zb-team-email" type="email" placeholder="example@gmail.com" required></label>
+          <label style="flex:1;min-width:160px">Note (optional)<input id="zb-team-note" type="text" placeholder="e.g. Sister — payments"></label>
+          <button class="button gold" type="submit" id="zb-team-invite-btn">Invite Co-Owner</button>
+        </form>
+        <p id="zb-team-status" class="hint" role="status" aria-live="polite" style="margin:6px 0"></p>
+        <div id="zb-team-list"></div>
+      </section>
+
+      <!-- PRIMARY OWNER ONLY: Permanent Payment Audit Log -->
+      <details id="owner-audit-panel" class="panel hidden" style="padding:14px 18px">
+        <summary style="font-weight:700;color:var(--navy);cursor:pointer">🧾 Payment Audit Log (permanent record)</summary>
+        <p class="hint" style="margin:8px 0">Every approval and rejection is logged automatically and cannot be deleted or edited.</p>
+        <div id="zb-audit-list"></div>
+      </details>
+
+      <details id="owner-uploads-panel" class="panel" style="padding:14px 18px">
         <summary style="font-weight:700;color:var(--navy);cursor:pointer">Upload &amp; manage PDFs</summary>
         <div style="margin-top:14px">
       <div class="upload-callout">
