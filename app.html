@@ -482,10 +482,14 @@
 
     <!-- SCREEN 3: What do you want? (role- & subject-aware) -->
     <section id="screen-home" hidden>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-        <div class="meta-pill" id="home-meta" style="margin:0">Student · Chemistry</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="auth-tabs" role="group" aria-label="Switch role" style="margin:0">
+          <button type="button" class="auth-tab" id="home-role-student" aria-pressed="true">Student</button>
+          <button type="button" class="auth-tab" id="home-role-teacher" aria-pressed="false">Teacher</button>
+        </div>
         <button type="button" class="text-link" id="btn-edit-subjects">Change subject ▾</button>
       </div>
+      <div class="meta-pill" id="home-meta" style="margin:0 0 10px">Student · Chemistry</div>
       <h1 id="home-title">What do you want?</h1>
       <p class="subtitle" id="home-sub">Pick an option for your subject.</p>
 
@@ -712,6 +716,10 @@
         document.querySelectorAll('.role-pill').forEach(function (b) {
           b.setAttribute('aria-pressed', String(b.getAttribute('data-role') === state.role));
         });
+        var hs = document.getElementById('home-role-student');
+        var ht = document.getElementById('home-role-teacher');
+        if (hs) { hs.setAttribute('aria-pressed', String(state.role === 'student')); hs.setAttribute('aria-selected', String(state.role === 'student')); }
+        if (ht) { ht.setAttribute('aria-pressed', String(state.role === 'teacher')); ht.setAttribute('aria-selected', String(state.role === 'teacher')); }
       }
 
       function renderSubjects() {
@@ -777,6 +785,10 @@
         var activeSubj = state.subjects[0] || 'Chemistry';
         var lvlShort = state.level === 'cbc_1_6' ? 'Forms 1–6 (CBC)' : 'Grades 10–12 (ECZ)';
         document.getElementById('home-meta').textContent = roleLabel + ' · ' + activeSubj;
+        var hs = document.getElementById('home-role-student');
+        var ht = document.getElementById('home-role-teacher');
+        if (hs) { hs.setAttribute('aria-pressed', String(state.role === 'student')); hs.setAttribute('aria-selected', String(state.role === 'student')); }
+        if (ht) { ht.setAttribute('aria-pressed', String(state.role === 'teacher')); ht.setAttribute('aria-selected', String(state.role === 'teacher')); }
         document.getElementById('home-title').textContent = 'What do you want?';
         document.getElementById('home-sub').textContent = lvlShort + (currentUser ? ' · ' + currentUser.email : '');
 
@@ -1037,6 +1049,16 @@
       document.querySelectorAll('.role-pill').forEach(function (btn) {
         btn.addEventListener('click', function () { setRole(btn.getAttribute('data-role')); });
       });
+      document.getElementById('home-role-student').addEventListener('click', async function () {
+        setRole('student');
+        renderHome();
+        await syncProfileToSupabase();
+      });
+      document.getElementById('home-role-teacher').addEventListener('click', async function () {
+        setRole('teacher');
+        renderHome();
+        await syncProfileToSupabase();
+      });
 
       document.getElementById('tab-signin').addEventListener('click', function () {
         authMode = 'signin';
@@ -1066,6 +1088,7 @@
           showMsg('Google sign-in is loading — please try again in a second.', 'err');
           return;
         }
+        try { localStorage.setItem('zambright_picked_role', state.role); } catch (e) {}
         saveLocal();
         var redirectTo = location.origin + location.pathname;
         var res = await sb.auth.signInWithOAuth({
@@ -1209,14 +1232,18 @@
 
       async function loadProfileFromSupabase() {
         if (!sb || !currentUser) return;
+        var picked = null;
+        try { picked = localStorage.getItem('zambright_picked_role'); localStorage.removeItem('zambright_picked_role'); } catch (e) {}
         try {
           var res = await sb.from('zambright_profiles').select('role,level,subjects').eq('id', currentUser.id).maybeSingle();
           if (res.data) {
-            if (res.data.role === 'teacher' || res.data.role === 'student') state.role = res.data.role;
+            if (picked === 'teacher' || picked === 'student') state.role = picked;
+            else if (res.data.role === 'teacher' || res.data.role === 'student') state.role = res.data.role;
             if (LEVEL_LABELS[res.data.level]) state.level = res.data.level;
             if (Array.isArray(res.data.subjects)) state.subjects = res.data.subjects;
             saveLocal();
           }
+          if (picked === 'teacher' || picked === 'student') await syncProfileToSupabase();
         } catch (e) {}
       }
 
