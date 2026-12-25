@@ -548,20 +548,100 @@
         <input id="plan-improvise" type="checkbox" checked style="margin-top:4px;width:18px;height:18px;accent-color:var(--navy)">
         <span>
           <strong style="display:block;font-size:14.5px;color:var(--navy)">Suggest locally improvised materials</strong>
-          <small style="display:block;font-size:13px;color:var(--muted);margin-top:2px">Get low-cost classroom alternatives — e.g. soft clay balls &amp; connecting sticks for chemical bonding, bottle caps for atomic shells, or cardboard scales.</small>
+          <small style="display:block;font-size:13px;color:var(--muted);margin-top:2px">Works for both CBC &amp; OBC (especially helpful for CBC) — e.g. soft clay balls &amp; connecting sticks for chemical bonding, bottle caps for atomic shells, or cardboard scales.</small>
         </span>
       </label>
 
       <button type="button" id="btn-plan-go" class="pill-btn primary">Continue to Generator →</button>
     </section>
 
-    <!-- SCREEN 6: Teacher Teaching File Builder -->
+    <!-- SCREEN 6: Teacher Teaching File Builder (Smart MoE Wizard) -->
     <section id="screen-teacher-teaching-file" hidden>
       <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-tf-back">← Back</button></p>
-      <div class="meta-pill">Teacher · Teaching File</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div class="meta-pill" style="margin:0">Teacher · MoE Teaching File</div>
+        <div id="tf-progress-badge" style="font-size:12.5px;font-weight:700;color:var(--ok-ink);background:var(--ok-bg);padding:4px 10px;border-radius:999px">0 / 17 ready</div>
+      </div>
       <h1>Create a Teaching File</h1>
-      <p class="subtitle">Build every core section of your termly teaching file in one place.</p>
-      <div class="shelf-grid" id="tf-cards"></div>
+      <p class="subtitle">Set up your department, classes and timetable once — your syllabuses, schemes, IWP and full Ministry of Education checklist follow automatically.</p>
+
+      <div style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px">
+        <h2 style="margin:0 0 10px;font-size:16px;color:var(--navy)">1. Profile, Department &amp; Timetable</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label for="tf-name" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Teacher name</label>
+            <input id="tf-name" type="text" placeholder="e.g. Mr. P. Kamanga" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+          </div>
+          <div>
+            <label for="tf-school" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">School</label>
+            <input id="tf-school" type="text" placeholder="School name" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+          <div>
+            <label for="tf-term" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Term</label>
+            <select id="tf-term" style="width:100%;padding:10px 6px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff">
+              <option>Term 1</option><option>Term 2</option><option>Term 3</option>
+            </select>
+          </div>
+          <div>
+            <label for="tf-year" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Year</label>
+            <input id="tf-year" type="number" value="2027" min="2025" max="2035" style="width:100%;padding:10px 8px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+          </div>
+          <div>
+            <label for="tf-periods" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Periods/wk</label>
+            <input id="tf-periods" type="number" value="4" min="1" max="20" style="width:100%;padding:10px 8px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label for="tf-dept" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Department</label>
+          <select id="tf-dept" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff"></select>
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px">Subjects you teach (or expect to teach)</label>
+          <div id="tf-subject-picks" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label for="tf-classes" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Classes you teach</label>
+          <input id="tf-classes" type="text" placeholder="e.g. Form 1A, Grade 10B, Grade 12C" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+        </div>
+        <div style="margin-bottom:10px">
+          <label for="tf-ended" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Where did you end last term? (for Schemes of Work)</label>
+          <input id="tf-ended" type="text" placeholder="e.g. Starting Term 1, or stopped at Atomic Structure" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+        </div>
+        <div style="padding:10px 12px;border:1.2px dashed var(--line-strong);border-radius:10px;background:#f8fafc">
+          <label for="tf-timetable-file" style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:4px">Optional: Upload teaching timetable (photo or PDF)</label>
+          <input id="tf-timetable-file" type="file" accept="image/*,.pdf" style="font-size:13px;max-width:100%">
+          <div id="tf-timetable-status" style="font-size:12px;color:var(--muted);margin-top:4px">No file uploaded yet — using your weekly periods above.</div>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px">
+        <h2 style="margin:0 0 6px;font-size:16px;color:var(--navy)">2. Your Matched Syllabuses</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--muted)">Only syllabuses for your selected subjects appear here.</p>
+        <div id="tf-syllabuses" class="shelf-grid"></div>
+      </div>
+
+      <div style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px">
+        <h2 style="margin:0 0 6px;font-size:16px;color:var(--navy)">3. Schemes of Work &amp; Lesson Plans</h2>
+        <p id="tf-pace-summary" style="margin:0 0 10px;font-size:13px;color:var(--muted)"></p>
+        <div id="tf-planning-cards" class="shelf-grid"></div>
+      </div>
+
+      <div style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px">
+        <h2 style="margin:0 0 6px;font-size:16px;color:var(--navy)">4. Individual Work Plan &amp; Record of Work</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--muted)">Pre-filled with your details above — ready to print or save as PDF.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-sm solid" id="btn-tf-print-iwp">Print Individual Work Plan</button>
+          <button type="button" class="btn-sm solid" id="btn-tf-print-row">Print Record of Work</button>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px">
+        <h2 style="margin:0 0 6px;font-size:16px;color:var(--navy)">5. Full MoE Teaching File Checklist (17 Sections)</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--muted)">Tick each section as you complete it — saved automatically on this device.</p>
+        <div id="tf-checklist"></div>
+      </div>
     </section>
 
     <!-- SCREEN 7: Teacher Other Services -->
@@ -905,40 +985,276 @@
           : 'Open ECZ Resources →';
       }
 
-      function renderTeachingFile() {
+      var TF_STORE_KEY = 'zambright_teaching_file_v1';
+      var TF_DEPARTMENTS = {
+        'Natural Sciences': ['Chemistry', 'Physics', 'Biology', 'Science', 'Agricultural Science'],
+        'Mathematics': ['Mathematics', 'Additional Mathematics', 'Computer Studies'],
+        'Languages': ['English', 'Literature in English', 'Chitonga', 'Cinyanja', 'Icibemba', 'Kiikaonde', 'Lunda', 'Luvale', 'Silozi', 'French'],
+        'Social Sciences': ['Geography', 'History', 'Civic Education', 'Religious Education'],
+        'Business & Commercial': ['Commerce', 'Principles of Accounts'],
+        'Practical & Expressive Arts': ['Design and Technology', 'Art and Design', 'Fashion and Fabrics', 'Food and Nutrition', 'Home Management', 'Physical Education', 'Musical Arts Education']
+      };
+      var TF_MOE_ITEMS = [
+        'Personal / Cover Details (Name, TS No., School, Term, Year)',
+        'Teaching Timetable (classes & periods per week)',
+        'Individual Work Plan (IWP)',
+        'Class Lists & Subject Registers',
+        'Official Syllabuses',
+        'Schemes of Work',
+        'Lesson Plans',
+        'Records of Work',
+        'Homework Policy & Records',
+        'Tests, Assessment Items & Marking Keys',
+        'Mark Schedules & Progress / CA Sheets',
+        'Results Analysis',
+        'SEND / Child Profile & Remedial Work',
+        'CPD Minutes & Reports',
+        'Co-Curricular Activities',
+        'Monitoring / Lesson Observation Sheets',
+        'Miscellaneous / Correspondence'
+      ];
+
+      function loadTF() {
         var activeSubj = state.subjects[0] || 'Chemistry';
-        var host = document.getElementById('tf-cards');
+        var fallbackDept = 'Natural Sciences';
+        Object.keys(TF_DEPARTMENTS).forEach(function (d) {
+          if (TF_DEPARTMENTS[d].indexOf(activeSubj) !== -1) fallbackDept = d;
+        });
+        try {
+          var raw = localStorage.getItem(TF_STORE_KEY);
+          if (raw) {
+            var p = JSON.parse(raw);
+            return {
+              name: p.name || '',
+              school: p.school || '',
+              term: p.term || 'Term 1',
+              year: p.year || '2027',
+              periods: Number(p.periods) > 0 ? Number(p.periods) : 4,
+              dept: TF_DEPARTMENTS[p.dept] ? p.dept : fallbackDept,
+              subjects: Array.isArray(p.subjects) && p.subjects.length ? p.subjects : [activeSubj],
+              classes: p.classes || '',
+              ended: p.ended || '',
+              timetableName: p.timetableName || '',
+              checked: p.checked && typeof p.checked === 'object' ? p.checked : {}
+            };
+          }
+        } catch (e) {}
+        return {
+          name: '',
+          school: '',
+          term: 'Term 1',
+          year: '2027',
+          periods: 4,
+          dept: fallbackDept,
+          subjects: [activeSubj],
+          classes: '',
+          ended: '',
+          timetableName: '',
+          checked: {}
+        };
+      }
+
+      var tfState = loadTF();
+      function saveTF() {
+        try { localStorage.setItem(TF_STORE_KEY, JSON.stringify(tfState)); } catch (e) {}
+      }
+
+      function tfEsc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function updateTFBadge() {
+        var count = 0;
+        for (var i = 0; i < TF_MOE_ITEMS.length; i++) {
+          if (tfState.checked[i]) count++;
+        }
+        var badge = document.getElementById('tf-progress-badge');
+        if (badge) badge.textContent = count + ' / ' + TF_MOE_ITEMS.length + ' ready';
+      }
+
+      function renderTFDerived() {
+        var chosen = tfState.subjects.length ? tfState.subjects : [state.subjects[0] || 'Chemistry'];
+
+        // Step 2: Matched Syllabuses ONLY for selected subjects
+        var sylHost = document.getElementById('tf-syllabuses');
+        sylHost.textContent = '';
+        chosen.forEach(function (subj) {
+          sylHost.appendChild(makeCard({
+            icon: '📄',
+            title: subj + ' Syllabus',
+            sub: 'Download official ' + subj + ' syllabus',
+            href: 'index.html?service=library&category=syllabuses&subject=' + encodeURIComponent(subj)
+          }));
+        });
+
+        // Step 3: Pacing & Scheme / Lesson Plan cards
+        var termLessons = (Number(tfState.periods) || 4) * 13;
+        var endedNote = tfState.ended ? ' · Continuing from: "' + tfState.ended + '"' : '';
+        document.getElementById('tf-pace-summary').textContent =
+          (tfState.periods || 4) + ' periods/week × ~13 weeks ≈ ' + termLessons + ' lessons this term' + endedNote + '.';
+
+        var planHost = document.getElementById('tf-planning-cards');
+        planHost.textContent = '';
+        chosen.forEach(function (subj) {
+          planHost.appendChild(makeCard({
+            icon: '📅',
+            title: subj + ' — Scheme of Work',
+            sub: tfState.ended ? 'Pick up after: ' + tfState.ended : 'Plan weekly pacing for ' + tfState.term,
+            onClick: function () {
+              state.subjects = [subj];
+              saveLocal();
+              openTeacherPlan('scheme');
+            }
+          }));
+          planHost.appendChild(makeCard({
+            icon: '📝',
+            title: subj + ' — Lesson Plans',
+            sub: 'With objectives & locally improvised materials',
+            onClick: function () {
+              state.subjects = [subj];
+              saveLocal();
+              openTeacherPlan('lesson');
+            }
+          }));
+        });
+
+        updateTFBadge();
+      }
+
+      function renderTFSubjectPicks() {
+        var host = document.getElementById('tf-subject-picks');
         host.textContent = '';
-        host.appendChild(makeCard({
-          icon: '📄',
-          title: '1. Official Syllabus',
-          sub: 'Download the ' + activeSubj + ' syllabus for your file',
-          href: 'syllabuses.html?subject=' + encodeURIComponent(activeSubj)
-        }));
-        host.appendChild(makeCard({
-          icon: '📅',
-          title: '2. Scheme of Work',
-          sub: 'Generate an editable termly scheme with weekly pacing',
-          onClick: function () { openTeacherPlan('scheme'); }
-        }));
-        host.appendChild(makeCard({
-          icon: '📝',
-          title: '3. Lesson Plans',
-          sub: 'Generate lesson plans with objectives & local improvised materials',
-          onClick: function () { openTeacherPlan('lesson'); }
-        }));
-        host.appendChild(makeCard({
-          icon: '🧪',
-          title: '4. Assessment & SBA Items',
-          sub: 'Build context-based test items & marking guides',
-          href: 'teacher-studio.html?tool=assessment&subject=' + encodeURIComponent(activeSubj)
-        }));
-        host.appendChild(makeCard({
-          icon: '✅',
-          title: '5. Quality Checker',
-          sub: 'Check your lesson plan structure before printing',
-          href: 'teacher-studio.html?tool=check&subject=' + encodeURIComponent(activeSubj)
-        }));
+        var list = TF_DEPARTMENTS[tfState.dept] || [];
+        list.forEach(function (subj) {
+          var active = tfState.subjects.indexOf(subj) !== -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-sm' + (active ? ' solid' : '');
+          btn.textContent = (active ? '✓ ' : '+ ') + subj;
+          btn.addEventListener('click', function () {
+            var idx = tfState.subjects.indexOf(subj);
+            if (idx === -1) tfState.subjects.push(subj);
+            else if (tfState.subjects.length > 1) tfState.subjects.splice(idx, 1);
+            saveTF();
+            renderTFSubjectPicks();
+            renderTFDerived();
+          });
+          host.appendChild(btn);
+        });
+      }
+
+      function renderTFChecklist() {
+        var host = document.getElementById('tf-checklist');
+        host.textContent = '';
+        TF_MOE_ITEMS.forEach(function (label, i) {
+          var row = document.createElement('label');
+          row.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-bottom:1px solid #edf0eb;font-size:14px;cursor:pointer';
+          var cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = Boolean(tfState.checked[i]);
+          cb.style.cssText = 'margin-top:3px;width:17px;height:17px;accent-color:var(--navy)';
+          cb.addEventListener('change', function () {
+            tfState.checked[i] = cb.checked;
+            saveTF();
+            updateTFBadge();
+          });
+          var span = document.createElement('span');
+          span.textContent = (i + 1) + '. ' + label;
+          row.appendChild(cb);
+          row.appendChild(span);
+          host.appendChild(row);
+        });
+        updateTFBadge();
+      }
+
+      function renderTeachingFile() {
+        tfState = loadTF();
+        document.getElementById('tf-name').value = tfState.name;
+        document.getElementById('tf-school').value = tfState.school;
+        document.getElementById('tf-term').value = tfState.term;
+        document.getElementById('tf-year').value = tfState.year;
+        document.getElementById('tf-periods').value = String(tfState.periods);
+        document.getElementById('tf-classes').value = tfState.classes;
+        document.getElementById('tf-ended').value = tfState.ended;
+        document.getElementById('tf-timetable-status').textContent = tfState.timetableName
+          ? 'Uploaded: ' + tfState.timetableName + ' (saved in this file checklist)'
+          : 'No file uploaded yet — using your weekly periods above.';
+
+        var deptSel = document.getElementById('tf-dept');
+        deptSel.textContent = '';
+        Object.keys(TF_DEPARTMENTS).forEach(function (d) {
+          var o = document.createElement('option');
+          o.value = d;
+          o.textContent = d;
+          if (d === tfState.dept) o.selected = true;
+          deptSel.appendChild(o);
+        });
+
+        renderTFSubjectPicks();
+        renderTFDerived();
+        renderTFChecklist();
+      }
+
+      function openPrintDoc(title, bodyHtml) {
+        var win = window.open('', '_blank');
+        if (!win) return;
+        win.document.write(
+          '<!doctype html><html><head><meta charset="utf-8"><title>' + tfEsc(title) + '</title>' +
+          '<style>body{font-family:Arial,sans-serif;font-size:11pt;color:#111;margin:20px;line-height:1.45}' +
+          'h1{font-size:18pt;margin:0 0 4px;color:#0B2A5B}h2{font-size:12pt;margin:0 0 14px;color:#444}' +
+          '.meta{margin-bottom:14px;padding:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:10.5pt}' +
+          'table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #64748b;padding:7px;text-align:left;vertical-align:top;font-size:10pt}' +
+          'th{background:#eaf0f9}button.np{padding:8px 14px;background:#0B2A5B;color:#fff;border:0;border-radius:6px;cursor:pointer;margin-bottom:12px}' +
+          '@media print{.np{display:none!important}}</style></head><body>' +
+          '<button class="np" onclick="window.print()">Print / Save as PDF</button>' +
+          bodyHtml + '</body></html>'
+        );
+        win.document.close();
+      }
+
+      function printIWP() {
+        var subjects = (tfState.subjects.length ? tfState.subjects : ['________']).join(', ');
+        var classes = tfState.classes || '________________';
+        var totalLessons = (Number(tfState.periods) || 4) * 13;
+        var html = '<h1>REPUBLIC OF ZAMBIA — MINISTRY OF EDUCATION</h1>' +
+          '<h2>INDIVIDUAL WORK PLAN (IWP)</h2>' +
+          '<div class="meta"><strong>School:</strong> ' + tfEsc(tfState.school || '________________') +
+          ' &nbsp;|&nbsp; <strong>Teacher:</strong> ' + tfEsc(tfState.name || '________________') +
+          ' &nbsp;|&nbsp; <strong>Department:</strong> ' + tfEsc(tfState.dept) + '<br>' +
+          '<strong>Subjects:</strong> ' + tfEsc(subjects) +
+          ' &nbsp;|&nbsp; <strong>Classes:</strong> ' + tfEsc(classes) +
+          ' &nbsp;|&nbsp; <strong>Period:</strong> ' + tfEsc(tfState.term + ' ' + tfState.year) + '</div>' +
+          '<table><thead><tr><th>Key Result Area</th><th>Principal Accountability</th><th>Target</th><th>Schedule of Activities</th></tr></thead><tbody>' +
+          '<tr><td><strong>Schemes of Work</strong></td><td>Prepare termly schemes aligned to official syllabuses (' + tfEsc(subjects) + ').</td><td>1 scheme per class (' + tfEsc(classes) + ')</td><td>Prepare before opening; submit to HOD for checking in Week 1.</td></tr>' +
+          '<tr><td><strong>Lesson Plans</strong></td><td>Plan detailed daily lessons with local/improvised aids where suitable.</td><td>~' + totalLessons + ' lessons (' + tfEsc(tfState.periods) + ' periods/wk)</td><td>Prepare before every lesson; include post-lesson evaluation.</td></tr>' +
+          '<tr><td><strong>Teaching &amp; Learning Aids</strong></td><td>Prepare/improvise safe, locally available T/L materials.</td><td>At least 1 aid per major topic</td><td>Prepare weekly ahead of scheduled practical/concept lessons.</td></tr>' +
+          '<tr><td><strong>Records of Work</strong></td><td>Maintain weekly log of syllabus coverage &amp; learner progress.</td><td>1 entry per class each week</td><td>Complete every Friday and submit for HOD review.</td></tr>' +
+          '<tr><td><strong>Assessments &amp; Remedial Work</strong></td><td>Set, mark &amp; analyse topical tests, homework and SBA tasks.</td><td>Min. 2–3 tests + ongoing homework</td><td>Mark within 48 hrs; run remedial support for struggling learners.</td></tr>' +
+          '</tbody></table>' +
+          '<p style="margin-top:26px">Teacher Signature: _____________________ &nbsp;&nbsp; HOD Signature: _____________________ &nbsp;&nbsp; Date: _____________</p>';
+        openPrintDoc('Individual Work Plan — ' + tfState.term + ' ' + tfState.year, html);
+      }
+
+      function printRecordOfWork() {
+        var subjects = (tfState.subjects.length ? tfState.subjects : ['________']).join(', ');
+        var rows = '';
+        for (var w = 1; w <= 13; w++) {
+          rows += '<tr><td style="height:36px">' + w + '</td><td></td><td></td><td></td><td></td><td></td></tr>';
+        }
+        var html = '<h1>REPUBLIC OF ZAMBIA — MINISTRY OF EDUCATION</h1>' +
+          '<h2>WEEKLY RECORD OF WORK</h2>' +
+          '<div class="meta"><strong>School:</strong> ' + tfEsc(tfState.school || '________________') +
+          ' &nbsp;|&nbsp; <strong>Teacher:</strong> ' + tfEsc(tfState.name || '________________') +
+          ' &nbsp;|&nbsp; <strong>Department:</strong> ' + tfEsc(tfState.dept) + '<br>' +
+          '<strong>Subject(s):</strong> ' + tfEsc(subjects) +
+          ' &nbsp;|&nbsp; <strong>Class(es):</strong> ' + tfEsc(tfState.classes || '________________') +
+          ' &nbsp;|&nbsp; <strong>Term:</strong> ' + tfEsc(tfState.term + ' ' + tfState.year) + '</div>' +
+          '<table><thead><tr><th style="width:7%">Week</th><th style="width:24%">Work Done / Topic</th><th style="width:19%">Method / T&amp;L Aids</th><th style="width:18%">Assessment / Exercise</th><th style="width:18%">Teacher Comment</th><th style="width:14%">HOD Comment &amp; Sign</th></tr></thead><tbody>' +
+          rows + '</tbody></table>' +
+          '<p style="margin-top:20px">Head Teacher Comment &amp; Stamp: ____________________________________________________________</p>';
+        openPrintDoc('Record of Work — ' + tfState.term + ' ' + tfState.year, html);
       }
 
       function renderTeacherOther() {
@@ -1181,6 +1497,45 @@
       document.getElementById('btn-tf-back').addEventListener('click', function () {
         renderHome();
         showScreen('screen-home');
+      });
+      ['tf-name', 'tf-school', 'tf-term', 'tf-year', 'tf-periods', 'tf-classes', 'tf-ended'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
+          var key = id.replace('tf-', '');
+          tfState[key] = key === 'periods' ? (Number(el.value) || 4) : el.value;
+          saveTF();
+          renderTFDerived();
+        });
+      });
+      document.getElementById('tf-dept').addEventListener('change', function () {
+        tfState.dept = this.value;
+        var list = TF_DEPARTMENTS[tfState.dept] || [];
+        tfState.subjects = list.length ? [list[0]] : [];
+        saveTF();
+        renderTFSubjectPicks();
+        renderTFDerived();
+      });
+      document.getElementById('tf-timetable-file').addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        tfState.timetableName = f.name;
+        tfState.checked[1] = true;
+        saveTF();
+        document.getElementById('tf-timetable-status').textContent = 'Uploaded: ' + f.name + ' (timetable ticked off in your checklist).';
+        renderTFChecklist();
+      });
+      document.getElementById('btn-tf-print-iwp').addEventListener('click', function () {
+        tfState.checked[2] = true;
+        saveTF();
+        renderTFChecklist();
+        printIWP();
+      });
+      document.getElementById('btn-tf-print-row').addEventListener('click', function () {
+        tfState.checked[7] = true;
+        saveTF();
+        renderTFChecklist();
+        printRecordOfWork();
       });
       document.getElementById('btn-other-back').addEventListener('click', function () {
         renderHome();
