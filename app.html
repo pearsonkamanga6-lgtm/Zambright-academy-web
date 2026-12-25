@@ -502,7 +502,7 @@
 
     <!-- SCREEN 4: Pamphlets (Subject -> Topical vs Full -> 4-step MoMo unlock) -->
     <section id="screen-pamphlets" hidden>
-      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pamphlets-back">← Back</button></p>
+      <p style="margin:0 0 14px"><button type="button" class="btn-sm" id="btn-pamphlets-back" style="padding:10px 18px;font-size:14.5px;font-weight:700">← Back</button></p>
       <div class="meta-pill" id="pamphlets-badge">Student · Pamphlets</div>
       <h1 id="pamphlets-title">Pamphlets</h1>
       <p class="subtitle" id="pamphlets-sub">Choose a subject. Download 1 free sample, then unlock the rest with Mobile Money.</p>
@@ -605,16 +605,17 @@
                 <a class="btn-sm solid" id="btn-pay-dial" href="tel:*115%23">*115# Dial</a>
               </div>
             </div>
+            <div id="pay-how-to-steps" style="background:#f8faf7;border:1px solid #dbe2d6;border-radius:12px;padding:13px 15px;margin-bottom:12px;font-size:13.5px;line-height:1.55;color:#1f2937"></div>
             <div style="background:#E8F8EE;color:#0E6B38;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">
               🛡️ We will never ask for your mobile money PIN or any password. Do not share them with anyone.
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-              <button type="button" class="btn-sm solid" id="btn-pay-go-4">I have paid — submit proof</button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+              <button type="button" class="btn-sm solid" id="btn-pay-go-4" style="padding:12px 18px;font-size:14.5px">I have paid — submit proof →</button>
             </div>
           </div>
 
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-            <button type="button" class="btn-sm" id="btn-pay-back-2">Back</button>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+            <button type="button" class="btn-sm" id="btn-pay-back-2" style="padding:10px 18px;font-size:14.5px;font-weight:700">← Back</button>
           </div>
         </div>
 
@@ -660,7 +661,7 @@
 
     <!-- SCREEN 4B: Simplified Past Paper PDFs (Subject picker -> PDF popup list) -->
     <section id="screen-past-papers" hidden>
-      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-pp-back">← Back</button></p>
+      <p style="margin:0 0 14px"><button type="button" class="btn-sm" id="btn-pp-back" style="padding:10px 18px;font-size:14.5px;font-weight:700">← Back</button></p>
       <div class="meta-pill">Student · Past Paper PDFs</div>
       <h1 id="pp-title">Choose a subject</h1>
       <p class="subtitle" id="pp-sub">Tap a subject to open its past paper PDFs right away.</p>
@@ -672,7 +673,7 @@
 
     <!-- SCREEN 4C: Customer Requests, Comments & Payment Help -->
     <section id="screen-request" hidden>
-      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-req-back">← Back to Pamphlets</button></p>
+      <p style="margin:0 0 14px"><button type="button" class="btn-sm" id="btn-req-back" style="padding:10px 18px;font-size:14.5px;font-weight:700">← Back to Pamphlets</button></p>
       <div class="meta-pill">Pamphlets · Enquiry</div>
       <h1>Didn't find what you were looking for?</h1>
       <p class="subtitle">Tell us the subject or topic pamphlet you want (e.g. Pure Chemistry, Mathematics, Geography). We check requests to decide what to prepare next.</p>
@@ -1007,7 +1008,7 @@
     </section>
 
     <footer class="foot-note">
-      <a href="index.html?classic=1">Classic website</a> · <a href="admin.html">Admin</a> · ZamBright Academy
+      <a href="admin.html">Admin</a> · ZamBright Academy
       <div style="margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.6">
         <strong>Contact us:</strong>
         <a href="mailto:pearsonkamanga6@gmail.com">pearsonkamanga6@gmail.com</a> ·
@@ -1210,12 +1211,7 @@
         txt.appendChild(sm);
         left.appendChild(ico);
         left.appendChild(txt);
-        var arrow = document.createElement('span');
-        arrow.className = 'arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = '→';
         el.appendChild(left);
-        el.appendChild(arrow);
         return el;
       }
 
@@ -2296,6 +2292,29 @@
         dial.style.background = isAirtel ? '#E40000' : '#FFCC00';
         dial.style.color = isAirtel ? '#FFFFFF' : '#111827';
         dial.style.borderColor = isAirtel ? '#E40000' : '#E6B800';
+        var stepsBox = document.getElementById('pay-how-to-steps');
+        if (stepsBox) {
+          var code = isAirtel ? '*115#' : '*303#';
+          stepsBox.textContent = '';
+          var titleEl = document.createElement('strong');
+          titleEl.style.cssText = 'display:block;color:var(--navy);margin-bottom:6px;font-size:14px';
+          titleEl.textContent = 'How to pay (5 simple steps):';
+          stepsBox.appendChild(titleEl);
+          var ol = document.createElement('ol');
+          ol.style.cssText = 'margin:0;padding-left:20px;display:grid;gap:4px';
+          [
+            'Dial ' + code + ' on your phone.',
+            'Choose Send Money and enter ' + (num || 'the number above') + ' (' + nm + ').',
+            'Enter K' + payState.amount.toFixed(0) + ' and finish paying with your PIN.',
+            'When you receive the SMS, copy the SMS reference number.',
+            'Come back here, tap "I have paid — submit proof", enter your name, email, and the SMS reference number (required). Screenshot is optional.'
+          ].forEach(function (txt) {
+            var li = document.createElement('li');
+            li.textContent = txt;
+            ol.appendChild(li);
+          });
+          stepsBox.appendChild(ol);
+        }
       }
 
       function openPamphletUnlock(title, pkg, amount) {
