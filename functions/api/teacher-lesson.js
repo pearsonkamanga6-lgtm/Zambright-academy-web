@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v34-bottom-ai-bar-fix";
+const VERSION = "cdc-official-v35-assistant-json-fix";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -395,6 +395,7 @@ function parseProviderJson(value, format) {
 function formatPrompt(system, format) {
   if (format === hooksSchema) return system + "\nReturn JSON only: {hooks:[{style:string,title:string,text:string}]}. Provide EXACTLY 3 distinct hooks.";
   if (format === hookCheckSchema) return system + "\nReturn JSON only: {verdict:string,feedback:string,improvedHook:string}.";
+  if (format === chatAssistantSchema) return system + "\nReturn JSON only: {reply:string}.";
   if (format === chatLessonSchema) return system + "\nReturn JSON only: {reply:string,updated:boolean,plan:object}. If you only answered a question without changing the plan, set updated:false and return the existing plan unchanged. If you edited the plan, set updated:true and output the COMPLETE plan with all exact keys and exact 5 stage names and minutes: " + JSON.stringify(planShape);
   if (format === chatSchemeSchema) return system + "\nReturn JSON only: {reply:string,updated:boolean,rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once. If you only answered a question, set updated:false and return existing rows unchanged.";
   if (format === schemeSchema) return system + "\nReturn JSON only: {rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once.";
