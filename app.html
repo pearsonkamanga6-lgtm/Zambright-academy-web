@@ -617,8 +617,11 @@
             <label style="font-size:13px;font-weight:600;color:var(--navy)">Payment date
               <input id="pay-f-date" type="date" required style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
             </label>
-            <label style="font-size:13px;font-weight:600;color:var(--navy)">Screenshot of the payment (optional)
-              <input id="pay-f-shot" type="file" accept="image/*" style="width:100%;margin-top:4px;font:inherit">
+            <label style="font-size:13px;font-weight:600;color:var(--navy);display:block;border:1.5px dashed #0E6B38;background:#F4FBF6;border-radius:10px;padding:12px;cursor:pointer">
+              📎 Upload screenshot of payment (proof of payment)
+              <input id="pay-f-shot" type="file" accept="image/*" style="display:block;width:100%;margin-top:6px;font:inherit">
+              <div id="pay-f-shot-info" style="font-size:12px;font-weight:400;color:var(--muted);margin-top:6px">Attach a screenshot of your Airtel Money or MTN MoMo confirmation message.</div>
+              <img id="pay-f-shot-preview" alt="Payment screenshot preview" hidden style="margin-top:8px;max-width:100%;max-height:180px;border-radius:8px;border:1px solid #dbe2d6">
             </label>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
               <button type="submit" class="btn-sm solid" id="btn-pay-submit">Submit payment for confirmation</button>
@@ -2444,6 +2447,30 @@
         var b = this; setTimeout(function () { b.textContent = 'Copy number'; }, 1500);
       });
 
+      var payScreenshotData = '';
+      var payScreenshotFile = null;
+      document.getElementById('pay-f-shot').addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        var info = document.getElementById('pay-f-shot-info');
+        var prev = document.getElementById('pay-f-shot-preview');
+        payScreenshotData = '';
+        payScreenshotFile = file || null;
+        if (!file) {
+          info.textContent = 'Attach a screenshot of your Airtel Money or MTN MoMo confirmation message.';
+          prev.hidden = true;
+          prev.removeAttribute('src');
+          return;
+        }
+        info.textContent = 'Attached: ' + file.name + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+        var reader = new FileReader();
+        reader.onload = function () {
+          payScreenshotData = String(reader.result || '');
+          prev.src = payScreenshotData;
+          prev.hidden = false;
+        };
+        reader.readAsDataURL(file);
+      });
+
       document.getElementById('pay-proof-form').addEventListener('submit', async function (ev) {
         ev.preventDefault();
         var msg = document.getElementById('pamphlet-unlock-msg');
@@ -2457,6 +2484,8 @@
           email: (document.getElementById('pay-f-email').value || '').trim(),
           tx_reference: (document.getElementById('pay-f-tx').value || '').trim(),
           payment_date: (document.getElementById('pay-f-date').value || '').trim(),
+          screenshot_name: payScreenshotFile ? payScreenshotFile.name : '',
+          screenshot_path: '',
           status: 'pending',
           created_at: new Date().toISOString()
         };
@@ -2467,12 +2496,22 @@
         }
         btn.disabled = true;
         btn.textContent = 'Submitting…';
+        var sentOnline = false;
+        if (sb && payScreenshotFile) {
+          try {
+            var ext = (payScreenshotFile.name.split('.').pop() || 'jpg').replace(/[^a-z0-9]/gi, '').toLowerCase();
+            var path = rec.reference + '-' + Date.now() + '.' + ext;
+            var up = await sb.storage.from('payment-proofs').upload(path, payScreenshotFile, { upsert: true });
+            if (!up.error) rec.screenshot_path = path;
+          } catch (e) {}
+        }
         try {
+          var savedRec = Object.assign({}, rec);
+          if (payScreenshotData && payScreenshotData.length < 400000) savedRec.screenshot_preview = payScreenshotData;
           var saved = JSON.parse(localStorage.getItem('zambright_payment_submissions') || '[]');
-          saved.unshift(rec);
+          saved.unshift(savedRec);
           localStorage.setItem('zambright_payment_submissions', JSON.stringify(saved.slice(0, 20)));
         } catch (e) {}
-        var sentOnline = false;
         if (sb) {
           try {
             var ins = await sb.from('zambright_payment_submissions').insert([rec]);
@@ -2483,8 +2522,8 @@
         btn.textContent = 'Submit payment for confirmation';
         msg.style.color = '#0E6B38';
         msg.textContent = sentOnline
-          ? 'Payment details received! Ref ' + rec.reference + '. Your pamphlet will unlock once confirmed.'
-          : 'Saved on this device (Ref ' + rec.reference + '). Online payment verification table is ready to connect in Supabase.';
+          ? 'Payment proof received! Ref ' + rec.reference + '. Your pamphlet will unlock once confirmed.'
+          : 'Saved on this device (Ref ' + rec.reference + (rec.screenshot_name ? ', screenshot attached' : '') + '). Online payment verification table is ready to connect in Supabase.';
       });
 
       async function loadProfileFromSupabase() {
