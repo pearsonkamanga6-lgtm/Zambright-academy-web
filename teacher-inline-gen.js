@@ -18,6 +18,7 @@
     });
   }
 
+  var obcBank = null, loadingObcBank = false;
   function loadBank() {
     if (bank) return Promise.resolve(bank);
     if (loadingBank) return loadingBank;
@@ -27,6 +28,15 @@
       .catch(function (e) { loadingBank = false; throw e; });
     return loadingBank;
   }
+  function loadObcBank() {
+    if (obcBank) return Promise.resolve(obcBank);
+    if (loadingObcBank) return loadingObcBank;
+    loadingObcBank = fetch('obc-bank-2013.json?v=20261225e')
+      .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { obcBank = d; return d; })
+      .catch(function () { loadingObcBank = false; return null; });
+    return loadingObcBank;
+  }
 
   function getCurriculum() {
     var obcBtn = $('plan-curr-obc');
@@ -35,13 +45,30 @@
 
   function getFormNumber() {
     var raw = Number(($('plan-grade') && $('plan-grade').value) || 1);
-    if (raw === 10) return 2; // Map OBC G10–12 to nearest secondary syllabus bank entry if needed
+    if (getCurriculum() === 'obc') {
+      var subj = ($('plan-subject') && $('plan-subject').value) || '';
+      if (getObcDoc(subj)) return raw >= 10 && raw <= 12 ? raw : 10;
+    }
+    if (raw === 10) return 2; // Fallback for OBC subjects not yet in obc-bank-2013.json
     if (raw === 11) return 3;
     if (raw === 12) return 4;
     return raw >= 1 && raw <= 6 ? raw : 1;
   }
 
+  function getObcDoc(subject) {
+    if (!obcBank || !Array.isArray(obcBank.documents)) return null;
+    var s = String(subject || '').toLowerCase();
+    if (s.indexOf('5124') !== -1 || s === 'science') return obcBank.documents.find(function (d) { return d.id === 'obc-sci'; }) || null;
+    if (s.indexOf('physics') !== -1) return obcBank.documents.find(function (d) { return d.id === 'obc-phys'; }) || null;
+    if (s.indexOf('chemistry') !== -1) return obcBank.documents.find(function (d) { return d.id === 'obc-chem'; }) || null;
+    if (s.indexOf('biology') !== -1) return obcBank.documents.find(function (d) { return d.id === 'obc-bio'; }) || null;
+    return null;
+  }
   function getDoc(subject) {
+    if (getCurriculum() === 'obc') {
+      var od = getObcDoc(subject);
+      if (od) return od;
+    }
     if (!bank || !Array.isArray(bank.documents)) return null;
     var s = String(subject || '').toLowerCase();
     return bank.documents.find(function (d) { return d.level === 'olevel' && d.subject.toLowerCase() === s; })
@@ -65,9 +92,13 @@
     if ($('tig-hook-wrap')) $('tig-hook-wrap').hidden = schemeMode || getCurriculum() === 'obc';
     $('btn-plan-go').textContent = schemeMode ? 'Generate Scheme of Work' : 'Generate Lesson Plan';
 
-    loadBank().then(function () {
+    Promise.all([loadBank(), loadObcBank()]).then(function () {
+      var curr = getCurriculum();
       var doc = getDoc(subj);
-      var rows = doc ? doc.rows.filter(function (r) { return r.form === formNum && r.standard && r.activities && r.activities.length; }) : [];
+      var rawGrade = Number(($('plan-grade') && $('plan-grade').value) || 1);
+      var isNativeObc = curr === 'obc' && doc && String(doc.id || '').indexOf('obc-') === 0;
+      var targetLevel = isNativeObc ? (rawGrade >= 10 && rawGrade <= 12 ? rawGrade : 10) : formNum;
+      var rows = doc ? doc.rows.filter(function (r) { return r.form === targetLevel && r.standard && r.activities && r.activities.length; }) : [];
       currentRows = rows;
       var statusEl = $('tig-bank-status');
 
@@ -82,7 +113,9 @@
         return;
       }
 
-      statusEl.textContent = rows.length + ' official CDC entries loaded for ' + doc.subject + ' — Form ' + formNum + '.';
+      statusEl.textContent = isNativeObc
+        ? rows.length + ' official 2013 OBC outcomes loaded for ' + doc.subject + ' — Grade ' + targetLevel + '.'
+        : rows.length + ' official CDC entries loaded for ' + doc.subject + ' — Form ' + formNum + '.';
       statusEl.style.color = '#0E6B38';
 
       // Lesson Plan cascading selectors

@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v27-env-and-obc";
+const VERSION = "cdc-official-v28-obc-bank-2013";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -536,7 +536,7 @@ async function hooksTask(b, env, request, reply) {
   }
   let doc, row;
   try {
-    const a = await env.ASSETS.fetch(new URL("/curriculum-bank-v2.json", request.url));
+    const a = await env.ASSETS.fetch(new URL(String(docId || "").startsWith("obc-") ? "/obc-bank-2013.json" : "/curriculum-bank-v2.json", request.url));
     if (!a.ok) throw Error("bank");
     doc = (await a.json()).documents.find(d => d.id === docId);
     row = doc?.rows.find(r => r.id === id && r.form === form);
@@ -590,7 +590,7 @@ async function curriculumTask(b, env, request, reply) {
   }
   let doc, records;
   try {
-    const a = await env.ASSETS.fetch(new URL("/curriculum-bank-v2.json", request.url));
+    const a = await env.ASSETS.fetch(new URL(String(docId || "").startsWith("obc-") ? "/obc-bank-2013.json" : "/curriculum-bank-v2.json", request.url));
     if (!a.ok) throw Error("bank");
     doc = (await a.json()).documents.find(d => d.id === docId);
     if (!doc) return reply({ error: "Curriculum source not found." }, 422);
@@ -672,7 +672,7 @@ export async function onRequest({ request, env }) {
 
   let doc, row;
   try {
-    const a = await env.ASSETS.fetch(new URL("/curriculum-bank-v2.json", request.url));
+    const a = await env.ASSETS.fetch(new URL(String(docId || "").startsWith("obc-") ? "/obc-bank-2013.json" : "/curriculum-bank-v2.json", request.url));
     if (!a.ok) throw Error("bank");
     const bank = await a.json();
     doc = bank.documents.find(d => d.id === docId);
