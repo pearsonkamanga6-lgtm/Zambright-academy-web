@@ -405,6 +405,21 @@
          ty.href="mailto:"+encodeURIComponent(r.email)+"?subject="+subj+"&body="+body;
          btns.append(ty);
        }
+       if(currentRole.isPrimary){
+         const del=document.createElement("button");
+         del.type="button";
+         del.className="button danger";
+         del.textContent="Delete";
+         del.addEventListener("click",async()=>{
+           if(!confirm("Delete payment "+r.reference+" (K"+Number(r.amount_zmw||0).toFixed(2)+")?"))return;
+           del.disabled=true;
+           const d=await client.rpc("owner_delete_payment",{p_id:r.id});
+           if(d.error){notify(d.error.message||"Could not delete (run setup_owner_reset_rpc.sql in Supabase first).","error");del.disabled=false;return;}
+           notify("Deleted "+r.reference+".","ok");
+           loadPayments();
+         });
+         btns.append(del);
+       }
        card.append(h,p1,p2,btns);
        host.append(card);
      });
@@ -520,10 +535,26 @@
    if(!currentRole.isPrimary && !currentRole.isCoOwner) return false;
    try{localStorage.setItem("zb_owner_analytics_excluded_v1","1");}catch(_){}
    $("admin-email").textContent = (u.data.user.email || "Owner") + (currentRole.isCoOwner?" (Co-owner · Payment approver)":"");
-   const teamPanel=$("owner-team-panel"),auditPanel=$("owner-audit-panel"),uploadsPanel=$("owner-uploads-panel");
+   const teamPanel=$("owner-team-panel"),auditPanel=$("owner-audit-panel"),uploadsPanel=$("owner-uploads-panel"),resetBtn=$("zb-payments-reset");
    if(teamPanel)teamPanel.classList.toggle("hidden",!currentRole.isPrimary);
    if(auditPanel)auditPanel.classList.toggle("hidden",!currentRole.isPrimary);
    if(uploadsPanel)uploadsPanel.classList.toggle("hidden",!currentRole.isPrimary);
+   if(resetBtn){
+     resetBtn.classList.toggle("hidden",!currentRole.isPrimary);
+     if(currentRole.isPrimary && !resetBtn.dataset.bound){
+       resetBtn.dataset.bound="yes";
+       resetBtn.addEventListener("click",async()=>{
+         if(!confirm("Reset ALL payment records back to 0? Only do this to clear test payments."))return;
+         if(!confirm("Final check: permanently clear all current payment rows?"))return;
+         resetBtn.disabled=true;
+         const res=await client.rpc("owner_reset_test_payments");
+         resetBtn.disabled=false;
+         if(res.error){notify(res.error.message||"Could not reset.","error");return;}
+         notify("Reset complete ("+(res.data||0)+" rows cleared).","ok");
+         loadPayments();
+       });
+     }
+   }
    return true;
  }
  async function showAuthenticated(){
