@@ -71,6 +71,89 @@
    document.querySelectorAll("[data-tab]").forEach((b)=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
    document.querySelectorAll(".tab-page").forEach((p)=>p.classList.toggle("hidden",p.id!=="tab-"+tab));
    if(tab==="analytics")loadAnalytics();
+   if(tab==="payments")loadPayments();
+ }
+
+ async function loadPayments(){
+   const status=$("zb-payments-status"),host=$("zb-payments-list");
+   if(!status||!host||!client)return;
+   status.textContent="Loading payment proofs…";
+   host.replaceChildren();
+   try{
+     const res=await client.from("zambright_payment_submissions")
+       .select("*")
+       .order("created_at",{ascending:false})
+       .limit(100);
+     if(res.error)throw res.error;
+     const rows=Array.isArray(res.data)?res.data:[];
+     if(!rows.length){
+       status.textContent="No payment submissions yet.";
+       return;
+     }
+     const pending=rows.filter(r=>r.status==="pending").length;
+     status.textContent=rows.length+" submission"+(rows.length===1?"":"s")+" ("+pending+" pending).";
+     rows.forEach(r=>{
+       const card=document.createElement("div");
+       card.className="entry";
+       const h=document.createElement("h3");
+       h.textContent=(r.full_name||"Student")+" — K"+Number(r.amount_zmw||0).toFixed(2);
+       const badge=document.createElement("span");
+       badge.className="badge";
+       badge.textContent=(r.status||"pending").toUpperCase();
+       h.append(badge);
+       const p1=document.createElement("p");
+       p1.textContent=(r.package||"Pamphlet")+" · "+(r.network||"Mobile Money")+" · Ref: "+(r.reference||"—")+" · SMS Tx: "+(r.tx_reference||"—");
+       const p2=document.createElement("p");
+       p2.className="meta";
+       p2.textContent=(r.email||"")+" · Paid date: "+(r.payment_date||"—");
+       const btns=document.createElement("div");
+       btns.className="buttons";
+       if(r.screenshot_path){
+         const shotBtn=document.createElement("button");
+         shotBtn.type="button";
+         shotBtn.className="button secondary";
+         shotBtn.textContent="View Screenshot";
+         shotBtn.addEventListener("click",async()=>{
+           const s=await client.storage.from("payment-proofs").createSignedUrl(r.screenshot_path,120);
+           if(s.data&&s.data.signedUrl)window.open(s.data.signedUrl,"_blank","noopener,noreferrer");
+           else notify("Could not open screenshot.","error");
+         });
+         btns.append(shotBtn);
+       }
+       if(r.status!=="approved"){
+         const ok=document.createElement("button");
+         ok.type="button";
+         ok.className="button gold";
+         ok.textContent="Approve";
+         ok.addEventListener("click",async()=>{
+           ok.disabled=true;
+           const u=await client.from("zambright_payment_submissions").update({status:"approved"}).eq("id",r.id);
+           if(u.error){notify(u.error.message||"Could not approve.","error");ok.disabled=false;return;}
+           notify("Payment "+r.reference+" approved.","ok");
+           loadPayments();
+         });
+         btns.append(ok);
+       }
+       if(r.status!=="rejected"){
+         const no=document.createElement("button");
+         no.type="button";
+         no.className="button danger";
+         no.textContent="Reject";
+         no.addEventListener("click",async()=>{
+           no.disabled=true;
+           const u=await client.from("zambright_payment_submissions").update({status:"rejected"}).eq("id",r.id);
+           if(u.error){notify(u.error.message||"Could not reject.","error");no.disabled=false;return;}
+           notify("Payment "+r.reference+" marked rejected.","ok");
+           loadPayments();
+         });
+         btns.append(no);
+       }
+       card.append(h,p1,p2,btns);
+       host.append(card);
+     });
+   }catch(err){
+     status.textContent="Supabase table zambright_payment_submissions is not set up yet (or access denied). Run the SQL setup in Supabase Dashboard to enable this tab.";
+   }
  }
 
 
@@ -551,6 +634,8 @@
    syncScienceSelector();
    const refreshPreview=$("refresh-preview");
    if(refreshPreview)refreshPreview.addEventListener("click",()=>{const iframe=$("site-preview");if(iframe)iframe.src="index.html";});
+   const refreshPayments=$("zb-payments-refresh");
+   if(refreshPayments)refreshPayments.addEventListener("click",loadPayments);
    document.querySelectorAll("[data-refresh]").forEach(b=>b.addEventListener("click",()=>loadRecords(b.dataset.refresh)));
    $("material-form").addEventListener("submit",saveMaterial);
    field($("material-form"),"status").addEventListener("change",function(){
