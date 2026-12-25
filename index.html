@@ -7,12 +7,14 @@
   <meta name="description" content="ZamBright Academy Zambia: past papers, practice questions, educational materials, teacher resources, tutoring, research support, and study opportunities.">
   <title>ZamBright Academy | Learn Bright. Think Bright. Be Bright.</title>
   <script>
-    // Route installed PWA home launches (cached old start_url "./") straight into the app shell.
+    // Unified website & app entry: show Student / Teacher login first (app.html).
+    // Preserve ?classic=1, ?service=..., ?view=..., and legacy hashes for deep links.
     (function(){
       try {
-        var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
         var u = new URL(window.location.href);
-        if (standalone && !u.search && !u.hash && u.searchParams.get('classic') !== '1') {
+        var hasRoute = u.searchParams.has('service') || u.searchParams.has('view') || u.searchParams.has('category') || (u.hash && u.hash.length > 1);
+        var wantClassic = u.searchParams.get('classic') === '1';
+        if (!wantClassic && !hasRoute) {
           window.location.replace('./app.html');
           return;
         }

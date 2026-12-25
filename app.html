@@ -1902,8 +1902,9 @@
         var imp = document.getElementById('plan-improvise').checked ? '1' : '0';
         state.subjects = [subj];
         saveLocal();
-        if (planCurr === 'cbc') {
+        if (planCurr === 'cbc' || planCurr === 'obc') {
           var url = 'teacher-studio.html?tool=' + encodeURIComponent(planTool)
+            + '&curriculum=' + encodeURIComponent(planCurr)
             + '&form=' + encodeURIComponent(grade)
             + '&subject=' + encodeURIComponent(subj)
             + (planTool === 'lesson' ? '&improvise=' + imp : '');
