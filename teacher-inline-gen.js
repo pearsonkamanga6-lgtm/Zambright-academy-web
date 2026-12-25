@@ -536,29 +536,69 @@
     }
   }
 
-  function resetChatUI() {
-    var log = $('tig-chat-log'), status = $('tig-chat-status'), count = $('tig-chat-count'), chips = $('tig-chat-chips');
-    if (log) log.innerHTML = '';
-    if (status) status.textContent = '';
-    if (count) count.textContent = chatCount + ' / ' + MAX_CHAT + ' edits used';
+  function getSelectedSourceContext() {
+    var subj = ($('plan-subject') && $('plan-subject').value) || '';
+    var doc = getDoc(subj);
+    var rowId = $('tig-competence') && $('tig-competence').value;
+    var row = currentRows.find(function (r) { return r.id === rowId; }) || null;
+    var actIdx = Number(($('tig-activity') && $('tig-activity').value) || 0);
+    return {
+      subject: (doc && doc.subject) || subj || 'General',
+      form: getFormNumber(),
+      topic: row ? row.topic : (($('tig-topic') && $('tig-topic').value) || ''),
+      subtopic: row ? row.subtopic : (($('tig-subtopic') && $('tig-subtopic').value) || ''),
+      code: row ? row.code : '',
+      competence: row ? row.competence : '',
+      standard: row ? row.standard : '',
+      activity: (row && row.activities && row.activities[actIdx]) ? row.activities[actIdx].text : '',
+      draftHook: ($('tig-hook-input') && $('tig-hook-input').value || '').trim()
+    };
+  }
+
+  function autoSizeChatInput() {
+    var inp = $('tig-chat-input');
+    if (!inp) return;
+    inp.style.height = 'auto';
+    inp.style.height = Math.min(120, Math.max(24, inp.scrollHeight)) + 'px';
+  }
+
+  function setChatPanelOpen(open) {
+    var panel = $('tig-chat-panel');
+    if (!panel) return;
+    panel.hidden = !open;
+  }
+
+  function refreshChatChips() {
+    var chips = $('tig-chat-chips'), jump = $('tig-chat-jump');
+    if (jump) jump.hidden = !lastData;
     if (!chips) return;
-    var items = lastKind === 'scheme'
-      ? ['Use more locally available resources', 'Make assessments more practical', 'Suggest outdoor activities where possible']
-      : (lastData && lastData.curriculum === 'obc'
-          ? ['Shorten the chalkboard summary', 'Add one more worked example in Stage 2', 'Make the exercise slightly harder']
-          : ['Change the hook to an outdoor activity (no internet)', 'Is this hook good for this class?', 'Make Stage 2 more learner-centered', 'Shorten the chalkboard notes']);
+    var items = !lastData
+      ? ['Suggest a practical activity with local materials', 'Give me a real-life Zambian hook idea', 'What common misconception should I watch for?']
+      : (lastKind === 'scheme'
+          ? ['Use more locally available resources', 'Make assessments more practical', 'Suggest outdoor activities where possible']
+          : (lastData.curriculum === 'obc'
+              ? ['Shorten the chalkboard summary', 'Add one more worked example in Stage 2', 'Make the exercise slightly harder']
+              : ['Make Stage 2 more learner-centered', 'Adapt for a class with no lab equipment', 'Shorten the chalkboard notes', 'Change the hook to an outdoor activity']));
     chips.innerHTML = '';
     items.forEach(function (txt) {
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = txt;
-      b.style.cssText = 'padding:5px 9px;border:1px solid #CBD5E1;border-radius:999px;background:#F8FAFC;color:#0B2A5B;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer';
+      b.style.cssText = 'padding:5px 10px;border:1px solid #CBD5E1;border-radius:999px;background:#F8FAFC;color:#0B2A5B;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer';
       b.addEventListener('click', function () {
         var inp = $('tig-chat-input');
-        if (inp) { inp.value = txt; inp.focus(); }
+        if (inp) { inp.value = txt; autoSizeChatInput(); inp.focus(); }
       });
       chips.appendChild(b);
     });
+  }
+
+  function resetChatUI() {
+    var log = $('tig-chat-log'), status = $('tig-chat-status'), count = $('tig-chat-count');
+    if (log) log.innerHTML = '';
+    if (status) status.textContent = '';
+    if (count) count.textContent = chatCount + ' / ' + MAX_CHAT + ' edits used';
+    refreshChatChips();
   }
 
   function appendChatBubble(role, text, updated) {
@@ -566,7 +606,7 @@
     if (!log) return;
     var wrap = document.createElement('div');
     var isUser = role === 'user';
-    wrap.style.cssText = 'padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;max-width:92%;'
+    wrap.style.cssText = 'padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.45;max-width:90%;white-space:pre-wrap;'
       + (isUser ? 'align-self:flex-end;background:#0B2A5B;color:#fff' : 'align-self:flex-start;background:#F1F5F9;color:#0F172A;border:1px solid #E2E8F0');
     wrap.innerHTML = (updated ? '<div style="font-size:11px;font-weight:700;color:#0E6B38;margin-bottom:2px">Document updated above ✓</div>' : '') + esc(text);
     log.appendChild(wrap);
@@ -574,25 +614,29 @@
   }
 
   async function sendChat() {
-    if (chatBusy || !lastData) return;
+    if (chatBusy) return;
     var inp = $('tig-chat-input'), status = $('tig-chat-status'), btn = $('tig-chat-send'), count = $('tig-chat-count');
     var msg = (inp && inp.value || '').trim();
     if (!msg) return;
+    setChatPanelOpen(true);
     if (chatCount >= MAX_CHAT) {
       status.style.color = '#92400e';
-      status.textContent = 'You reached the ' + MAX_CHAT + '-message limit for this draft. Regenerate to start a fresh chat.';
+      status.textContent = 'You reached the ' + MAX_CHAT + '-message limit for this chat. Click "New chat" to start fresh.';
       return;
     }
     chatBusy = true;
     btn.disabled = true;
     inp.value = '';
+    autoSizeChatInput();
     appendChatBubble('user', msg, false);
     status.style.color = '#0B2A5B';
     status.textContent = 'Thinking…';
     try {
-      var payload = lastKind === 'scheme'
-        ? { task: 'chat', kind: 'scheme', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-6), source: lastData.source, rows: lastData.rows }
-        : { task: 'chat', kind: 'lesson', curriculum: lastData.curriculum || getCurriculum(), duration: Number($('tig-duration').value) || 80, message: msg, history: chatHistory.slice(-6), source: lastData.source, plan: lastData.plan };
+      var payload = !lastData
+        ? { task: 'chat', kind: 'assistant', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-6), source: getSelectedSourceContext() }
+        : (lastKind === 'scheme'
+            ? { task: 'chat', kind: 'scheme', curriculum: getCurriculum(), message: msg, history: chatHistory.slice(-6), source: lastData.source, rows: lastData.rows }
+            : { task: 'chat', kind: 'lesson', curriculum: lastData.curriculum || getCurriculum(), duration: Number($('tig-duration').value) || 80, message: msg, history: chatHistory.slice(-6), source: lastData.source, plan: lastData.plan });
       var res = await fetch('/api/teacher-lesson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -604,7 +648,7 @@
       if (count) count.textContent = chatCount + ' / ' + MAX_CHAT + ' edits used';
       chatHistory.push({ role: 'user', text: msg });
       chatHistory.push({ role: 'assistant', text: d.reply });
-      if (d.updated) {
+      if (d.updated && lastData) {
         if (lastKind === 'scheme' && Array.isArray(d.rows)) {
           var byId = {};
           d.rows.forEach(function (r) { byId[r.id] = r; });
@@ -668,11 +712,29 @@
     if ($('tig-suggest-hooks')) $('tig-suggest-hooks').addEventListener('click', fetchHooks);
     if ($('tig-check-hook')) $('tig-check-hook').addEventListener('click', checkHook);
     if ($('tig-chat-send')) $('tig-chat-send').addEventListener('click', sendChat);
+    if ($('tig-chat-plus')) $('tig-chat-plus').addEventListener('click', function () {
+      var panel = $('tig-chat-panel');
+      if (!panel) return;
+      if (panel.hidden) { refreshChatChips(); }
+      setChatPanelOpen(panel.hidden);
+    });
+    if ($('tig-chat-close')) $('tig-chat-close').addEventListener('click', function () { setChatPanelOpen(false); });
+    if ($('tig-chat-clear')) $('tig-chat-clear').addEventListener('click', function () {
+      chatHistory = [];
+      chatCount = 0;
+      resetChatUI();
+    });
+    if ($('tig-chat-jump')) $('tig-chat-jump').addEventListener('click', function () {
+      var outWrap = $('tig-result-wrap');
+      if (outWrap && !outWrap.hidden) outWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     if ($('tig-chat-input')) {
+      $('tig-chat-input').addEventListener('input', autoSizeChatInput);
       $('tig-chat-input').addEventListener('keydown', function (ev) {
         if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); sendChat(); }
       });
     }
+    resetChatUI();
     $('plan-grade').addEventListener('change', populateSelectors);
     $('plan-subject').addEventListener('change', populateSelectors);
     $('plan-curr-cbc').addEventListener('click', function () { setTimeout(populateSelectors, 30); });

@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v32-strict-quality-lock";
+const VERSION = "cdc-official-v33-bottom-ai-bar";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -97,6 +97,10 @@ const hookCheckSchema = obj({
   verdict: str,
   feedback: str,
   improvedHook: str
+});
+
+const chatAssistantSchema = obj({
+  reply: str
 });
 
 const chatLessonSchema = obj({
@@ -585,7 +589,8 @@ async function hookCheckTask(b, env, request, reply) {
     "Check whether it fits the selected subject, topic, competence, and age group, sparks curiosity WITHOUT lecturing definitions upfront, and uses 'learners' (not 'students' or 'pupils').",
     "In 'verdict', write a short label like 'Strong Hook', 'Good — Needs Polish', or 'Too Recall-Focused'.",
     "In 'feedback', write 2–3 direct, helpful sentences explaining what works and what to improve (never patronising).",
-    "In 'improvedHook', write one ready-to-use 2–3 sentence Zambian CBC hook ending with an open-ended thinking question. Do NOT invent fake YouTube URLs. If the teacher asked for a video hook, include YouTube search: \"<short search query>\"."
+    "In 'improvedHook', write one ready-to-use 2–3 sentence Zambian CBC hook ending with an open-ended thinking question. Do NOT invent fake YouTube URLs. If the teacher asked for a video hook, include YouTube search: \"<short search query>\".",
+    "STRICT SUBJECT LOCK: Keep 'feedback' and 'improvedHook' strictly inside the selected 'source.subject' and 'source.topic'. For example, in Physics NEVER mention 'chemistry experiment', mixing acids, or test tubes with chemicals — use physical apparatus, electricity, heat, water, motion, light, or mechanics."
   ].join("\n");
   try {
     const result = await caller.run(prompt, { source, teacherHook: draftHook }, hookCheckSchema, 700);
@@ -600,7 +605,7 @@ async function hookCheckTask(b, env, request, reply) {
 }
 
 async function chatTask(b, env, reply) {
-  const kind = b?.kind === "scheme" ? "scheme" : "lesson";
+  const kind = b?.kind === "scheme" ? "scheme" : (b?.kind === "assistant" ? "assistant" : "lesson");
   const curriculum = b?.curriculum === "obc" ? "obc" : "cbc";
   const message = clean(b?.message, 900);
   if (!isText(message, 2)) return reply({ error: "Type a message or edit request first." }, 400);
@@ -611,6 +616,28 @@ async function chatTask(b, env, reply) {
   const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
 
   try {
+    if (kind === "assistant") {
+      const ctx = plain(b?.source) ? b.source : {};
+      const sys = [
+        "You are a warm, practical Zambian Ministry of Education / CDC teacher assistant chatting directly with a teacher inside ZamBright Academy.",
+        curriculum === "obc"
+          ? "The teacher is working in the 2013 Outcome-Based Curriculum (OBC/OBE, Grades 10–12). Use OBC terminology ('Specific Outcomes', 'Pre-requisite knowledge', 'Teaching/Learning Aids')."
+          : "The teacher is working in the 2023 Competence-Based Curriculum (CBC, Forms 1–6). Use CBC terminology ('learners', 'Specific Competence', 'Expected Standard', 'hook / problem-posing scenario'). Never use 'objectives', 'students', or 'pupils'.",
+        "Answer ANY teaching question clearly and concisely (lesson ideas, hooks, explanations, classroom activities, improvised materials, assessment tasks, misconceptions, timing, differentiation, or syllabus guidance).",
+        "Stay strictly inside the selected subject and topic when 'source' is provided. Never invent syllabus codes or fake YouTube URLs.",
+        "Keep replies focused, practical, and easy to scan (3–6 short sentences or brief bullets)."
+      ].join("\n");
+      const result = await caller.run(sys, { curriculum, source: ctx, history, teacherMessage: message }, chatAssistantSchema, 1000);
+      if (!plain(result) || !isText(result.reply, 4)) return reply({ error: "AI reply was incomplete. Please try again." }, 422);
+      return reply({
+        task: "chat",
+        kind: "assistant",
+        reply: clean(result.reply, 1500),
+        updated: false,
+        model: caller.lastModel
+      });
+    }
+
     if (kind === "scheme") {
       const rows = Array.isArray(b?.rows) ? b.rows : [];
       if (!rows.length || rows.length > 16 || !rows.every(r => plain(r) && isText(r.id, 1) && plain(r.suggestions))) {

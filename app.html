@@ -520,7 +520,7 @@
     </section>
 
     <!-- SCREEN 5: Teacher Plan Setup (Curriculum -> Grade/Form -> Improvised Materials) -->
-    <section id="screen-teacher-plan" hidden>
+    <section id="screen-teacher-plan" hidden style="padding-bottom:116px">
       <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-plan-back">← Back</button></p>
       <div class="meta-pill" id="plan-badge">Teacher · Lesson Plan</div>
       <h1 id="plan-title">Generate Lesson Plan</h1>
@@ -647,20 +647,31 @@
           <button type="button" class="btn-sm" id="tig-copy">Copy text</button>
         </div>
         <div id="tig-output" contenteditable="true" style="outline:none"></div>
+      </div>
 
-        <div id="tig-chat-wrap" style="margin-top:16px;padding-top:14px;border-top:1.4px solid var(--line)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <strong style="font-size:14px;color:var(--navy)">Refine with AI (Chat)</strong>
-            <span id="tig-chat-count" style="font-size:11.5px;font-weight:700;color:#475569;background:#F1F5F9;padding:3px 9px;border-radius:999px">0 / 10 edits used</span>
+      <!-- Persistent Gemini-style bottom AI bar (always visible on Lesson Plan & Scheme of Work) -->
+      <div id="tig-chat-dock" style="position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(720px,calc(100vw - 20px));z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none">
+        <div id="tig-chat-panel" hidden style="pointer-events:auto;background:#fff;border:1.2px solid #CBD5E1;border-radius:20px;box-shadow:0 12px 32px rgba(11,42,91,.16);padding:12px 14px;display:flex;flex-direction:column;gap:8px;max-height:52vh">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:13.5px;color:var(--navy)">ZamBright AI</strong>
+              <span id="tig-chat-count" style="font-size:11px;font-weight:700;color:#475569;background:#F1F5F9;padding:2px 8px;border-radius:999px">0 / 10 edits used</span>
+              <button type="button" id="tig-chat-jump" hidden style="padding:2px 8px;border:1px solid #CBD5E1;border-radius:999px;background:#fff;color:#0B2A5B;font:inherit;font-size:11px;font-weight:700;cursor:pointer">View document ↑</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button type="button" id="tig-chat-clear" title="Start fresh chat" style="padding:3px 8px;border:1px solid #E2E8F0;border-radius:999px;background:#F8FAFC;color:#475569;font:inherit;font-size:11px;font-weight:600;cursor:pointer">New chat</button>
+              <button type="button" id="tig-chat-close" aria-label="Collapse chat" style="width:28px;height:28px;border:none;border-radius:999px;background:#F1F5F9;color:#334155;font-size:15px;line-height:1;cursor:pointer">▾</button>
+            </div>
           </div>
-          <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted)">Ask a question about this draft or tell the AI what to change — it updates the document right above.</p>
-          <div id="tig-chat-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
-          <div id="tig-chat-log" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;margin-bottom:8px"></div>
-          <div style="display:flex;gap:8px;align-items:flex-end">
-            <textarea id="tig-chat-input" rows="2" placeholder="e.g. Change the hook to an outdoor natural activity with no internet…" style="flex:1;padding:9px 10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;font-size:13px;background:#fff;color:var(--ink);resize:vertical;box-sizing:border-box"></textarea>
-            <button type="button" id="tig-chat-send" class="btn-sm solid" style="padding:10px 16px;white-space:nowrap">Send</button>
-          </div>
-          <p id="tig-chat-status" role="status" aria-live="polite" style="margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--navy)"></p>
+          <div id="tig-chat-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <div id="tig-chat-log" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:30vh;padding-right:2px"></div>
+          <p id="tig-chat-status" role="status" aria-live="polite" style="margin:0;font-size:12px;font-weight:600;color:var(--navy)"></p>
+        </div>
+
+        <div id="tig-chat-bar" style="pointer-events:auto;background:#fff;border:1.3px solid #CBD5E1;border-radius:28px;box-shadow:0 6px 22px rgba(11,42,91,.13);padding:6px 8px 6px 10px;display:flex;align-items:flex-end;gap:8px">
+          <button type="button" id="tig-chat-plus" aria-label="Quick prompts and options" title="Quick prompts &amp; options" style="width:36px;height:36px;flex:0 0 36px;border:none;border-radius:999px;background:#F1F5F9;color:#0B2A5B;font-size:22px;line-height:1;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center">+</button>
+          <textarea id="tig-chat-input" rows="1" placeholder="What's next?" aria-label="Ask ZamBright AI or request any edit" style="flex:1;border:none;outline:none;background:transparent;font:inherit;font-size:14.5px;line-height:1.4;color:var(--ink);resize:none;max-height:120px;padding:7px 2px;margin:0;overflow-y:auto"></textarea>
+          <button type="button" id="tig-chat-send" aria-label="Send message" title="Send" style="width:38px;height:38px;flex:0 0 38px;border:none;border-radius:999px;background:#0B2A5B;color:#fff;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center">↑</button>
         </div>
       </div>
     </section>
@@ -2089,6 +2100,6 @@
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
-  <script src="teacher-inline-gen.js?v=20261225h" defer></script>
+  <script src="teacher-inline-gen.js?v=20261225i" defer></script>
 </body>
 </html>
