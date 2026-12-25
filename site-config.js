@@ -13,3 +13,7 @@ window.ZAMBRIGHT_PAY = Object.freeze({
   mtnNumber: "0963 790 963",
   mtnName: "PEARSON KAMANGA"
 });
+
+window.ZAMBRIGHT_OWNERS = Object.freeze([
+  "pearsonkamanga6@gmail.com"
+]);

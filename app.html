@@ -492,6 +492,10 @@
       <div class="meta-pill" id="home-meta" style="margin:0 0 10px">Student · Chemistry</div>
       <h1 id="home-title">What do you want?</h1>
       <p class="subtitle" id="home-sub">Pick an option for your subject.</p>
+      <div id="owner-shortcut-bar" class="notice ok" hidden style="margin:0 0 14px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><strong>Owner mode</strong> — view visitors, PDF downloads &amp; approve payments.</div>
+        <a href="admin.html" class="btn-sm solid" style="text-decoration:none">Open Owner Dashboard →</a>
+      </div>
 
       <div class="shelf-grid" id="home-cards"></div>
     </section>
@@ -962,7 +966,7 @@
     <footer class="foot-note">
       <a href="index.html?classic=1">Classic website</a> · <a href="admin.html">Admin</a> · ZamBright Academy
       <div style="margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.6">
-        <strong>Contact us:</strong> Director — Pearson Kamanga ·
+        <strong>Contact us:</strong>
         <a href="mailto:pearsonkamanga6@gmail.com">pearsonkamanga6@gmail.com</a> ·
         <a href="tel:0973731979">0973 731 979</a> / <a href="tel:0963790963">0963 790 963</a>
       </div>
@@ -1179,6 +1183,14 @@
         document.getElementById('home-meta').textContent = state.role === 'student' ? roleLabel : (roleLabel + ' · ' + activeSubj);
         var editSubjBtn = document.getElementById('btn-edit-subjects');
         if (editSubjBtn) editSubjBtn.hidden = (state.role === 'student');
+        var ownerBar = document.getElementById('owner-shortcut-bar');
+        if (ownerBar) {
+          var owners = Array.isArray(window.ZAMBRIGHT_OWNERS) ? window.ZAMBRIGHT_OWNERS : [];
+          var em = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+          var isOwner = Boolean(em && owners.indexOf(em) !== -1);
+          ownerBar.hidden = !isOwner;
+          ownerBar.style.display = isOwner ? 'flex' : 'none';
+        }
         var hs = document.getElementById('home-role-student');
         var ht = document.getElementById('home-role-teacher');
         if (hs) { hs.setAttribute('aria-pressed', String(state.role === 'student')); hs.setAttribute('aria-selected', String(state.role === 'student')); }
