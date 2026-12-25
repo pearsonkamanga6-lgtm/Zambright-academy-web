@@ -70,7 +70,7 @@
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.6-20261212-paper4"></script>
-  <script defer src="admin.js?v=9.2-20261225-team"></script>
+  <script defer src="admin.js?v=9.3-20261225-req"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -111,6 +111,19 @@
         <div id="zb-downloads-summary" style="margin:8px 0 14px;font-size:13px;color:var(--muted)"></div>
         <p id="zb-payments-status" role="status" aria-live="polite" class="hint" style="margin:8px 0">Loading submitted payment proofs…</p>
         <div id="zb-payments-list"></div>
+      </section>
+
+      <!-- CUSTOMER REQUESTS, COMMENTS & PAYMENT HELP -->
+      <section id="owner-requests-panel" class="panel" style="border:1px solid #C9BBEF;padding:20px">
+        <div class="toolbar">
+          <div>
+            <h2 style="margin:0;color:#4B2A99;font-size:20px">📩 Requests &amp; Help Messages</h2>
+            <p class="hint" style="margin:4px 0 0">Pamphlet/notes requests (24h turnaround), comments, and payment/download queries from learners.</p>
+          </div>
+          <span id="zb-req-open-badge" class="badge" style="background:#F3F0FF;border-color:#C9BBEF;color:#4B2A99;font-size:12px;padding:4px 10px">0 open</span>
+        </div>
+        <p id="zb-requests-status" class="hint" role="status" aria-live="polite" style="margin:10px 0 4px">Loading requests…</p>
+        <div id="zb-requests-list"></div>
       </section>
 
       <!-- PRIMARY OWNER ONLY: Manual Co-Owner / Payment Approver Invites -->

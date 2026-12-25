@@ -670,6 +670,45 @@
       </div>
     </section>
 
+    <!-- SCREEN 4C: Customer Requests, Comments & Payment Help -->
+    <section id="screen-request" hidden>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-req-back">← Back</button></p>
+      <div class="meta-pill">Student · Requests &amp; Help</div>
+      <h1>Request Notes or Get Help</h1>
+      <p class="subtitle">Need a pamphlet or notes for another subject/topic? Send a request and we can prepare it within 24 hours. Paid but couldn't download? Send your query here.</p>
+      <form id="zb-request-form" class="pamphlet-item" style="display:grid;gap:12px;max-width:560px">
+        <label style="font-size:13px;font-weight:700;color:var(--navy)">What is this about?
+          <select id="req-kind" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff;color:var(--ink)">
+            <option value="request">Request a pamphlet / notes (e.g. Add Maths, Physics)</option>
+            <option value="payment_help">Payment or download help</option>
+            <option value="comment">Comment or suggestion</option>
+          </select>
+        </label>
+        <label style="font-size:13px;font-weight:700;color:var(--navy)">Subject / topic (optional)
+          <input id="req-subject" type="text" placeholder="e.g. Additional Mathematics — Quadratic Equations" maxlength="160" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit">
+        </label>
+        <label style="font-size:13px;font-weight:700;color:var(--navy)">Your message *
+          <textarea id="req-message" required rows="4" placeholder="Tell us which notes, past papers, or pamphlet you want — or explain your payment/download issue…" maxlength="1200" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit;resize:vertical"></textarea>
+        </label>
+        <label style="font-size:13px;font-weight:700;color:var(--navy)">Your name (optional)
+          <input id="req-name" type="text" placeholder="e.g. Mutale Banda" maxlength="100" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit">
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="font-size:13px;font-weight:700;color:var(--navy)">Email (optional)
+            <input id="req-email" type="email" placeholder="you@gmail.com" maxlength="140" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit">
+          </label>
+          <label style="font-size:13px;font-weight:700;color:var(--navy)">WhatsApp / phone (optional)
+            <input id="req-phone" type="tel" placeholder="e.g. 097..." maxlength="30" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit">
+          </label>
+        </div>
+        <label style="font-size:13px;font-weight:700;color:var(--navy)">Payment reference (if asking about a payment)
+          <input id="req-pay-ref" type="text" placeholder="e.g. ZB-123456" maxlength="60" style="width:100%;margin-top:6px;padding:11px;border:1.3px solid var(--line-strong);border-radius:10px;font:inherit">
+        </label>
+        <button type="submit" class="btn-sm solid" id="btn-req-submit" style="padding:12px 18px;font-size:15px">Send message</button>
+        <p id="req-status-msg" role="status" aria-live="polite" style="margin:2px 0 0;font-size:13.5px;font-weight:600"></p>
+      </form>
+    </section>
+
     <!-- SCREEN 5: Teacher Plan Setup (Curriculum -> Grade/Form -> Improvised Materials) -->
     <section id="screen-teacher-plan" hidden style="padding-bottom:116px">
       <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-plan-back">← Back</button></p>
@@ -1222,6 +1261,20 @@
             title: 'Pamphlets',
             sub: 'Chemistry topical pamphlets (1 free · K10 each) & full pamphlet (K70)',
             onClick: function () { openPamphletsSubjects(); showScreen('screen-pamphlets'); }
+          }));
+          cards.appendChild(makeCard({
+            icon: '💬',
+            title: 'Request Notes / Help',
+            sub: 'Request a topic pamphlet (24h), comment, or report a payment issue',
+            onClick: function () {
+              var msg = document.getElementById('req-status-msg');
+              if (msg) msg.textContent = '';
+              var em = document.getElementById('req-email');
+              if (em && !em.value) em.value = getSavedPayEmail();
+              var rf = document.getElementById('req-pay-ref');
+              if (rf && !rf.value) { var refs = getSavedPayRefs(); if (refs[0]) rf.value = refs[0]; }
+              showScreen('screen-request');
+            }
           }));
         } else {
           cards.appendChild(makeCard({
@@ -2796,6 +2849,53 @@
           showScreen('screen-auth');
         }
       }
+
+      document.getElementById('btn-req-back').addEventListener('click', function () {
+        renderHome();
+        showScreen('screen-home');
+      });
+
+      document.getElementById('zb-request-form').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var btn = document.getElementById('btn-req-submit');
+        var msgEl = document.getElementById('req-status-msg');
+        var text = (document.getElementById('req-message').value || '').trim();
+        if (!text) {
+          msgEl.style.color = '#9b1c1c';
+          msgEl.textContent = 'Please type your request or message first.';
+          return;
+        }
+        var payload = {
+          kind: document.getElementById('req-kind').value || 'request',
+          subject: (document.getElementById('req-subject').value || '').trim(),
+          message: text,
+          contact_name: (document.getElementById('req-name').value || '').trim(),
+          contact_email: (document.getElementById('req-email').value || '').trim(),
+          contact_phone: (document.getElementById('req-phone').value || '').trim(),
+          payment_ref: (document.getElementById('req-pay-ref').value || '').trim(),
+          status: 'open'
+        };
+        btn.disabled = true;
+        btn.textContent = 'Sending…';
+        var ok = false;
+        if (sb) {
+          try {
+            var r = await sb.from('zambright_requests').insert([payload]);
+            if (!r.error) ok = true;
+          } catch (e) {}
+        }
+        btn.disabled = false;
+        btn.textContent = 'Send message';
+        if (ok) {
+          document.getElementById('req-subject').value = '';
+          document.getElementById('req-message').value = '';
+          msgEl.style.color = '#0E6B38';
+          msgEl.textContent = 'Message sent! Our team sees it right away (notes requests are usually prepared within 24 hours).';
+        } else {
+          msgEl.style.color = '#9b1c1c';
+          msgEl.textContent = 'Could not send right now. Please check your connection and try again, or contact pearsonkamanga6@gmail.com.';
+        }
+      });
 
       window.addEventListener('DOMContentLoaded', init);
     })();

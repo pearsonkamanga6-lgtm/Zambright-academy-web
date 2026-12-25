@@ -199,8 +199,105 @@
    }catch(e){}
  }
 
+ async function loadRequests(){
+   const status=$("zb-requests-status"),host=$("zb-requests-list"),openBadge=$("zb-req-open-badge");
+   if(!host||!client)return;
+   host.replaceChildren();
+   try{
+     const res=await client.from("zambright_requests")
+       .select("*")
+       .order("created_at",{ascending:false})
+       .limit(100);
+     if(res.error)throw res.error;
+     const rows=Array.isArray(res.data)?res.data:[];
+     const openCount=rows.filter(r=>r.status==="open").length;
+     if(openBadge)openBadge.textContent=openCount+" open";
+     if(status)status.textContent=rows.length?rows.length+" message"+(rows.length===1?"":"s")+" ("+openCount+" open).":"No learner requests or messages yet.";
+     rows.forEach(r=>{
+       const card=document.createElement("div");
+       card.className="entry";
+       const h=document.createElement("h3");
+       const kindLabel=r.kind==="payment_help"?"PAYMENT HELP":(r.kind==="comment"?"COMMENT":"REQUEST");
+       h.textContent=(r.subject||kindLabel);
+       const b1=document.createElement("span");
+       b1.className="badge";
+       b1.textContent=kindLabel;
+       const b2=document.createElement("span");
+       b2.className="badge";
+       b2.textContent=String(r.status||"open").replace("_"," ").toUpperCase();
+       h.append(b1,b2);
+       const msgP=document.createElement("p");
+       msgP.textContent=r.message||"";
+       const meta=document.createElement("p");
+       meta.className="meta";
+       const parts=[];
+       if(r.contact_name)parts.push(r.contact_name);
+       if(r.contact_email)parts.push(r.contact_email);
+       if(r.contact_phone)parts.push(r.contact_phone);
+       if(r.payment_ref)parts.push("Ref: "+r.payment_ref);
+       parts.push(new Date(r.created_at).toLocaleString());
+       meta.textContent=parts.join(" · ");
+       const btns=document.createElement("div");
+       btns.className="buttons";
+       if(r.contact_phone){
+         const digits=String(r.contact_phone).replace(/[^0-9]/g,"");
+         const waNum=digits.startsWith("0")?"260"+digits.slice(1):digits;
+         if(waNum.length>=9){
+           const wa=document.createElement("a");
+           wa.className="button secondary";
+           wa.style.textDecoration="none";
+           wa.target="_blank";
+           wa.rel="noopener noreferrer";
+           wa.href="https://wa.me/"+waNum+"?text="+encodeURIComponent("Hello from ZamBright Academy regarding your message: "+(r.subject||""));
+           wa.textContent="Reply on WhatsApp";
+           btns.append(wa);
+         }
+       }
+       if(r.contact_email){
+         const ml=document.createElement("a");
+         ml.className="button secondary";
+         ml.style.textDecoration="none";
+         ml.href="mailto:"+encodeURIComponent(r.contact_email)+"?subject="+encodeURIComponent("Re: ZamBright Academy — "+(r.subject||"Your request"));
+         ml.textContent="Reply by email";
+         btns.append(ml);
+       }
+       if(r.status!=="in_progress"&&r.status!=="done"){
+         const ip=document.createElement("button");
+         ip.type="button";
+         ip.className="button gold";
+         ip.textContent="In progress";
+         ip.addEventListener("click",async()=>{
+           ip.disabled=true;
+           const u=await client.from("zambright_requests").update({status:"in_progress"}).eq("id",r.id);
+           if(u.error){notify(u.error.message||"Could not update.","error");ip.disabled=false;return;}
+           loadRequests();
+         });
+         btns.append(ip);
+       }
+       if(r.status!=="done"){
+         const dn=document.createElement("button");
+         dn.type="button";
+         dn.className="button secondary";
+         dn.textContent="Mark done";
+         dn.addEventListener("click",async()=>{
+           dn.disabled=true;
+           const u=await client.from("zambright_requests").update({status:"done"}).eq("id",r.id);
+           if(u.error){notify(u.error.message||"Could not update.","error");dn.disabled=false;return;}
+           loadRequests();
+         });
+         btns.append(dn);
+       }
+       card.append(h,msgP,meta,btns);
+       host.append(card);
+     });
+   }catch(e){
+     if(status)status.textContent="Could not load requests yet.";
+   }
+ }
+
  async function loadPayments(){
    loadDownloads();
+   loadRequests();
    if(currentRole.isPrimary){loadTeam();loadAuditLog();}
    const status=$("zb-payments-status"),host=$("zb-payments-list");
    if(!status||!host||!client)return;
