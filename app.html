@@ -2585,12 +2585,17 @@
             if (!ins.error) sentOnline = true;
           } catch (e) {}
         }
-        btn.disabled = false;
-        btn.textContent = 'Submit payment for confirmation';
-        msg.style.color = '#0E6B38';
-        msg.textContent = sentOnline
-          ? 'Payment proof received! Ref ' + rec.reference + '. Your pamphlet will unlock once confirmed.'
-          : 'Saved on this device (Ref ' + rec.reference + (rec.screenshot_name ? ', screenshot attached' : '') + '). Online payment verification table is ready to connect in Supabase.';
+        if (sentOnline) {
+          btn.disabled = true;
+          btn.textContent = 'Pending approval';
+          msg.style.color = '#0E6B38';
+          msg.textContent = 'Submitted successfully — pending approval. Ref: ' + rec.reference + '.';
+        } else {
+          btn.disabled = false;
+          btn.textContent = 'Submit payment for confirmation';
+          msg.style.color = '#9b1c1c';
+          msg.textContent = 'Could not reach the server to send your proof (Ref: ' + rec.reference + '). Please keep your SMS transaction reference and contact 0973 731 979 / pearsonkamanga6@gmail.com.';
+        }
       });
 
       async function loadProfileFromSupabase() {
