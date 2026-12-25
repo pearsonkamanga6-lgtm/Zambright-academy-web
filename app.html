@@ -614,8 +614,11 @@
               </div>
             </div>
             <div id="pay-how-to-steps" style="background:#f8faf7;border:1px solid #dbe2d6;border-radius:12px;padding:13px 15px;margin-bottom:12px;font-size:13.5px;line-height:1.55;color:#1f2937"></div>
-            <div style="background:#E8F8EE;color:#0E6B38;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">
+            <div style="background:#E8F8EE;color:#0E6B38;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:10px">
               🛡️ We will never ask for your mobile money PIN or any password. Do not share them with anyone.
+            </div>
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#334155;margin-bottom:14px">
+              Having trouble paying or downloading? WhatsApp <a href="https://wa.me/260973731979" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#0E6B38;text-decoration:none">0973 731 979</a> or <strong>0963 790 963</strong> for quick help.
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">
               <button type="button" class="btn-sm solid" id="btn-pay-go-4" style="padding:12px 18px;font-size:14.5px">I have paid — submit proof →</button>
@@ -662,6 +665,9 @@
               <button type="submit" class="btn-sm solid" id="btn-pay-submit" style="min-width:160px;padding:12px 18px;font-size:14.5px;font-weight:700">Submit payment for confirmation</button>
             </div>
             <div id="pamphlet-unlock-msg" style="margin-top:4px;font-size:13px;color:#0E6B38;font-weight:600"></div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:4px">
+              Payment problem? WhatsApp <a href="https://wa.me/260973731979" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:#0E6B38;text-decoration:none">0973 731 979</a> or <strong>0963 790 963</strong>.
+            </div>
           </form>
         </div>
       </div>
@@ -2042,14 +2048,19 @@
       }
 
       function makeMissingPrompt() {
-        var box = document.createElement('p');
-        box.style.cssText = 'margin:18px 0 4px;font-size:13.5px;color:var(--muted);text-align:center;line-height:1.5';
-        box.appendChild(document.createTextNode("Didn't find the pamphlet or topic you're looking for? "));
+        var box = document.createElement('div');
+        box.style.cssText = 'margin:18px 0 6px;padding:14px 16px;border:1.2px solid #cbd5e1;border-radius:12px;background:#f8fafc;text-align:center';
+        var title = document.createElement('strong');
+        title.style.cssText = 'display:block;font-size:14px;color:var(--navy);margin-bottom:4px';
+        title.textContent = 'Looking for something else?';
+        var sub = document.createElement('div');
+        sub.style.cssText = 'font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:10px';
+        sub.textContent = 'Tell us which subject, notes, or pamphlet you need (e.g. Mathematics, Civic Education) and whether we may contact you when it is ready.';
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'text-link';
-        btn.style.cssText = 'font-weight:700;padding:0;margin:0;display:inline';
-        btn.textContent = 'Request it here →';
+        btn.className = 'btn-sm';
+        btn.style.cssText = 'font-weight:700;padding:8px 16px';
+        btn.textContent = 'Tell us what you need';
         btn.addEventListener('click', function () {
           var msg = document.getElementById('req-status-msg');
           if (msg) msg.textContent = '';
@@ -2059,6 +2070,8 @@
           if (rf && !rf.value) { var refs = getSavedPayRefs(); if (refs[0]) rf.value = refs[0]; }
           showScreen('screen-request');
         });
+        box.appendChild(title);
+        box.appendChild(sub);
         box.appendChild(btn);
         return box;
       }

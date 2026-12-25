@@ -395,6 +395,16 @@
          });
          btns.append(no);
        }
+       if(r.status==="approved" && r.email){
+         const ty=document.createElement("a");
+         ty.className="button secondary";
+         ty.style.textDecoration="none";
+         ty.textContent="Send thank-you email";
+         const subj=encodeURIComponent("Thank you from ZamBright Academy — Your pamphlet is unlocked!");
+         const body=encodeURIComponent("Hello "+(r.full_name||"learner")+",\n\nThank you so much for trusting ZamBright Academy materials! Your payment for "+(r.package||"your pamphlet")+" (Order ID: "+(r.reference||"")+") has been approved and your pamphlet is now unlocked here:\n"+window.location.origin+"/app.html\n\nFeel free to come back anytime — more materials will be uploaded soon!\n\nWarm regards,\nZamBright Academy");
+         ty.href="mailto:"+encodeURIComponent(r.email)+"?subject="+subj+"&body="+body;
+         btns.append(ty);
+       }
        card.append(h,p1,p2,btns);
        host.append(card);
      });
