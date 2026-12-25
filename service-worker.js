@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zambright-pwa-v37';
+const CACHE_NAME = 'zambright-pwa-v38';
 const HOME_URL = new URL('./', self.registration.scope);
 const APP_URL = new URL('./app.html', self.registration.scope);
 const APP_SHELL = [
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './public.js',
   './practice.js',
   './pwa.js',
+  './teacher-inline-gen.js',
   './teacher-local-resources.js',
   './teacher-curriculum.js',
   './assets/zambright-logo.png',

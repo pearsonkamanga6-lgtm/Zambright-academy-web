@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v22-simple-5stage";
+const VERSION = "cdc-official-v23-teacher-inline";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -116,8 +116,9 @@ function buildSystemPrompt(curriculum) {
     "For 'materials', list 2–6 realistic, locally available teaching and learning materials/resources.",
     "For 'methodology', give a concise phrase (e.g. 'Question and answer, group discussion, demonstration, guided inquiry').",
     "For each stage in 'stages', write clear, practical, concise steps: Teacher's Role, Learners' Role, and observable Assessment Criteria. Avoid repetition across columns.",
-    "For 'teachingNotes', write 3–5 concise, scientifically accurate key points / chalkboard notes.",
-    "Include one simple class 'exercise' directly testing the competence with a concise 'exerciseAnswer' (expected answer / marking points), and one short 'homework' task with 'homeworkAnswer'.",
+    "For 'teachingNotes', write 3–5 concise, scientifically accurate CHALKBOARD NOTES (key facts, rules, or definitions that learners copy into their notebooks — NOT teacher coaching tips like 'time-box the activity').",
+    "Ensure safety accuracy (e.g., fire extinguishers are for fires, NEVER for chemical spills; spills are reported to the teacher and cleaned safely).",
+    "Include one simple class 'exercise' directly testing the competence. If the exercise refers to a scenario, ALWAYS write the complete short 2–3 sentence scenario inside 'exercise' itself so nothing is missing. Provide a concise 'exerciseAnswer' (expected answer / marking points), and one short 'homework' task with 'homeworkAnswer'.",
     "Do NOT create complicated extra worksheets, SVG diagrams, recording tables, or long prose. Do NOT write invented experimental observations or unfinished placeholders. Leave post-lesson evaluation blank (the app adds it)."
   ].join("\n");
 }

@@ -1,0 +1,361 @@
+/* ZamBright Academy — Inline Teacher Lesson Plan & Scheme of Work Generator (lives inside app.html) */
+(function () {
+  'use strict';
+
+  var bank = null;
+  var loadingBank = false;
+  var currentRows = [];
+  var lastHtml = '';
+  var lastKind = 'lesson';
+  var busy = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function loadBank() {
+    if (bank) return Promise.resolve(bank);
+    if (loadingBank) return loadingBank;
+    loadingBank = fetch('curriculum-bank-v2.json?v=20261214b')
+      .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { bank = d; return d; })
+      .catch(function (e) { loadingBank = false; throw e; });
+    return loadingBank;
+  }
+
+  function getCurriculum() {
+    var obcBtn = $('plan-curr-obc');
+    return obcBtn && obcBtn.getAttribute('aria-selected') === 'true' ? 'obc' : 'cbc';
+  }
+
+  function getFormNumber() {
+    var raw = Number(($('plan-grade') && $('plan-grade').value) || 1);
+    if (raw === 10) return 2; // Map OBC G10–12 to nearest secondary syllabus bank entry if needed
+    if (raw === 11) return 3;
+    if (raw === 12) return 4;
+    return raw >= 1 && raw <= 6 ? raw : 1;
+  }
+
+  function getDoc(subject) {
+    if (!bank || !Array.isArray(bank.documents)) return null;
+    var s = String(subject || '').toLowerCase();
+    return bank.documents.find(function (d) { return d.level === 'olevel' && d.subject.toLowerCase() === s; })
+      || bank.documents.find(function (d) { return d.subject.toLowerCase() === s; })
+      || null;
+  }
+
+  function isSchemeMode() {
+    var t = $('plan-title') ? $('plan-title').textContent.toLowerCase() : '';
+    return t.indexOf('scheme') !== -1;
+  }
+
+  function populateSelectors() {
+    var box = $('tig-box');
+    if (!box) return;
+    var subj = ($('plan-subject') && $('plan-subject').value) || 'Physics';
+    var formNum = getFormNumber();
+    var schemeMode = isSchemeMode();
+    $('tig-lesson-fields').hidden = schemeMode;
+    $('tig-scheme-fields').hidden = !schemeMode;
+    $('btn-plan-go').textContent = schemeMode ? 'Generate Scheme of Work' : 'Generate Lesson Plan';
+
+    loadBank().then(function () {
+      var doc = getDoc(subj);
+      var rows = doc ? doc.rows.filter(function (r) { return r.form === formNum && r.standard && r.activities && r.activities.length; }) : [];
+      currentRows = rows;
+      var statusEl = $('tig-bank-status');
+
+      if (!rows.length) {
+        statusEl.textContent = 'No extracted syllabus entries found for ' + subj + ' (Form ' + formNum + ') yet. Try Physics Form 1, Chemistry Form 1–2, or another subject/form.';
+        statusEl.style.color = '#92400e';
+        $('tig-topic').innerHTML = '<option value="">No entries</option>';
+        $('tig-subtopic').innerHTML = '<option value="">No entries</option>';
+        $('tig-competence').innerHTML = '<option value="">No entries</option>';
+        $('tig-activity').innerHTML = '<option value="">No entries</option>';
+        $('tig-scheme-list').innerHTML = '<p style="font-size:13px;color:#5B6472;margin:6px 0">No entries available for this selection yet.</p>';
+        return;
+      }
+
+      statusEl.textContent = rows.length + ' official CDC entries loaded for ' + doc.subject + ' — Form ' + formNum + '.';
+      statusEl.style.color = '#0E6B38';
+
+      // Lesson Plan cascading selectors
+      var topics = [];
+      rows.forEach(function (r) {
+        var label = (r.topicCode ? r.topicCode + ' — ' : '') + r.topic;
+        if (!topics.some(function (t) { return t.key === r.topic; })) topics.push({ key: r.topic, label: label });
+      });
+      $('tig-topic').innerHTML = topics.map(function (t) { return '<option value="' + esc(t.key) + '">' + esc(t.label) + '</option>'; }).join('');
+      fillSubtopics();
+
+      // Scheme of Work checkboxes
+      $('tig-scheme-list').innerHTML = rows.slice(0, 24).map(function (r, idx) {
+        return '<label style="display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border:1px solid #DCE3D8;border-radius:10px;background:#fff;font-size:13px;cursor:pointer">'
+          + '<input type="checkbox" class="tig-sch-cb" value="' + esc(r.id) + '"' + (idx < 4 ? ' checked' : '') + ' style="margin-top:3px;accent-color:#0B2A5B">'
+          + '<span><strong>' + esc(r.code) + '</strong> ' + esc(r.subtopic) + ' — ' + esc(r.competence) + '</span></label>';
+      }).join('');
+    }).catch(function () {
+      $('tig-bank-status').textContent = 'Could not load curriculum bank. Check your connection and try again.';
+    });
+  }
+
+  function fillSubtopics() {
+    var topicVal = $('tig-topic').value;
+    var filtered = currentRows.filter(function (r) { return r.topic === topicVal; });
+    var subs = [];
+    filtered.forEach(function (r) {
+      if (!subs.some(function (s) { return s.key === r.subtopic; })) {
+        subs.push({ key: r.subtopic, label: (r.subtopicCode ? r.subtopicCode + ' — ' : '') + r.subtopic });
+      }
+    });
+    $('tig-subtopic').innerHTML = subs.map(function (s) { return '<option value="' + esc(s.key) + '">' + esc(s.label) + '</option>'; }).join('');
+    fillCompetences();
+  }
+
+  function fillCompetences() {
+    var topicVal = $('tig-topic').value;
+    var subVal = $('tig-subtopic').value;
+    var filtered = currentRows.filter(function (r) { return r.topic === topicVal && r.subtopic === subVal; });
+    $('tig-competence').innerHTML = filtered.map(function (r) {
+      return '<option value="' + esc(r.id) + '">' + esc(r.code + ' — ' + r.competence) + '</option>';
+    }).join('');
+    fillActivities();
+  }
+
+  function fillActivities() {
+    var row = currentRows.find(function (r) { return r.id === $('tig-competence').value; });
+    var acts = row && row.activities ? row.activities : [];
+    $('tig-activity').innerHTML = acts.map(function (a, i) {
+      return '<option value="' + i + '">' + esc(a.text) + '</option>';
+    }).join('');
+  }
+
+  function renderLessonHTML(d) {
+    var p = d.plan, s = d.source, e = p.learningEnvironment || {}, r = p.rationale || {};
+    var isOBC = d.curriculum === 'obc';
+    var school = ($('tig-school').value || '').trim() || '________________';
+    var teacher = ($('tig-teacher').value || '').trim() || '________________';
+    var cls = ($('tig-class').value || '').trim() || ('Form ' + s.form);
+    var date = ($('tig-date').value || '').trim() || '________';
+    var time = ($('tig-time').value || '').trim() || '________';
+    var dur = Number($('tig-duration').value) || 80;
+    var eb = ($('tig-boys-enr').value || '').trim();
+    var eg = ($('tig-girls-enr').value || '').trim();
+    var pb = ($('tig-boys-pre').value || '').trim();
+    var pg = ($('tig-girls-pre').value || '').trim();
+    var et = (eb !== '' || eg !== '') ? String((Number(eb) || 0) + (Number(eg) || 0)) : '___';
+    var pt = (pb !== '' || pg !== '') ? String((Number(pb) || 0) + (Number(pg) || 0)) : '___';
+    var materials = Array.isArray(p.materials) ? p.materials.map(function (m) { return typeof m === 'string' ? m : m.item; }).join('; ') : '';
+    var ratText = typeof r === 'string' ? r : '<strong>Content:</strong> ' + esc(r.content || '—') + ' · <strong>Value:</strong> ' + esc(r.value || '—') + ' · <strong>Method:</strong> ' + esc(r.method || '—') + ' · <strong>Position:</strong> ' + esc(r.position || '—');
+    var envText = '<strong>Natural:</strong> ' + esc(e.natural || 'Not used') + ' · <strong>Artificial:</strong> ' + esc(e.artificial || 'Classroom') + ' · <strong>Technological:</strong> ' + esc(e.technological || 'Not used');
+    var notesHtml = (p.teachingNotes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+    var rowsHtml = (p.stages || []).map(function (st) {
+      return '<tr><th style="text-align:left;background:#F3F6FB;border:1px solid #BDC9D9;padding:7px;vertical-align:top;width:19%">' + esc(st.name) + ' (' + esc(st.minutes) + ' min)</th>'
+        + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.teacher) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.learners) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.criteria) + '</td></tr>';
+    }).join('');
+
+    return '<h2 style="margin:0 0 8px;color:#0B2A5B;font-size:20px">ZamBright Academy — ' + (isOBC ? 'OBC/OBE' : 'CBC') + ' Lesson Plan</h2>'
+      + '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.55">'
+      + '<strong>School:</strong> ' + esc(school) + ' &nbsp;|&nbsp; <strong>Teacher:</strong> ' + esc(teacher) + '<br>'
+      + '<strong>Subject:</strong> ' + esc(s.subject) + ' &nbsp;|&nbsp; <strong>Class:</strong> ' + esc(cls) + ' &nbsp;|&nbsp; <strong>Date:</strong> ' + esc(date) + ' &nbsp;|&nbsp; <strong>Time:</strong> ' + esc(time) + ' &nbsp;|&nbsp; <strong>Duration:</strong> ' + dur + ' min<br>'
+      + '<strong>Enrolled:</strong> Boys ' + esc(eb || '___') + ', Girls ' + esc(eg || '___') + ', Total ' + esc(et) + ' &nbsp;|&nbsp; <strong>Present:</strong> Boys ' + esc(pb || '___') + ', Girls ' + esc(pg || '___') + ', Total ' + esc(pt)
+      + '</p>'
+      + '<div style="font-size:13.5px;line-height:1.5;margin-bottom:10px">'
+      + '<p style="margin:3px 0"><strong>Topic / Sub-topic:</strong> ' + esc(s.topic) + ' / ' + esc(s.subtopic) + '</p>'
+      + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Specific Outcome(s) (L.S.B.A.T.)' : 'Specific Competence(s)') + ':</strong> ' + esc(s.code + ' — ' + s.competence) + '</p>'
+      + '<p style="margin:3px 0"><strong>General Competences:</strong> ' + esc((p.generalCompetences || []).join(', ')) + '</p>'
+      + '<p style="margin:3px 0"><strong>Lesson Goal:</strong> ' + esc(p.goal) + '</p>'
+      + '<p style="margin:3px 0"><strong>Methodology:</strong> ' + esc(p.methodology) + '</p>'
+      + '<p style="margin:3px 0"><strong>Rationale:</strong> ' + ratText + '</p>'
+      + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Pre-requisite Knowledge / Skills' : 'Prior Knowledge') + ':</strong> ' + esc(p.priorKnowledge) + '</p>'
+      + (isOBC ? '' : '<p style="margin:3px 0"><strong>Learning Environment:</strong> ' + envText + '</p>')
+      + '<p style="margin:3px 0"><strong>Teaching &amp; Learning Materials:</strong> ' + esc(materials) + '</p>'
+      + '<p style="margin:3px 0"><strong>Expected Standard:</strong> ' + esc(s.standard) + '</p>'
+      + '<p style="margin:3px 0"><strong>References:</strong> <a href="' + esc(s.source) + '" target="_blank" rel="noopener">Official CDC Syllabus, PDF p. ' + esc(s.page || '') + '</a>; <a href="https://library.cdcrepository.info/resource.php?id=551&download=1" target="_blank" rel="noopener">CDC Sample Lesson Plan Format</a></p>'
+      + '</div>'
+      + '<h3 style="margin:12px 0 6px;color:#0B2A5B;font-size:15px">Lesson Development Table</h3>'
+      + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
+      + '<thead><tr><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Stage &amp; Time</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Teacher&#39;s Role</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Learners&#39; Role</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Assessment Criteria</th></tr></thead>'
+      + '<tbody>' + rowsHtml + '</tbody></table></div>'
+      + '<h3 style="margin:12px 0 4px;color:#0B2A5B;font-size:15px">Key Notes (Chalkboard Notes)</h3><ul style="margin:4px 0 10px;padding-left:20px;font-size:13.5px">' + notesHtml + '</ul>'
+      + '<h3 style="margin:10px 0 4px;color:#0B2A5B;font-size:15px">Class Exercise / Assessment</h3><p style="margin:3px 0;font-size:13.5px">' + esc(p.exercise) + '</p><p style="margin:3px 0;font-size:13px;color:#334155"><strong>Expected Answer (Teacher):</strong> ' + esc(p.exerciseAnswer) + '</p>'
+      + '<h3 style="margin:10px 0 4px;color:#0B2A5B;font-size:15px">Homework</h3><p style="margin:3px 0;font-size:13.5px">' + esc(p.homework) + '</p><p style="margin:3px 0;font-size:13px;color:#334155"><strong>Expected Answer (Teacher):</strong> ' + esc(p.homeworkAnswer) + '</p>'
+      + '<h3 style="margin:12px 0 4px;color:#0B2A5B;font-size:15px">Lesson Evaluation</h3>'
+      + '<p style="margin:4px 0;font-size:13px"><strong>Successes of the lesson:</strong> ___________________________________________________</p>'
+      + '<p style="margin:4px 0;font-size:13px"><strong>Challenges of the lesson:</strong> ___________________________________________________</p>'
+      + '<p style="margin:4px 0;font-size:13px"><strong>Follow-up Action:</strong> ___________________________________________________</p>';
+  }
+
+  function renderSchemeHTML(d) {
+    var rows = (d.rows || []).map(function (r) {
+      var acts = (r.activities || []).map(function (a) { return a.text; }).join('; ');
+      return '<tr>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px">Wk ' + esc(r.week) + ' (' + esc(r.periods) + 'p)</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px"><strong>' + esc(r.topic) + '</strong><br>' + esc(r.subtopic) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px"><strong>' + esc(r.code) + '</strong> ' + esc(r.competence) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px">' + esc(r.standard) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px">' + esc(acts) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px">' + esc(r.suggestions.resources) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:6px">' + esc(r.suggestions.assessment) + '</td>'
+        + '</tr>';
+    }).join('');
+    return '<h2 style="margin:0 0 8px;color:#0B2A5B;font-size:20px">ZamBright Academy — Scheme of Work</h2>'
+      + '<p style="margin:0 0 10px;font-size:13.5px"><strong>Subject:</strong> ' + esc(d.source.subject) + ' &nbsp;|&nbsp; <strong>Form:</strong> ' + esc(d.source.form) + ' &nbsp;|&nbsp; <strong>Term:</strong> ' + esc(d.source.term) + '</p>'
+      + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+      + '<thead><tr><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Week</th><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Topic / Sub-topic</th><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Specific Competence</th><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Expected Standard</th><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Learning Activities</th><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Resources</th><th style="border:1px solid #BDC9D9;padding:6px;background:#EAF0F9">Assessment</th></tr></thead>'
+      + '<tbody>' + rows + '</tbody></table></div>';
+  }
+
+  async function generateNow() {
+    if (busy) return;
+    var status = $('tig-gen-status');
+    var outWrap = $('tig-result-wrap');
+    var out = $('tig-output');
+    var subj = ($('plan-subject') && $('plan-subject').value) || 'Physics';
+    var doc = getDoc(subj);
+    var schemeMode = isSchemeMode();
+
+    if (!doc || !currentRows.length) {
+      status.textContent = 'Please select a subject and form with syllabus entries loaded first.';
+      status.style.color = '#991B1B';
+      return;
+    }
+
+    busy = true;
+    $('btn-plan-go').disabled = true;
+    outWrap.hidden = true;
+    status.style.color = '#0B2A5B';
+    status.textContent = schemeMode ? 'Generating your Scheme of Work…' : 'Generating your official 5-stage Lesson Plan…';
+
+    try {
+      var payload;
+      if (schemeMode) {
+        var ids = Array.prototype.slice.call(document.querySelectorAll('.tig-sch-cb:checked')).map(function (c) { return c.value; });
+        if (!ids.length || ids.length > 16) throw Error('Select between 1 and 16 competencies for your Scheme of Work.');
+        payload = {
+          task: 'scheme',
+          docId: doc.id,
+          form: getFormNumber(),
+          ids: ids,
+          week: Number($('tig-week').value) || 1,
+          periods: Number($('tig-periods').value) || 4,
+          term: $('tig-term').value || 'Term 1'
+        };
+      } else {
+        var rowId = $('tig-competence').value;
+        var actIdx = Number($('tig-activity').value) || 0;
+        var dur = Number($('tig-duration').value) || 80;
+        var eb = Number($('tig-boys-enr').value) || 0;
+        var eg = Number($('tig-girls-enr').value) || 0;
+        if (!rowId) throw Error('Select a specific competence first.');
+        payload = {
+          curriculum: getCurriculum(),
+          docId: doc.id,
+          id: rowId,
+          form: getFormNumber(),
+          activityIndex: actIdx,
+          duration: dur,
+          classSize: (eb + eg) > 0 ? (eb + eg) : 45,
+          term: $('tig-term').value || 'Term 1'
+        };
+      }
+
+      var res = await fetch('/api/teacher-lesson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      var d = await res.json();
+      if (!res.ok) throw Error(d.error || ('Generation failed (HTTP ' + res.status + ')'));
+
+      lastKind = schemeMode ? 'scheme' : 'lesson';
+      lastHtml = schemeMode ? renderSchemeHTML(d) : renderLessonHTML(d);
+      out.innerHTML = lastHtml;
+      outWrap.hidden = false;
+      status.style.color = '#0E6B38';
+      status.textContent = (schemeMode ? 'Scheme of Work ready!' : 'Official 5-stage Lesson Plan ready!') + ' Review before teaching.';
+      outWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      status.style.color = '#991B1B';
+      status.textContent = e.message || 'Could not generate right now. Please try again.';
+    } finally {
+      busy = false;
+      $('btn-plan-go').disabled = false;
+    }
+  }
+
+  function wire() {
+    var box = $('tig-box');
+    if (!box) return;
+
+    // Pre-fill teacher/school from Teaching File if available
+    try {
+      var tf = JSON.parse(localStorage.getItem('zambright_teaching_file_v1') || 'null');
+      if (tf) {
+        if (tf.name && $('tig-teacher')) $('tig-teacher').value = tf.name;
+        if (tf.school && $('tig-school')) $('tig-school').value = tf.school;
+      }
+    } catch (e) {}
+
+    $('tig-topic').addEventListener('change', fillSubtopics);
+    $('tig-subtopic').addEventListener('change', fillCompetences);
+    $('tig-competence').addEventListener('change', fillActivities);
+    $('plan-grade').addEventListener('change', populateSelectors);
+    $('plan-subject').addEventListener('change', populateSelectors);
+    $('plan-curr-cbc').addEventListener('click', function () { setTimeout(populateSelectors, 30); });
+    $('plan-curr-obc').addEventListener('click', function () { setTimeout(populateSelectors, 30); });
+
+    // Override Continue button in app.html (capture phase so we stay INSIDE app.html — no Teacher Studio redirect!)
+    var goBtn = $('btn-plan-go');
+    goBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      generateNow();
+    }, true);
+
+    $('tig-print').addEventListener('click', function () {
+      var w = window.open('', '_blank');
+      if (!w) { window.print(); return; }
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>ZamBright Academy — ' + (lastKind === 'scheme' ? 'Scheme of Work' : 'Lesson Plan') + '</title><style>body{font-family:Arial,sans-serif;font-size:11pt;color:#111;margin:14mm}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;vertical-align:top;font-size:9.5pt}h2,h3{color:#0B2A5B}</style></head><body>' + $('tig-output').innerHTML + '</body></html>');
+      w.document.close();
+      w.focus();
+      setTimeout(function () { w.print(); }, 250);
+    });
+
+    $('tig-word').addEventListener('click', function () {
+      var html = '<!doctype html><html><head><meta charset="utf-8"><title>ZamBright Academy</title><style>body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;vertical-align:top}</style></head><body>' + $('tig-output').innerHTML + '</body></html>';
+      var u = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+      var a = document.createElement('a');
+      a.href = u;
+      a.download = 'ZamBright-' + lastKind + '.doc';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+    });
+
+    $('tig-copy').addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText($('tig-output').innerText);
+        $('tig-gen-status').textContent = 'Copied to clipboard.';
+      } catch (e) {
+        $('tig-gen-status').textContent = 'Select and copy the document text manually.';
+      }
+    });
+
+    // Whenever screen-teacher-plan becomes visible, refresh syllabus entries cleanly
+    var target = $('screen-teacher-plan');
+    if (target && window.MutationObserver) {
+      var obs = new MutationObserver(function () {
+        if (!target.hidden) populateSelectors();
+      });
+      obs.observe(target, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    if (target && !target.hidden) populateSelectors();
+  }
+
+  window.addEventListener('DOMContentLoaded', function () { setTimeout(wire, 80); });
+})();

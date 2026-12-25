@@ -552,7 +552,89 @@
         </span>
       </label>
 
-      <button type="button" id="btn-plan-go" class="pill-btn primary">Continue to Generator →</button>
+      <div id="tig-box" style="margin-bottom:14px">
+        <p id="tig-bank-status" style="margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--muted)">Loading official CDC syllabus entries…</p>
+
+        <div id="tig-lesson-fields" style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+          <div>
+            <label for="tig-topic" style="display:block;font-weight:700;font-size:13px;margin-bottom:4px">4. Topic</label>
+            <select id="tig-topic" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff;color:var(--ink)"></select>
+          </div>
+          <div>
+            <label for="tig-subtopic" style="display:block;font-weight:700;font-size:13px;margin-bottom:4px">5. Sub-topic</label>
+            <select id="tig-subtopic" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff;color:var(--ink)"></select>
+          </div>
+          <div>
+            <label for="tig-competence" style="display:block;font-weight:700;font-size:13px;margin-bottom:4px">6. Specific Competence / Outcome</label>
+            <select id="tig-competence" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff;color:var(--ink)"></select>
+          </div>
+          <div>
+            <label for="tig-activity" style="display:block;font-weight:700;font-size:13px;margin-bottom:4px">7. Syllabus Learning Activity</label>
+            <select id="tig-activity" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff;color:var(--ink)"></select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label for="tig-duration" style="display:block;font-weight:700;font-size:12.5px;margin-bottom:4px">Duration</label>
+              <select id="tig-duration" style="width:100%;padding:9px;border:1.2px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)">
+                <option value="40">40 min (single)</option>
+                <option value="80" selected>80 min (double)</option>
+                <option value="60">60 min</option>
+                <option value="120">120 min</option>
+              </select>
+            </div>
+            <div>
+              <label for="tig-term" style="display:block;font-weight:700;font-size:12.5px;margin-bottom:4px">Term</label>
+              <select id="tig-term" style="width:100%;padding:9px;border:1.2px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)">
+                <option>Term 1</option>
+                <option>Term 2</option>
+                <option>Term 3</option>
+              </select>
+            </div>
+          </div>
+          <details style="margin-top:2px">
+            <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--navy)">Optional lesson details (School, Teacher, Boys/Girls)</summary>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+              <input id="tig-school" type="text" placeholder="School name" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-teacher" type="text" placeholder="Teacher name" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-class" type="text" placeholder="Class (e.g. Form 1A)" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-date" type="date" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-time" type="time" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <div></div>
+              <input id="tig-boys-enr" type="number" min="0" placeholder="Enrolled Boys" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-girls-enr" type="number" min="0" placeholder="Enrolled Girls" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-boys-pre" type="number" min="0" placeholder="Present Boys" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+              <input id="tig-girls-pre" type="number" min="0" placeholder="Present Girls" style="padding:9px;border:1.2px solid var(--line);border-radius:9px;font:inherit">
+            </div>
+          </details>
+        </div>
+
+        <div id="tig-scheme-fields" hidden style="background:#fff;border:1.2px solid var(--line);border-radius:16px;padding:14px">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:var(--navy)">4. Tick competencies in teaching order (1–16)</p>
+          <div id="tig-scheme-list" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;margin-bottom:10px"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label for="tig-week" style="display:block;font-weight:700;font-size:12.5px;margin-bottom:4px">Starting week</label>
+              <input id="tig-week" type="number" min="1" max="52" value="1" style="width:100%;padding:9px;border:1.2px solid var(--line);border-radius:10px;font:inherit">
+            </div>
+            <div>
+              <label for="tig-periods" style="display:block;font-weight:700;font-size:12.5px;margin-bottom:4px">Periods / week</label>
+              <input id="tig-periods" type="number" min="1" max="20" value="4" style="width:100%;padding:9px;border:1.2px solid var(--line);border-radius:10px;font:inherit">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btn-plan-go" class="pill-btn primary">Generate Lesson Plan</button>
+      <p id="tig-gen-status" role="status" aria-live="polite" style="margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--navy)"></p>
+
+      <div id="tig-result-wrap" hidden style="margin-top:16px;background:#fff;border:1.4px solid var(--line-strong);border-radius:16px;padding:16px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <button type="button" class="btn-sm solid" id="tig-print">Print / Save PDF</button>
+          <button type="button" class="btn-sm" id="tig-word">Download Word (.doc)</button>
+          <button type="button" class="btn-sm" id="tig-copy">Copy text</button>
+        </div>
+        <div id="tig-output" contenteditable="true" style="outline:none"></div>
+      </div>
     </section>
 
     <!-- SCREEN 6: Teacher Teaching File Builder (Smart MoE Wizard) -->
@@ -1979,5 +2061,6 @@
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
+  <script src="teacher-inline-gen.js?v=20261225a" defer></script>
 </body>
 </html>
