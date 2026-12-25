@@ -482,14 +482,14 @@
 
     <!-- SCREEN 3: What do you want? (role- & subject-aware) -->
     <section id="screen-home" hidden>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <div hidden style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <div class="auth-tabs" role="group" aria-label="Switch role" style="margin:0">
           <button type="button" class="auth-tab" id="home-role-student" aria-pressed="true">Student</button>
           <button type="button" class="auth-tab" id="home-role-teacher" aria-pressed="false">Teacher</button>
         </div>
         <button type="button" class="text-link" id="btn-edit-subjects">Change subject ▾</button>
       </div>
-      <div class="meta-pill" id="home-meta" style="margin:0 0 10px">Student · Chemistry</div>
+      <div class="meta-pill" id="home-meta" hidden style="display:none;margin:0 0 10px">Student · Chemistry</div>
       <h1 id="home-title">What do you want?</h1>
       <p class="subtitle" id="home-sub">Pick an option for your subject.</p>
       <div id="owner-shortcut-bar" class="notice ok" hidden style="margin:0 0 14px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -520,6 +520,11 @@
           <div style="margin-top:8px"><button type="button" class="btn-sm solid" id="btn-unlock-pack">Unlock Full Pamphlet (K70)</button></div>
         </div>
         <div id="pamphlet-groups"></div>
+      </div>
+
+      <div id="pamphlet-bottom-nav" style="display:flex;justify-content:space-between;gap:12px;margin-top:18px;flex-wrap:wrap">
+        <button type="button" class="btn-sm" id="btn-pamphlet-nav-back" style="min-width:130px;padding:12px 20px;font-size:15px;font-weight:700">← Back</button>
+        <button type="button" class="btn-sm solid" id="btn-pamphlet-nav-next" style="min-width:130px;padding:12px 20px;font-size:15px;font-weight:700">Next →</button>
       </div>
 
       <!-- 4-Step In-Site Mobile Money Payment Box -->
@@ -2069,6 +2074,7 @@
           onClick: function () { openChemistryModes(); }
         }));
         sv.appendChild(makeMissingPrompt());
+        var nBtn1 = document.getElementById('btn-pamphlet-nav-next'); if (nBtn1) nBtn1.hidden = false;
         loadMyPamphletAccess(true);
       }
 
@@ -2105,6 +2111,7 @@
           }
         }));
         mv.appendChild(makeMissingPrompt());
+        var nBtn2 = document.getElementById('btn-pamphlet-nav-next'); if (nBtn2) nBtn2.hidden = false;
         loadMyPamphletAccess(true);
       }
 
@@ -2206,6 +2213,7 @@
           host.appendChild(list);
         });
         host.appendChild(makeMissingPrompt());
+        var nBtn3 = document.getElementById('btn-pamphlet-nav-next'); if (nBtn3) nBtn3.hidden = true;
         loadMyPamphletAccess(true);
       }
 
@@ -2886,6 +2894,17 @@
 
       document.getElementById('btn-req-back').addEventListener('click', function () {
         showScreen('screen-pamphlets');
+      });
+
+      var pbBack = document.getElementById('btn-pamphlet-nav-back');
+      var pbNext = document.getElementById('btn-pamphlet-nav-next');
+      if (pbBack) pbBack.addEventListener('click', function () {
+        var topBack = document.getElementById('btn-pamphlets-back');
+        if (topBack) topBack.click();
+      });
+      if (pbNext) pbNext.addEventListener('click', function () {
+        if (pamphletNav === 'subjects') openChemistryModes();
+        else if (pamphletNav === 'chemistry-mode') renderPamphlets();
       });
 
       document.getElementById('zb-request-form').addEventListener('submit', async function (ev) {
