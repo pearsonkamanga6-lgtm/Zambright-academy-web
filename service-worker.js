@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zambright-pwa-v70';
+const CACHE_NAME = 'zambright-pwa-v71';
 const HOME_URL = new URL('./', self.registration.scope);
 const APP_URL = new URL('./app.html', self.registration.scope);
 const APP_SHELL = [

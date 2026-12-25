@@ -498,6 +498,9 @@
       </div>
 
       <div class="shelf-grid" id="home-cards"></div>
+      <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:18px;flex-wrap:wrap">
+        <button type="button" class="btn-sm solid" id="btn-home-nav-next" style="min-width:130px;padding:12px 20px;font-size:15px;font-weight:700">Next →</button>
+      </div>
     </section>
 
     <!-- SCREEN 4: Pamphlets (Subject -> Topical vs Full -> 4-step MoMo unlock) -->
@@ -595,10 +598,10 @@
               <div id="pay-sum-pkg" style="font-weight:700;color:var(--navy);margin-bottom:8px">Full Chemistry Pamphlet</div>
               <div style="color:var(--muted);font-size:12px">Exact amount to pay</div>
               <div id="pay-sum-amt" style="font-weight:800;font-size:22px;color:#0E6B38;margin-bottom:8px">K70.00</div>
-              <div style="color:var(--muted);font-size:12px">Your payment reference</div>
+              <div style="color:var(--muted);font-size:12px">ZamBright Order ID (for our records — NOT your SMS TID)</div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                <strong id="pay-ref-code" style="font-family:monospace;font-size:15px;color:var(--navy)">ZBA-000000</strong>
-                <button type="button" class="btn-sm" id="btn-pay-copy-ref">Copy ref</button>
+                <strong id="pay-ref-code" style="font-family:monospace;font-size:13.5px;color:var(--muted)">ZBA-000000</strong>
+                <button type="button" class="btn-sm" id="btn-pay-copy-ref" style="font-size:12px;padding:4px 10px">Copy ID</button>
               </div>
             </div>
             <div id="pay-number-card" style="background:#fff;border:2px solid #dbe2d6;border-radius:12px;padding:14px;margin-bottom:12px">
@@ -642,8 +645,8 @@
                 <input id="pay-f-net" type="text" required readonly style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit;background:#f4f6f2">
               </label>
             </div>
-            <label style="font-size:13px;font-weight:600;color:var(--navy)">Transaction reference (from your SMS)
-              <input id="pay-f-tx" type="text" required placeholder="e.g. MP261225.1234.A56789" style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
+            <label style="font-size:13px;font-weight:600;color:var(--navy)">SMS Transaction ID (starts with TID — from your Airtel/MTN SMS)
+              <input id="pay-f-tx" type="text" required placeholder="e.g. TID261225..." style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
             </label>
             <label style="font-size:13px;font-weight:600;color:var(--navy)">Payment date
               <input id="pay-f-date" type="date" required style="width:100%;margin-top:4px;padding:10px;border:1px solid #cfd6c9;border-radius:8px;font:inherit">
@@ -654,9 +657,9 @@
               <div id="pay-f-shot-info" style="font-size:12px;font-weight:400;color:var(--muted);margin-top:6px">Optional — feel free to hide or crop out your wallet balance. Your SMS transaction reference is enough to confirm payment.</div>
               <img id="pay-f-shot-preview" alt="Payment screenshot preview" hidden style="margin-top:8px;max-width:100%;max-height:180px;border-radius:8px;border:1px solid #dbe2d6">
             </label>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-              <button type="submit" class="btn-sm solid" id="btn-pay-submit">Submit payment for confirmation</button>
-              <button type="button" class="btn-sm" id="btn-pay-back-3">Back</button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;justify-content:space-between">
+              <button type="button" class="btn-sm" id="btn-pay-back-3" style="min-width:120px;padding:12px 18px;font-size:14.5px;font-weight:700">← Back</button>
+              <button type="submit" class="btn-sm solid" id="btn-pay-submit" style="min-width:160px;padding:12px 18px;font-size:14.5px;font-weight:700">Submit payment for confirmation</button>
             </div>
             <div id="pamphlet-unlock-msg" style="margin-top:4px;font-size:13px;color:#0E6B38;font-weight:600"></div>
           </form>
@@ -673,6 +676,9 @@
       <div id="pp-subjects-grid" class="shelf-grid"></div>
       <div id="pp-list-wrap" hidden>
         <div id="pp-pdf-list" class="pamphlet-list"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:12px;margin-top:18px;flex-wrap:wrap">
+        <button type="button" class="btn-sm" id="btn-pp-nav-back" style="min-width:130px;padding:12px 20px;font-size:15px;font-weight:700">← Back</button>
       </div>
     </section>
 
@@ -717,6 +723,9 @@
         <button type="submit" class="btn-sm solid" id="btn-req-submit" style="padding:12px 18px;font-size:15px">Send request</button>
         <p id="req-status-msg" role="status" aria-live="polite" style="margin:2px 0 0;font-size:13.5px;font-weight:600"></p>
       </form>
+      <div style="display:flex;justify-content:flex-start;gap:12px;margin-top:18px;flex-wrap:wrap">
+        <button type="button" class="btn-sm" id="btn-req-nav-back" style="min-width:130px;padding:12px 20px;font-size:15px;font-weight:700">← Back</button>
+      </div>
     </section>
 
     <!-- SCREEN 5: Teacher Plan Setup (Curriculum -> Grade/Form -> Improvised Materials) -->
@@ -2314,8 +2323,8 @@
             'Dial ' + code + ' on your phone.',
             'Choose Send Money and enter ' + (num || 'the number above') + ' (' + nm + ').',
             'Enter K' + payState.amount.toFixed(0) + ' and finish paying with your PIN.',
-            'When you receive the SMS, copy the SMS reference number.',
-            'Come back here, tap "I have paid — submit proof", enter your name, email, and the SMS reference number (required). Screenshot is optional.'
+            'When you receive the SMS, copy the Transaction ID (starts with TID...).',
+            'Come back here, tap "I have paid — submit proof", enter your name, email, and the SMS TID (required). Screenshot is optional.'
           ].forEach(function (txt) {
             var li = document.createElement('li');
             li.textContent = txt;
@@ -2905,6 +2914,20 @@
       if (pbNext) pbNext.addEventListener('click', function () {
         if (pamphletNav === 'subjects') openChemistryModes();
         else if (pamphletNav === 'chemistry-mode') renderPamphlets();
+      });
+      var homeNext = document.getElementById('btn-home-nav-next');
+      if (homeNext) homeNext.addEventListener('click', function () {
+        openPamphletsSubjects();
+        showScreen('screen-pamphlets');
+      });
+      var ppNavBack = document.getElementById('btn-pp-nav-back');
+      if (ppNavBack) ppNavBack.addEventListener('click', function () {
+        var b = document.getElementById('btn-pp-back');
+        if (b) b.click();
+      });
+      var reqNavBack = document.getElementById('btn-req-nav-back');
+      if (reqNavBack) reqNavBack.addEventListener('click', function () {
+        showScreen('screen-pamphlets');
       });
 
       document.getElementById('zb-request-form').addEventListener('submit', async function (ev) {
