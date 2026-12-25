@@ -36,7 +36,7 @@
   function loadObcBank() {
     if (obcBank) return Promise.resolve(obcBank);
     if (loadingObcBank) return loadingObcBank;
-    loadingObcBank = fetch('obc-bank-2013.json?v=20261225f')
+    loadingObcBank = fetch('obc-bank-2013.json?v=20261225o')
       .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) { obcBank = d; return d; })
       .catch(function () { loadingObcBank = false; return null; });
@@ -80,6 +80,12 @@
     if (s.indexOf('physical ed') !== -1) return byId('obc-pe');
     if (s.indexOf('2046') !== -1) return byId('obc-re2046');
     if (s.indexOf('religious') !== -1 || s.indexOf('2044') !== -1) return byId('obc-re2044');
+    if (s.indexOf('civic') !== -1) return byId('obc-civic');
+    if (s.indexOf('literature') !== -1) return byId('obc-lit');
+    if (s.indexOf('art') !== -1) return byId('obc-art');
+    if (s.indexOf('fashion') !== -1 || s.indexOf('fabrics') !== -1) return byId('obc-fashion');
+    if (s.indexOf('food') !== -1 || s.indexOf('nutrition') !== -1) return byId('obc-food');
+    if (s.indexOf('home management') !== -1 || s.indexOf('home economics') !== -1) return byId('obc-home');
     return obcBank.documents.find(function (d) { return d.subject.toLowerCase() === s; }) || null;
   }
   function getDoc(subject) {
@@ -122,7 +128,7 @@
 
       if (!rows.length) {
         statusEl.textContent = curr === 'obc'
-          ? '2013 OBC outcomes for ' + subj + ' (Grade ' + targetLevel + ') are not extracted into the generator yet. You can download the official 2013 syllabus PDF on the Syllabuses page, or switch to one of the 16 loaded OBC subjects (Physics, Chemistry, Biology, Science 5124, Maths, Add Maths, Agric Science, Commerce & Accounts, D&T, Geography, History, Music, PE, RE 2044/2046, Braille).'
+          ? '2013 OBC outcomes for ' + subj + ' (Grade ' + targetLevel + ') are not extracted into the generator yet (only 3 legacy .doc files remain: English Language, French, Zambian Languages). You can download all 25 official 2013 OBC files on the Syllabuses page.'
           : 'No extracted syllabus entries found for ' + subj + ' (Form ' + formNum + ') yet. Try Physics Form 1, Chemistry Form 1–2, or another subject/form.';
         statusEl.style.color = '#92400e';
         $('tig-topic').innerHTML = '<option value="">No entries</option>';
