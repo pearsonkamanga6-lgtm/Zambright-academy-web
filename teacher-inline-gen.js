@@ -152,6 +152,17 @@
     var ratText = typeof r === 'string' ? r : '<strong>Content:</strong> ' + esc(r.content || '—') + ' · <strong>Value:</strong> ' + esc(r.value || '—') + ' · <strong>Method:</strong> ' + esc(r.method || '—') + ' · <strong>Position:</strong> ' + esc(r.position || '—');
     var envText = '<strong>Natural:</strong> ' + esc(e.natural || 'Not used') + ' · <strong>Artificial:</strong> ' + esc(e.artificial || 'Classroom') + ' · <strong>Technological:</strong> ' + esc(e.technological || 'Not used');
     var notesHtml = (p.teachingNotes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+    var tipsHtml = (!isOBC && Array.isArray(p.teacherTips) && p.teacherTips.length)
+      ? '<div style="margin:10px 0 12px;padding:9px 12px;border-left:4px solid #C89B00;background:#FFFBEB;border-radius:6px;font-size:13px">'
+        + '<strong style="color:#78350F">Content Tips (For Teacher Only — Not Chalkboard Notes):</strong>'
+        + '<ul style="margin:4px 0 0;padding-left:18px;color:#451A03">'
+        + p.teacherTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('')
+        + '</ul></div>'
+      : '';
+    var hookHtml = (!isOBC && p.hook && !/^not applicable/i.test(p.hook))
+      ? '<div style="margin:8px 0 10px;padding:9px 12px;border-left:4px solid #0E6B38;background:#F0FDF4;border-radius:6px;font-size:13.5px">'
+        + '<strong style="color:#0E6B38">Hook / Opening Scenario (CBC):</strong> ' + esc(p.hook) + '</div>'
+      : '';
     var rowsHtml = (p.stages || []).map(function (st) {
       return '<tr><th style="text-align:left;background:#F3F6FB;border:1px solid #BDC9D9;padding:7px;vertical-align:top;width:19%">' + esc(st.name) + ' (' + esc(st.minutes) + ' min)</th>'
         + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.teacher) + '</td>'
@@ -159,7 +170,7 @@
         + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.criteria) + '</td></tr>';
     }).join('');
 
-    return '<h2 style="margin:0 0 8px;color:#0B2A5B;font-size:20px">ZamBright Academy — ' + (isOBC ? 'OBC/OBE' : 'CBC') + ' Lesson Plan</h2>'
+    return '<h2 style="margin:0 0 8px;color:#0B2A5B;font-size:20px">ZamBright Academy — ' + (isOBC ? 'OBC / OBE Lesson Plan (2013)' : 'CBC Lesson Plan (2023 ZECF)') + '</h2>'
       + '<p style="margin:0 0 10px;font-size:13.5px;line-height:1.55">'
       + '<strong>School:</strong> ' + esc(school) + ' &nbsp;|&nbsp; <strong>Teacher:</strong> ' + esc(teacher) + '<br>'
       + '<strong>Subject:</strong> ' + esc(s.subject) + ' &nbsp;|&nbsp; <strong>Class:</strong> ' + esc(cls) + ' &nbsp;|&nbsp; <strong>Date:</strong> ' + esc(date) + ' &nbsp;|&nbsp; <strong>Time:</strong> ' + esc(time) + ' &nbsp;|&nbsp; <strong>Duration:</strong> ' + dur + ' min<br>'
@@ -170,6 +181,7 @@
       + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Specific Outcome(s) (L.S.B.A.T.)' : 'Specific Competence(s)') + ':</strong> ' + esc(s.code + ' — ' + s.competence) + '</p>'
       + '<p style="margin:3px 0"><strong>General Competences:</strong> ' + esc((p.generalCompetences || []).join(', ')) + '</p>'
       + '<p style="margin:3px 0"><strong>Lesson Goal:</strong> ' + esc(p.goal) + '</p>'
+      + hookHtml
       + '<p style="margin:3px 0"><strong>Methodology:</strong> ' + esc(p.methodology) + '</p>'
       + '<p style="margin:3px 0"><strong>Rationale:</strong> ' + ratText + '</p>'
       + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Pre-requisite Knowledge / Skills' : 'Prior Knowledge') + ':</strong> ' + esc(p.priorKnowledge) + '</p>'
@@ -183,6 +195,7 @@
       + '<thead><tr><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Stage &amp; Time</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Teacher&#39;s Role</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Learners&#39; Role</th><th style="border:1px solid #BDC9D9;padding:7px;background:#EAF0F9;text-align:left">Assessment Criteria</th></tr></thead>'
       + '<tbody>' + rowsHtml + '</tbody></table></div>'
       + '<h3 style="margin:12px 0 4px;color:#0B2A5B;font-size:15px">Key Notes (Chalkboard Notes)</h3><ul style="margin:4px 0 10px;padding-left:20px;font-size:13.5px">' + notesHtml + '</ul>'
+      + tipsHtml
       + '<h3 style="margin:10px 0 4px;color:#0B2A5B;font-size:15px">Class Exercise / Assessment</h3><p style="margin:3px 0;font-size:13.5px">' + esc(p.exercise) + '</p><p style="margin:3px 0;font-size:13px;color:#334155"><strong>Expected Answer (Teacher):</strong> ' + esc(p.exerciseAnswer) + '</p>'
       + '<h3 style="margin:10px 0 4px;color:#0B2A5B;font-size:15px">Homework</h3><p style="margin:3px 0;font-size:13.5px">' + esc(p.homework) + '</p><p style="margin:3px 0;font-size:13px;color:#334155"><strong>Expected Answer (Teacher):</strong> ' + esc(p.homeworkAnswer) + '</p>'
       + '<h3 style="margin:12px 0 4px;color:#0B2A5B;font-size:15px">Lesson Evaluation</h3>'
@@ -278,7 +291,7 @@
       out.innerHTML = lastHtml;
       outWrap.hidden = false;
       status.style.color = '#0E6B38';
-      status.textContent = (schemeMode ? 'Scheme of Work ready!' : 'Official 5-stage Lesson Plan ready!') + ' Review before teaching.';
+      status.textContent = (schemeMode ? 'Scheme of Work ready!' : (getCurriculum() === 'obc' ? 'OBC Lesson Plan ready!' : 'CBC Hook-based Lesson Plan ready!')) + ' Review before teaching.';
       outWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       status.style.color = '#991B1B';

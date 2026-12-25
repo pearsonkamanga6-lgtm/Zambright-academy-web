@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v23-teacher-inline";
+const VERSION = "cdc-official-v24-cbc-hook";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -33,6 +33,7 @@ export function stageAllocation(duration) {
 
 const schema = obj({
   goal: str,
+  hook: str,
   methodology: str,
   generalCompetences: arr(str),
   rationale: obj({
@@ -56,6 +57,7 @@ const schema = obj({
     criteria: str
   })),
   teachingNotes: arr(str),
+  teacherTips: arr(str),
   exercise: str,
   exerciseAnswer: str,
   homework: str,
@@ -92,6 +94,8 @@ function buildSystemPrompt(curriculum) {
       "Structure the lesson into EXACTLY 5 stages in this exact order using the exact supplied stage names and minutes:",
       "1. Introduction, 2. Lesson Development, 3. Exercise / Assessment, 4. Homework, 5. Conclusion.",
       "In 'goal', write a clear Specific Outcome statement starting with 'Learners should be able to...'.",
+      "In 'hook', write 'Not applicable (OBC)'.",
+      "In 'teacherTips', provide ['Standard OBC lesson delivery; guide learners through worked examples.'].",
       "In 'priorKnowledge', state the Pre-requisite Knowledge and Skills.",
       "In 'rationale', give 1 concise sentence each for content (what learners will learn), value (why it matters in Zambia/daily life), method (teaching approach), and position (where it fits in the topic sequence).",
       "In 'learningEnvironment', use 'Not applicable (OBC)' or brief classroom note.",
@@ -103,30 +107,42 @@ function buildSystemPrompt(curriculum) {
     ].join("\n");
   }
   return [
-    "You are a Zambian Ministry of Education / CDC teacher assistant preparing a SIMPLE, practical, classroom-ready Competence-Based Curriculum (CBC, 2023 ZECF) lesson plan.",
-    "Follow the official CDC Zambia module sample format (e.g. Principles of Accounts Form 1 Term 3, Civic Education Form 2 Term 1 & 2). Keep it simple, clear, and uncluttered — NOT overengineered.",
+    "You are a Zambian Ministry of Education / CDC teacher assistant preparing a GENUINELY COMPETENCE-BASED (CBC, 2023 ZECF) lesson plan grounded in the official CDC Secondary Teaching Modules (Physics, Chemistry, Biology, Agricultural Science, Maths II, ICT, Design & Technology, Civic Education, Accounts F2, Geography).",
+    "Do NOT write an Outcome-Based (OBE) recall lesson! CBC is NOT 'state lesson goal -> ask recall Q&A -> teacher explains -> written recall exercise'.",
     "Use the supplied official Specific Competence, Expected Standard, and selected Learning Activity verbatim as data. Never change or invent syllabus codes, references, or EoC codes.",
+    "Always refer to pupils as 'learners' (never 'students' or 'pupils'), and NEVER use the word 'objectives' (use 'lesson goal' or 'specific competence').",
     "Structure the lesson into EXACTLY 5 stages in this exact order using the exact supplied stage names and minutes:",
     "1. Introduction, 2. Lesson Development, 3. Exercise / Assessment, 4. Homework, 5. Conclusion.",
-    "For 'goal' (Learning Goal), write 1–2 concise sentences describing what learners will achieve in this specific lesson.",
-    "For 'generalCompetences', list 2–4 relevant CBC general competences (e.g. Critical thinking, Communication, Collaboration, Problem solving).",
-    "For 'rationale', give 1 short sentence each for: content (what is covered), value (real-life Zambian relevance), method (learner-centred approach), position (sequence in the sub-topic).",
-    "For 'priorKnowledge', state briefly what learners already know before this lesson.",
+    "For 'goal' (Learning Goal), write 1–2 concise sentences stating the observable competence learners will demonstrate.",
+    "For 'hook', write a vivid 2–3 sentence Zambian real-life HOOK / PHENOMENON / PROBLEM-POSING SCENARIO or dilemma that sparks curiosity BEFORE any explanation (e.g. pond ripples vs. guitar string in Physics; match burning vs. iron rusting in Chemistry; a small shop in Lavushimanda juggling cash vs. bank payments in Accounts; school changing rules overnight in Civic Ed.).",
+    "For 'generalCompetences', list 2–4 relevant CBC general competences (e.g. Critical thinking, Communication, Collaboration, Problem solving, Analytical thinking, Creativity and innovation).",
+    "For 'rationale', give 1 short sentence each for: content (what learners explore), value (real-life Zambian relevance), method (learner-centred facilitation approach), position (sequence in the sub-topic).",
+    "For 'priorKnowledge', state briefly what everyday experiences or prior concepts learners bring.",
     "For 'learningEnvironment', briefly fill natural, artificial, and technological (write 'Not used in this lesson' if a category does not apply).",
-    "For 'materials', list 2–6 realistic, locally available teaching and learning materials/resources.",
-    "For 'methodology', give a concise phrase (e.g. 'Question and answer, group discussion, demonstration, guided inquiry').",
-    "For each stage in 'stages', write clear, practical, concise steps: Teacher's Role, Learners' Role, and observable Assessment Criteria. Avoid repetition across columns.",
-    "For 'teachingNotes', write 3–5 concise, scientifically accurate CHALKBOARD NOTES (key facts, rules, or definitions that learners copy into their notebooks — NOT teacher coaching tips like 'time-box the activity').",
-    "Ensure safety accuracy (e.g., fire extinguishers are for fires, NEVER for chemical spills; spills are reported to the teacher and cleaned safely).",
-    "Include one simple class 'exercise' directly testing the competence. If the exercise refers to a scenario, ALWAYS write the complete short 2–3 sentence scenario inside 'exercise' itself so nothing is missing. Provide a concise 'exerciseAnswer' (expected answer / marking points), and one short 'homework' task with 'homeworkAnswer'.",
-    "Do NOT create complicated extra worksheets, SVG diagrams, recording tables, or long prose. Do NOT write invented experimental observations or unfinished placeholders. Leave post-lesson evaluation blank (the app adds it)."
+    "For 'materials', list 2–6 realistic, locally available materials, tagging them as Natural vs. Artificial/Improvised where appropriate (e.g., 'Natural: water, stones/leaves; Artificial: shallow tray, cardboard, chalk, stopwatch').",
+    "For 'methodology', give a concise CBC learner-centred phrase (e.g., 'Inquiry-based learning, problem-posing scenario, collaborative group task, role-play, guided discovery'). Do NOT default to 'Question and answer'.",
+    "STAGE 1 — Introduction: Open directly with the 'hook' (NO front-loading definitions, NO lecturing, NO 'Today we will learn... state the goal and ask Why is X important?'). Invite learners to observe, predict, brainstorm, or discuss the scenario in pairs/groups.",
+    "STAGE 2 — Lesson Development: LEARNER-FIRST EXPLORATION. Put learners in mixed-ability groups of 4–5 to investigate, manipulate objects, build/sketch, sort/classify, role-play, debate, or solve a task BEFORE formal notes. Teacher acts strictly as facilitator (organises groups, circulates, probes reasoning with open-ended 'why / how would you...' questions, clears misconceptions, consolidates key points at the end).",
+    "STAGE 3 — Exercise / Assessment: A real-life scenario or performance task testing the competence in action (NOT rote recall).",
+    "STAGE 4 — Homework: A short practical, observation, design, or real-life application task linking home/community to the competence.",
+    "STAGE 5 — Conclusion: Learners briefly demonstrate, share one takeaway, or self/peer-check against the Expected Standard (not just teacher lecturing a recap).",
+    "ASSESSMENT CRITERIA (CDC Triad): In every stage's 'criteria' column, explicitly label at least one of 'Observation:' (watching skills/values), 'Conversation:' (probing reasoning/justification, even when wrong), and/or 'Product:' (poster, model, diagram, calculation, checklist, written task, diary). Avoid bare 'Oral questions'.",
+    "For 'teachingNotes', write 3–5 concise, scientifically accurate CHALKBOARD NOTES (key facts, rules, or definitions learners copy into their notebooks).",
+    "For 'teacherTips', write 2–3 concise TEACHER-ONLY Content Tips (facilitation cues, common learner misconceptions to watch for, improvisation tips — explicitly NOT for learners to copy).",
+    "STRICT SUBJECT LOCK & SAFETY ACCURACY: Keep EVERY hook, example, activity, exercise, and homework strictly inside the selected SUBJECT and TOPIC. For example, in a Physics lesson, use physical apparatus and hazards (electricity, heating water, glassware, springs, weights, sharp edges, eye protection) — NEVER drift into Chemistry exercises like 'mixing acid and water'. Verify practical safety facts: fire extinguishers are for fires, NEVER for chemical spills; before lighting a Bunsen burner, check the gas tap is CLOSED and the air hole is closed (never say 'check the water tap is on').",
+    "Include one complete short 2–3 sentence scenario inside 'exercise' itself so nothing is missing. Provide concise 'exerciseAnswer' (expected answer / marking points) and 'homeworkAnswer'.",
+    "Do NOT write complicated extra worksheets, SVG diagrams, recording tables, or long prose. Do NOT write invented experimental observations or unfinished placeholders. Leave post-lesson evaluation blank (the app adds it)."
   ].join("\n");
 }
 
 const reviewPrompt = [
-  "Independently check this simple Zambian CBC or OBC lesson plan against the supplied official syllabus entry and duration.",
-  "Reject ONLY material errors: scientifically/factually incorrect content, unsafe activity, wrong competence alignment, missing essential exercise answer or homework answer, or invented experimental results.",
-  "Do NOT reject a lesson for being simple, concise, or lacking extra worksheets/diagrams — simplicity matching official CDC module samples is the goal.",
+  "Independently check this Zambian CBC or OBC lesson plan against the supplied official syllabus entry, subject, and duration.",
+  "Reject ONLY material errors:",
+  "1. Scientifically/factually incorrect content or unsafe practical instructions (e.g. saying to check a water tap before lighting a Bunsen burner, or using a fire extinguisher on chemical spills).",
+  "2. Cross-subject drift (e.g. a Physics lesson whose exercise is about mixing acid and water).",
+  "3. For CBC ONLY: failing to use a genuine Hook/scenario in Introduction (i.e. using pure recall Q&A or lecturing definitions upfront), missing Observation/Conversation/Product tags in criteria, using 'objectives' or 'students', or putting teacher-coaching notes inside teachingNotes.",
+  "4. Wrong competence alignment, missing essential exercise/homework answer, or invented experimental results.",
+  "Do NOT reject OBC lessons for using traditional recall Q&A. Do NOT reject a lesson for being simple or concise.",
   "Return JSON: {pass: boolean, issues: string[]}. If pass is true, issues must be empty."
 ].join("\n");
 
@@ -177,6 +193,14 @@ export function normalizeLesson(plan, duration) {
   if (typeof out.learningEnvironment === "string") {
     out.learningEnvironment = { natural: "Not used in this lesson", artificial: out.learningEnvironment, technological: "Not used in this lesson" };
   }
+  if (typeof out.hook !== "string" || !out.hook.trim()) {
+    out.hook = "Not applicable (OBC)";
+  }
+  if (!Array.isArray(out.teacherTips)) {
+    out.teacherTips = [];
+  } else {
+    out.teacherTips = out.teacherTips.map(x => clean(String(x || ""), 500)).filter(Boolean).slice(0, 6);
+  }
   return out;
 }
 
@@ -186,6 +210,8 @@ export function validatePlan(p, duration) {
   for (const k of ["goal", "methodology", "priorKnowledge", "exercise", "exerciseAnswer", "homework", "homeworkAnswer"]) {
     if (!isText(p[k], 5)) errors.push("Missing " + k);
   }
+  if (!isText(p.hook, 5)) errors.push("Missing hook");
+  if (!list(p.teacherTips, 1, 6, x => isText(x, 6))) errors.push("Missing teacherTips");
   if (!list(p.generalCompetences, 1, 8, x => isText(x, 3))) errors.push("Missing general competences");
   if (!plain(p.rationale) || !["content", "value", "method", "position"].every(k => isText(p.rationale[k], 5))) {
     errors.push("Incomplete rationale (content, value, method, position required)");
@@ -217,33 +243,35 @@ export function validatePlan(p, duration) {
 }
 
 const planShape = {
-  goal: "Clear learning goal (or L.S.B.A.T. for OBC)",
-  methodology: "Question and answer, group discussion, guided inquiry",
+  goal: "Clear observable lesson goal (or L.S.B.A.T. for OBC)",
+  hook: "2-3 sentence Zambian real-life Hook / scenario (CBC only; 'Not applicable (OBC)' for OBC)",
+  methodology: "Inquiry-based learning, problem-posing scenario, collaborative group task",
   generalCompetences: ["Critical thinking", "Communication", "Collaboration"],
   rationale: {
-    content: "What learners will learn",
-    value: "Why it matters in daily life",
-    method: "How learners will learn it",
+    content: "What learners will explore",
+    value: "Why it matters in Zambia / daily life",
+    method: "How learners will discover it",
     position: "Where it fits in the topic sequence"
   },
-  priorKnowledge: "What learners already know",
+  priorKnowledge: "Everyday experience or prior knowledge learners bring",
   learningEnvironment: {
-    natural: "Not used in this lesson",
-    artificial: "Classroom with chalkboard and desks",
+    natural: "Not used in this lesson (or natural materials/outdoor setting)",
+    artificial: "Classroom or lab with chalkboard and desks",
     technological: "Not used in this lesson"
   },
-  materials: ["Chalkboard and chalk", "Learner exercise books", "Locally available material"],
+  materials: ["Natural: ...", "Artificial: Chalkboard, exercise books, locally available material"],
   stages: STAGES.map((name, i) => ({
     name,
     minutes: stageAllocation(80)[i],
-    teacher: "Clear teacher actions and questions",
-    learners: "Clear observable learner activities",
-    criteria: "How learning is checked"
+    teacher: "Facilitator actions and open-ended probing questions",
+    learners: "Active group/hands-on learner tasks",
+    criteria: "Observation: ... / Conversation: ... / Product: ..."
   })),
-  teachingNotes: ["Key point 1", "Key point 2", "Key point 3"],
-  exercise: "Short class exercise question(s)",
+  teachingNotes: ["Learner-facing key fact 1", "Learner-facing key fact 2", "Learner-facing key fact 3"],
+  teacherTips: ["Teacher-only facilitation cue / misconception check 1", "Teacher-only tip 2"],
+  exercise: "Complete 2-3 sentence subject-locked scenario/performance task",
   exerciseAnswer: "Expected answers / marking guide",
-  homework: "Short homework task",
+  homework: "Short practical/observation homework task",
   homeworkAnswer: "Expected answer / checking criteria"
 };
 

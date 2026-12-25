@@ -1035,7 +1035,7 @@
           cards.appendChild(makeCard({
             icon: '📝',
             title: 'Generate Lesson Plans',
-            sub: 'Choose CBC or OBC, pick grade — objectives & local materials auto-fill',
+            sub: 'Choose CBC or OBC, pick grade — competences/outcomes & local materials auto-fill',
             onClick: function () { openTeacherPlan('lesson'); }
           }));
           cards.appendChild(makeCard({
@@ -1098,7 +1098,7 @@
         var impWrap = document.getElementById('plan-improvise-wrap');
         impWrap.hidden = (planTool === 'scheme');
         document.getElementById('plan-sub').textContent = planCurr === 'cbc'
-          ? 'CBC objectives and competences auto-load for your selected Form and subject.'
+          ? 'CBC competences, Hook scenarios and expected standards auto-load for your selected Form and subject.'
           : 'Browse or download Outcome-Based (ECZ) ' + (planTool === 'scheme' ? 'schemes of work' : 'lesson plans') + ' for Grades 10–12.';
         document.getElementById('btn-plan-go').textContent = planCurr === 'cbc'
           ? 'Open AI Generator →'
@@ -1378,7 +1378,7 @@
           planHost.appendChild(makeCard({
             icon: '📝',
             title: subj + ' — Lesson Plans',
-            sub: 'With objectives & locally improvised materials',
+            sub: 'With competences/outcomes & locally improvised materials',
             onClick: function () {
               state.subjects = [subj];
               saveLocal();
