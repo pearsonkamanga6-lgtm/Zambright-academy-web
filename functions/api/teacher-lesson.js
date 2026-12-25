@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v33-bottom-ai-bar";
+const VERSION = "cdc-official-v34-bottom-ai-bar-fix";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -625,9 +625,10 @@ async function chatTask(b, env, reply) {
           : "The teacher is working in the 2023 Competence-Based Curriculum (CBC, Forms 1–6). Use CBC terminology ('learners', 'Specific Competence', 'Expected Standard', 'hook / problem-posing scenario'). Never use 'objectives', 'students', or 'pupils'.",
         "Answer ANY teaching question clearly and concisely (lesson ideas, hooks, explanations, classroom activities, improvised materials, assessment tasks, misconceptions, timing, differentiation, or syllabus guidance).",
         "Stay strictly inside the selected subject and topic when 'source' is provided. Never invent syllabus codes or fake YouTube URLs.",
-        "Keep replies focused, practical, and easy to scan (3–6 short sentences or brief bullets)."
+        "Keep replies focused, practical, and easy to scan (3–6 short sentences or brief bullets).",
+        "Return JSON with a single non-empty string field: { \"reply\": \"your helpful answer\" }."
       ].join("\n");
-      const result = await caller.run(sys, { curriculum, source: ctx, history, teacherMessage: message }, chatAssistantSchema, 1000);
+      const result = await caller.run(sys, { curriculum, source: ctx, history, teacherMessage: message }, chatAssistantSchema, 1800);
       if (!plain(result) || !isText(result.reply, 4)) return reply({ error: "AI reply was incomplete. Please try again." }, 422);
       return reply({
         task: "chat",

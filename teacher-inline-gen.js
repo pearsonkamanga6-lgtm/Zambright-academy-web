@@ -566,6 +566,7 @@
     var panel = $('tig-chat-panel');
     if (!panel) return;
     panel.hidden = !open;
+    panel.style.display = open ? 'flex' : 'none';
   }
 
   function refreshChatChips() {
