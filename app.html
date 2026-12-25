@@ -1171,7 +1171,9 @@
         var roleLabel = state.role === 'teacher' ? 'Teacher' : 'Student';
         var activeSubj = state.subjects[0] || 'Chemistry';
         var lvlShort = state.level === 'cbc_1_6' ? 'Forms 1–6 (CBC)' : 'Grades 10–12 (ECZ)';
-        document.getElementById('home-meta').textContent = roleLabel + ' · ' + activeSubj;
+        document.getElementById('home-meta').textContent = state.role === 'student' ? roleLabel : (roleLabel + ' · ' + activeSubj);
+        var editSubjBtn = document.getElementById('btn-edit-subjects');
+        if (editSubjBtn) editSubjBtn.hidden = (state.role === 'student');
         var hs = document.getElementById('home-role-student');
         var ht = document.getElementById('home-role-teacher');
         if (hs) { hs.setAttribute('aria-pressed', String(state.role === 'student')); hs.setAttribute('aria-selected', String(state.role === 'student')); }
@@ -2276,7 +2278,7 @@
             if (r.data.session) {
               currentUser = r.data.session.user;
               await syncProfileToSupabase();
-              if (state.level && state.subjects.length) { renderHome(); showScreen('screen-home'); }
+              if (state.role === 'student' || (state.level && state.subjects.length)) { renderHome(); showScreen('screen-home'); }
               else { renderSubjects(); showScreen('screen-subjects'); }
             } else {
               showMsg('Account created! Check your email to confirm, then sign in.', 'ok');
@@ -2286,7 +2288,7 @@
             if (r2.error) throw r2.error;
             currentUser = r2.data.user;
             await loadProfileFromSupabase();
-            if (state.level && state.subjects.length) { renderHome(); showScreen('screen-home'); }
+            if (state.role === 'student' || (state.level && state.subjects.length)) { renderHome(); showScreen('screen-home'); }
             else { renderSubjects(); showScreen('screen-subjects'); }
           }
         } catch (err) {
@@ -2299,8 +2301,13 @@
       document.getElementById('btn-guest').addEventListener('click', function () {
         state.guest = true;
         saveLocal();
-        renderSubjects();
-        showScreen('screen-subjects');
+        if (state.role === 'student') {
+          renderHome();
+          showScreen('screen-home');
+        } else {
+          renderSubjects();
+          showScreen('screen-subjects');
+        }
       });
 
       document.querySelectorAll('[data-level]').forEach(function (btn) {
@@ -2601,7 +2608,7 @@
             }
           } catch (e) {}
         }
-        if ((currentUser || state.guest) && state.level && state.subjects.length) {
+        if ((currentUser || state.guest) && (state.role === 'student' || (state.level && state.subjects.length))) {
           renderHome();
           showScreen('screen-home');
         } else if (currentUser || state.guest) {
