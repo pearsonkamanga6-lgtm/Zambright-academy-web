@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v28-obc-bank-2013";
+const VERSION = "cdc-official-v29-obc-g10-12";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -531,7 +531,7 @@ async function hooksTask(b, env, request, reply) {
   const form = Number(b?.form), activityIndex = Number(b?.activityIndex || 0);
   const id = clean(b?.id, 100), docId = clean(b?.docId, 40);
   const previousHooks = Array.isArray(b?.previousHooks) ? b.previousHooks.map(x => clean(String(x || ""), 350)).filter(Boolean).slice(0, 12) : [];
-  if (!Number.isInteger(form) || form < 1 || form > 6 || !Number.isInteger(activityIndex) || activityIndex < 0 || !id || !docId) {
+  if (![1, 2, 3, 4, 5, 6, 10, 11, 12].includes(form) || !Number.isInteger(activityIndex) || activityIndex < 0 || !id || !docId) {
     return reply({ error: "Select a valid subject, form, competence and activity first." }, 400);
   }
   let doc, row;
@@ -582,7 +582,7 @@ async function hooksTask(b, env, request, reply) {
 async function curriculumTask(b, env, request, reply) {
   const task = b.task, form = Number(b.form), docId = clean(b.docId, 40), week = Number(b.week), periods = Number(b.periods);
   const ids = task === "skim" ? [clean(b.id, 100)] : Array.isArray(b.ids) ? b.ids.map(x => clean(x, 100)) : [];
-  if (!Number.isInteger(form) || form < 1 || form > 6 || !docId || !ids.length || ids.length > (task === "scheme" ? 16 : 1) || ids.some(x => !x) || new Set(ids).size !== ids.length) {
+  if (![1, 2, 3, 4, 5, 6, 10, 11, 12].includes(form) || !docId || !ids.length || ids.length > (task === "scheme" ? 16 : 1) || ids.some(x => !x) || new Set(ids).size !== ids.length) {
     return reply({ error: "Select valid curriculum entries (up to 16 competencies per scheme)." }, 400);
   }
   if (task === "scheme" && (!Number.isInteger(week) || week < 1 || week + ids.length - 1 > 52 || !Number.isInteger(periods) || periods < 1 || periods > 20)) {
@@ -666,7 +666,7 @@ export async function onRequest({ request, env }) {
   const curriculum = b?.curriculum === "obc" ? "obc" : "cbc";
   const duration = Number(b?.duration), form = Number(b?.form), activityIndex = Number(b?.activityIndex);
   const id = clean(b?.id, 100), docId = clean(b?.docId, 40);
-  if (![40, 60, 80, 120].includes(duration) || !Number.isInteger(form) || form < 1 || form > 6 || !Number.isInteger(activityIndex) || activityIndex < 0 || !id || !docId) {
+  if (![40, 60, 80, 120].includes(duration) || ![1, 2, 3, 4, 5, 6, 10, 11, 12].includes(form) || !Number.isInteger(activityIndex) || activityIndex < 0 || !id || !docId) {
     return reply({ error: "Choose a valid curriculum entry, activity and duration." }, 400);
   }
 
