@@ -84,8 +84,8 @@
   }
   function getDoc(subject) {
     if (getCurriculum() === 'obc') {
-      var od = getObcDoc(subject);
-      if (od) return od;
+      // Strict OBC/CBC separation: never silently fall back to CBC syllabuses in OBC mode.
+      return getObcDoc(subject);
     }
     if (!bank || !Array.isArray(bank.documents)) return null;
     var s = String(subject || '').toLowerCase();
@@ -121,7 +121,9 @@
       var statusEl = $('tig-bank-status');
 
       if (!rows.length) {
-        statusEl.textContent = 'No extracted syllabus entries found for ' + subj + ' (Form ' + formNum + ') yet. Try Physics Form 1, Chemistry Form 1–2, or another subject/form.';
+        statusEl.textContent = curr === 'obc'
+          ? '2013 OBC outcomes for ' + subj + ' (Grade ' + targetLevel + ') are not extracted into the generator yet. You can download the official 2013 syllabus PDF on the Syllabuses page, or switch to one of the 16 loaded OBC subjects (Physics, Chemistry, Biology, Science 5124, Maths, Add Maths, Agric Science, Commerce & Accounts, D&T, Geography, History, Music, PE, RE 2044/2046, Braille).'
+          : 'No extracted syllabus entries found for ' + subj + ' (Form ' + formNum + ') yet. Try Physics Form 1, Chemistry Form 1–2, or another subject/form.';
         statusEl.style.color = '#92400e';
         $('tig-topic').innerHTML = '<option value="">No entries</option>';
         $('tig-subtopic').innerHTML = '<option value="">No entries</option>';
