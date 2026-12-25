@@ -31,7 +31,7 @@
   function loadObcBank() {
     if (obcBank) return Promise.resolve(obcBank);
     if (loadingObcBank) return loadingObcBank;
-    loadingObcBank = fetch('obc-bank-2013.json?v=20261225e')
+    loadingObcBank = fetch('obc-bank-2013.json?v=20261225f')
       .then(function (r) { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) { obcBank = d; return d; })
       .catch(function () { loadingObcBank = false; return null; });
@@ -58,11 +58,24 @@
   function getObcDoc(subject) {
     if (!obcBank || !Array.isArray(obcBank.documents)) return null;
     var s = String(subject || '').toLowerCase();
-    if (s.indexOf('5124') !== -1 || s === 'science') return obcBank.documents.find(function (d) { return d.id === 'obc-sci'; }) || null;
-    if (s.indexOf('physics') !== -1) return obcBank.documents.find(function (d) { return d.id === 'obc-phys'; }) || null;
-    if (s.indexOf('chemistry') !== -1) return obcBank.documents.find(function (d) { return d.id === 'obc-chem'; }) || null;
-    if (s.indexOf('biology') !== -1) return obcBank.documents.find(function (d) { return d.id === 'obc-bio'; }) || null;
-    return null;
+    var byId = function (id) { return obcBank.documents.find(function (d) { return d.id === id; }) || null; };
+    if (s.indexOf('5124') !== -1 || s === 'science') return byId('obc-sci');
+    if (s.indexOf('physics') !== -1) return byId('obc-phys');
+    if (s.indexOf('chemistry') !== -1) return byId('obc-chem');
+    if (s.indexOf('biology') !== -1) return byId('obc-bio');
+    if (s.indexOf('additional') !== -1 || s.indexOf('mathematics ii') !== -1) return byId('obc-addmath');
+    if (s.indexOf('math') !== -1) return byId('obc-math');
+    if (s.indexOf('agric') !== -1) return byId('obc-agric');
+    if (s.indexOf('braille') !== -1) return byId('obc-braille');
+    if (s.indexOf('commerce') !== -1 || s.indexOf('accounts') !== -1) return byId('obc-comm');
+    if (s.indexOf('design') !== -1 && s.indexOf('tech') !== -1) return byId('obc-dt');
+    if (s.indexOf('geo') !== -1) return byId('obc-geo');
+    if (s.indexOf('hist') !== -1) return byId('obc-hist');
+    if (s.indexOf('music') !== -1) return byId('obc-music');
+    if (s.indexOf('physical ed') !== -1) return byId('obc-pe');
+    if (s.indexOf('2046') !== -1) return byId('obc-re2046');
+    if (s.indexOf('religious') !== -1 || s.indexOf('2044') !== -1) return byId('obc-re2044');
+    return obcBank.documents.find(function (d) { return d.subject.toLowerCase() === s; }) || null;
   }
   function getDoc(subject) {
     if (getCurriculum() === 'obc') {
