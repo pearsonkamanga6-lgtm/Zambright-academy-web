@@ -1891,6 +1891,88 @@
         return out;
       }
 
+      var myPayAccess = { fullApproved: false, fullPending: false, approvedTitles: {}, pendingTitles: {} };
+      var myPayLoading = false;
+
+      function getSavedPayRefs() {
+        var refs = [];
+        try {
+          var arr = JSON.parse(localStorage.getItem('zambright_my_pay_refs') || '[]');
+          if (Array.isArray(arr)) arr.forEach(function (r) { if (r && refs.indexOf(r) === -1) refs.push(String(r)); });
+        } catch (e) {}
+        try {
+          var old = JSON.parse(localStorage.getItem('zambright_payment_submissions') || '[]');
+          if (Array.isArray(old)) old.forEach(function (x) {
+            if (x && x.reference && refs.indexOf(x.reference) === -1) refs.push(String(x.reference));
+          });
+        } catch (e) {}
+        return refs.slice(0, 50);
+      }
+
+      function getSavedPayEmail() {
+        if (currentUser && currentUser.email) return String(currentUser.email).trim().toLowerCase();
+        try {
+          var em = localStorage.getItem('zambright_my_pay_email') || '';
+          if (em) return String(em).trim().toLowerCase();
+        } catch (e) {}
+        try {
+          var old = JSON.parse(localStorage.getItem('zambright_payment_submissions') || '[]');
+          if (Array.isArray(old) && old[0] && old[0].email) return String(old[0].email).trim().toLowerCase();
+        } catch (e) {}
+        return '';
+      }
+
+      function saveMyPayRef(ref, email) {
+        try {
+          if (ref) {
+            var refs = getSavedPayRefs();
+            if (refs.indexOf(ref) === -1) refs.unshift(String(ref));
+            localStorage.setItem('zambright_my_pay_refs', JSON.stringify(refs.slice(0, 50)));
+          }
+          if (email) {
+            localStorage.setItem('zambright_my_pay_email', String(email).trim().toLowerCase());
+          }
+        } catch (e) {}
+      }
+
+      async function loadMyPamphletAccess(rerender) {
+        if (!sb || myPayLoading) return;
+        var refs = getSavedPayRefs();
+        var email = getSavedPayEmail();
+        if (!refs.length && !email) return;
+        myPayLoading = true;
+        try {
+          var res = await sb.rpc('check_my_pamphlet_access', { p_email: email, p_refs: refs });
+          if (!res.error && Array.isArray(res.data)) {
+            var next = { fullApproved: false, fullPending: false, approvedTitles: {}, pendingTitles: {} };
+            res.data.forEach(function (row) {
+              var pkg = String(row.package || '').trim();
+              var isFull = pkg.toLowerCase().indexOf('full chemistry') !== -1;
+              if (row.status === 'approved') {
+                if (isFull) next.fullApproved = true;
+                else if (pkg) next.approvedTitles[pkg] = true;
+              } else if (row.status === 'pending') {
+                if (isFull) next.fullPending = true;
+                else if (pkg) next.pendingTitles[pkg] = true;
+              }
+            });
+            var changed = JSON.stringify(next) !== JSON.stringify(myPayAccess);
+            myPayAccess = next;
+            if (rerender && changed) {
+              if (pamphletNav === 'chemistry-topical') renderPamphlets();
+              else if (pamphletNav === 'chemistry-mode') openChemistryModes();
+            }
+          }
+        } catch (e) {}
+        myPayLoading = false;
+      }
+
+      window.addEventListener('focus', function () {
+        if (pamphletNav === 'chemistry-topical' || pamphletNav === 'chemistry-mode' || pamphletNav === 'subjects') {
+          loadMyPamphletAccess(true);
+        }
+      });
+
       function openPamphletsSubjects() {
         pamphletNav = 'subjects';
         document.getElementById('pamphlet-unlock-box').hidden = true;
@@ -1905,9 +1987,12 @@
         sv.appendChild(makeCard({
           icon: '🧪',
           title: 'Chemistry',
-          sub: '11 topical pamphlets (1 free · K10 each) or Full Pamphlet (K70)',
+          sub: myPayAccess.fullApproved
+            ? 'All 11 Chemistry pamphlets unlocked — open or download anytime'
+            : '11 topical pamphlets (1 free · K10 each) or Full Pamphlet (K70)',
           onClick: function () { openChemistryModes(); }
         }));
+        loadMyPamphletAccess(true);
       }
 
       function openChemistryModes() {
@@ -1915,7 +2000,9 @@
         document.getElementById('pamphlet-unlock-box').hidden = true;
         document.getElementById('pamphlets-badge').textContent = 'Pamphlets · Chemistry';
         document.getElementById('pamphlets-title').textContent = 'Chemistry Pamphlets';
-        document.getElementById('pamphlets-sub').textContent = 'Pick individual topical pamphlets or the complete Grades 10–12 Chemistry bundle.';
+        document.getElementById('pamphlets-sub').textContent = myPayAccess.fullApproved
+          ? 'Your Full Chemistry Pamphlet is unlocked. Open or download any topic below.'
+          : 'Pick individual topical pamphlets or the complete Grades 10–12 Chemistry bundle.';
         var sv = document.getElementById('pamphlet-subjects-view');
         var mv = document.getElementById('pamphlet-mode-view');
         var tw = document.getElementById('pamphlet-topical-wrap');
@@ -1924,15 +2011,23 @@
         mv.appendChild(makeCard({
           icon: '📑',
           title: 'Topical Pamphlets',
-          sub: '1 free sample · K10.00 each (11 Grades 10–12 topics)',
+          sub: myPayAccess.fullApproved
+            ? 'All 11 topics unlocked — tap to open or download PDFs'
+            : '1 free sample · K10.00 each (11 Grades 10–12 topics)',
           onClick: function () { renderPamphlets(); }
         }));
         mv.appendChild(makeCard({
-          icon: '📘',
-          title: 'Full Chemistry Pamphlet',
-          sub: 'All 11 topics bundled · K70.00 (save K40)',
-          onClick: function () { openPamphletUnlock('Full Chemistry Pamphlet (All 11 Topics)', 'full', 70); }
+          icon: myPayAccess.fullApproved ? '✅' : (myPayAccess.fullPending ? '⏳' : '📘'),
+          title: myPayAccess.fullApproved ? 'Full Chemistry Pamphlet (Unlocked)' : (myPayAccess.fullPending ? 'Full Chemistry Pamphlet (Pending approval)' : 'Full Chemistry Pamphlet'),
+          sub: myPayAccess.fullApproved
+            ? 'Approved! Tap to open & download all 11 topics'
+            : (myPayAccess.fullPending ? 'Payment submitted — waiting for owner approval' : 'All 11 topics bundled · K70.00 (save K40)'),
+          onClick: function () {
+            if (myPayAccess.fullApproved || myPayAccess.fullPending) renderPamphlets();
+            else openPamphletUnlock('Full Chemistry Pamphlet (All 11 Topics)', 'full', 70);
+          }
         }));
+        loadMyPamphletAccess(true);
       }
 
       function renderPamphlets() {
@@ -1940,7 +2035,9 @@
         document.getElementById('pamphlet-unlock-box').hidden = true;
         document.getElementById('pamphlets-badge').textContent = 'Chemistry · Science Paper 2 (5124/2)';
         document.getElementById('pamphlets-title').textContent = 'Chemistry Topical Pamphlets';
-        document.getElementById('pamphlets-sub').textContent = 'Start with 1 free sample. Unlock extra topics for K10.00 each, or all 11 for K70.00.';
+        document.getElementById('pamphlets-sub').textContent = myPayAccess.fullApproved
+          ? 'Unlocked! Open or download any of the 11 Chemistry pamphlets below.'
+          : 'Start with 1 free sample. Unlock extra topics for K10.00 each, or all 11 for K70.00.';
         document.getElementById('pamphlet-subjects-view').hidden = true;
         document.getElementById('pamphlet-mode-view').hidden = true;
         document.getElementById('pamphlet-topical-wrap').hidden = false;
@@ -1955,6 +2052,9 @@
           list.className = 'pamphlet-list';
           CHEMISTRY_PAMPHLETS.filter(function (p) { return p.grade === g; }).forEach(function (p) {
             var isFree = (p.title === 'Atomic Structure & Bonding');
+            var isApproved = !!(myPayAccess.fullApproved || myPayAccess.approvedTitles[p.title]);
+            var isPending = !isFree && !isApproved && !!(myPayAccess.fullPending || myPayAccess.pendingTitles[p.title]);
+            var canOpen = isFree || isApproved;
             var item = document.createElement('div');
             item.className = 'pamphlet-item';
             var top = document.createElement('div');
@@ -1963,9 +2063,19 @@
             t.textContent = p.title;
             var b = document.createElement('span');
             b.className = 'badge';
-            b.style.background = isFree ? '#E8F8EE' : '#FEF6E0';
-            b.style.color = isFree ? '#0E6B38' : '#7A4F00';
-            b.textContent = isFree ? 'FREE SAMPLE' : 'K10';
+            if (canOpen) {
+              b.style.background = '#E8F8EE';
+              b.style.color = '#0E6B38';
+              b.textContent = isFree ? 'FREE SAMPLE' : 'UNLOCKED';
+            } else if (isPending) {
+              b.style.background = '#FEF6E0';
+              b.style.color = '#7A4F00';
+              b.textContent = 'PENDING APPROVAL';
+            } else {
+              b.style.background = '#FEF6E0';
+              b.style.color = '#7A4F00';
+              b.textContent = 'K10';
+            }
             top.appendChild(t);
             top.appendChild(b);
             var meta = document.createElement('div');
@@ -1973,13 +2083,13 @@
             meta.textContent = 'PDF · ' + p.pages + ' pages · ' + p.size;
             var acts = document.createElement('div');
             acts.className = 'actions';
-            if (isFree) {
+            if (canOpen) {
               var open = document.createElement('a');
               open.className = 'btn-sm solid';
               open.href = p.file;
               open.target = '_blank';
               open.rel = 'noopener noreferrer';
-              open.textContent = 'Open Free Sample';
+              open.textContent = isFree ? 'Open Free Sample' : 'Open PDF';
               var dl = document.createElement('a');
               dl.className = 'btn-sm';
               dl.href = p.file;
@@ -1987,6 +2097,13 @@
               dl.textContent = 'Download';
               acts.appendChild(open);
               acts.appendChild(dl);
+            } else if (isPending) {
+              var waitBtn = document.createElement('button');
+              waitBtn.type = 'button';
+              waitBtn.className = 'btn-sm';
+              waitBtn.disabled = true;
+              waitBtn.textContent = 'Pending approval';
+              acts.appendChild(waitBtn);
             } else {
               var unlockBtn = document.createElement('button');
               unlockBtn.type = 'button';
@@ -2004,6 +2121,7 @@
           });
           host.appendChild(list);
         });
+        loadMyPamphletAccess(true);
       }
 
       function showPayStep(n) {
@@ -2586,10 +2704,14 @@
           } catch (e) {}
         }
         if (sentOnline) {
+          saveMyPayRef(rec.reference, rec.email);
+          if (payState.pkg === 'full') myPayAccess.fullPending = true;
+          else myPayAccess.pendingTitles[rec.package] = true;
           btn.disabled = true;
           btn.textContent = 'Pending approval';
           msg.style.color = '#0E6B38';
           msg.textContent = 'Submitted successfully — pending approval. Ref: ' + rec.reference + '.';
+          loadMyPamphletAccess(false);
         } else {
           btn.disabled = false;
           btn.textContent = 'Submit payment for confirmation';
@@ -2629,6 +2751,7 @@
               await loadProfileFromSupabase();
             }
           } catch (e) {}
+          loadMyPamphletAccess(true);
         }
         if ((currentUser || state.guest) && (state.role === 'student' || (state.level && state.subjects.length))) {
           renderHome();
