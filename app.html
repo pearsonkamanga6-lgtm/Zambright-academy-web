@@ -602,8 +602,27 @@
           <div id="tf-subject-picks" style="display:flex;flex-wrap:wrap;gap:6px"></div>
         </div>
         <div style="margin-bottom:10px">
-          <label for="tf-classes" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Classes you teach</label>
-          <input id="tf-classes" type="text" placeholder="e.g. Form 1A, Grade 10B, Grade 12C" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+          <label for="tf-streams" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">School class letters / streams (comma-separated)</label>
+          <input id="tf-streams" type="text" placeholder="e.g. L, M, N, P (or A, B, C, D)" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
+        </div>
+        <div style="margin-bottom:10px;padding:10px 12px;border:1.2px solid var(--line);border-radius:10px;background:#f8fafc">
+          <label style="display:block;font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px">Add your classes (matches your timetable)</label>
+          <div style="display:grid;grid-template-columns:1.4fr 1fr 0.7fr 0.7fr;gap:6px;margin-bottom:8px">
+            <select id="tf-add-subj" aria-label="Class subject" style="padding:8px 6px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px;background:#fff"></select>
+            <select id="tf-add-level" aria-label="Form or Grade" style="padding:8px 6px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px;background:#fff">
+              <option value="Form 1">Form 1</option><option value="Form 2">Form 2</option><option value="Form 3">Form 3</option>
+              <option value="Form 4">Form 4</option><option value="Form 5">Form 5</option><option value="Form 6">Form 6</option>
+              <option value="Grade 10">Grade 10</option><option value="Grade 11">Grade 11</option><option value="Grade 12">Grade 12</option>
+            </select>
+            <select id="tf-add-stream" aria-label="Class letter" style="padding:8px 6px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px;background:#fff"></select>
+            <input id="tf-add-periods" type="number" min="1" max="20" value="4" aria-label="Periods per week" title="Periods/wk" style="padding:8px 6px;border:1.2px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px;background:#fff">
+          </div>
+          <button type="button" class="btn-sm solid" id="btn-tf-add-class">+ Add class</button>
+          <div id="tf-class-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label for="tf-classes" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Class summary (auto-filled, or edit manually)</label>
+          <input id="tf-classes" type="text" placeholder="e.g. Form 3L Chemistry, Grade 11L Physics" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit">
         </div>
         <div style="margin-bottom:10px">
           <label for="tf-ended" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px">Where did you end last term? (for Schemes of Work)</label>
@@ -1041,6 +1060,8 @@
               dept: TF_DEPARTMENTS[p.dept] ? p.dept : fallbackDept,
               subjects: Array.isArray(p.subjects) && p.subjects.length ? p.subjects : [activeSubj],
               classes: p.classes || '',
+              streams: typeof p.streams === 'string' && p.streams.trim() ? p.streams : 'A, B, C, D',
+              classItems: Array.isArray(p.classItems) ? p.classItems : [],
               ended: p.ended || '',
               testWeeks: Array.isArray(p.testWeeks) ? p.testWeeks : [4, 8, 13],
               teachDuringTests: Boolean(p.teachDuringTests),
@@ -1058,6 +1079,8 @@
           dept: fallbackDept,
           subjects: [activeSubj],
           classes: '',
+          streams: 'A, B, C, D',
+          classItems: [],
           ended: '',
           testWeeks: [4, 8, 13],
           teachDuringTests: false,
@@ -1158,6 +1181,7 @@
             else if (tfState.subjects.length > 1) tfState.subjects.splice(idx, 1);
             saveTF();
             renderTFSubjectPicks();
+            renderTFClassSubjectOptions();
             renderTFDerived();
           });
           host.appendChild(btn);
@@ -1186,6 +1210,78 @@
           host.appendChild(row);
         });
         updateTFBadge();
+      }
+
+      function renderTFStreamOptions() {
+        var sel = document.getElementById('tf-add-stream');
+        if (!sel) return;
+        var prev = sel.value;
+        sel.textContent = '';
+        var tokens = String(tfState.streams || 'A, B, C, D')
+          .split(',')
+          .map(function (t) { return t.trim().toUpperCase(); })
+          .filter(Boolean);
+        if (!tokens.length) tokens = ['A', 'B', 'C', 'D'];
+        tokens.forEach(function (t) {
+          var o = document.createElement('option');
+          o.value = t;
+          o.textContent = t;
+          if (t === prev) o.selected = true;
+          sel.appendChild(o);
+        });
+        var none = document.createElement('option');
+        none.value = '';
+        none.textContent = '(no letter)';
+        sel.appendChild(none);
+      }
+
+      function renderTFClassSubjectOptions() {
+        var sel = document.getElementById('tf-add-subj');
+        if (!sel) return;
+        var prev = sel.value;
+        sel.textContent = '';
+        var pool = tfState.subjects.length ? tfState.subjects : (TF_DEPARTMENTS[tfState.dept] || []);
+        pool.forEach(function (s) {
+          var o = document.createElement('option');
+          o.value = s;
+          o.textContent = s;
+          if (s === prev) o.selected = true;
+          sel.appendChild(o);
+        });
+      }
+
+      function syncTFClassesSummary() {
+        if (!tfState.classItems.length) return;
+        tfState.classes = tfState.classItems.map(function (c) {
+          return c.level + (c.stream || '') + ' ' + c.subject;
+        }).join(', ');
+        var total = tfState.classItems.reduce(function (sum, c) { return sum + (Number(c.periods) || 0); }, 0);
+        if (total > 0) tfState.periods = total;
+        var clEl = document.getElementById('tf-classes');
+        var prEl = document.getElementById('tf-periods');
+        if (clEl) clEl.value = tfState.classes;
+        if (prEl) prEl.value = String(tfState.periods);
+      }
+
+      function renderTFClassList() {
+        var host = document.getElementById('tf-class-list');
+        if (!host) return;
+        host.textContent = '';
+        tfState.classItems.forEach(function (c, i) {
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'btn-sm';
+          chip.title = 'Tap to remove';
+          chip.textContent = c.level + (c.stream || '') + ' · ' + c.subject + ' (' + c.periods + '/wk) ×';
+          chip.addEventListener('click', function () {
+            tfState.classItems.splice(i, 1);
+            syncTFClassesSummary();
+            saveTF();
+            renderTFClassList();
+            renderTFDerived();
+          });
+          host.appendChild(chip);
+        });
       }
 
       function renderTFTestWeeks() {
@@ -1220,6 +1316,8 @@
         document.getElementById('tf-year').value = tfState.year;
         document.getElementById('tf-periods').value = String(tfState.periods);
         document.getElementById('tf-classes').value = tfState.classes;
+        var stEl = document.getElementById('tf-streams');
+        if (stEl) stEl.value = tfState.streams || 'A, B, C, D';
         document.getElementById('tf-ended').value = tfState.ended;
         var tdt = document.getElementById('tf-teach-during-tests');
         if (tdt) tdt.checked = Boolean(tfState.teachDuringTests);
@@ -1238,6 +1336,9 @@
         });
 
         renderTFSubjectPicks();
+        renderTFStreamOptions();
+        renderTFClassSubjectOptions();
+        renderTFClassList();
         renderTFTestWeeks();
         renderTFDerived();
         renderTFChecklist();
@@ -1566,6 +1667,26 @@
         tfState.subjects = list.length ? [list[0]] : [];
         saveTF();
         renderTFSubjectPicks();
+        renderTFClassSubjectOptions();
+        renderTFDerived();
+      });
+      document.getElementById('tf-streams').addEventListener('input', function () {
+        tfState.streams = this.value;
+        saveTF();
+        renderTFStreamOptions();
+      });
+      document.getElementById('btn-tf-add-class').addEventListener('click', function () {
+        var subj = document.getElementById('tf-add-subj').value;
+        var level = document.getElementById('tf-add-level').value;
+        var stream = document.getElementById('tf-add-stream').value;
+        var periods = Math.max(1, Number(document.getElementById('tf-add-periods').value) || 4);
+        if (!subj) return;
+        tfState.classItems.push({ subject: subj, level: level, stream: stream, periods: periods });
+        if (tfState.subjects.indexOf(subj) === -1) tfState.subjects.push(subj);
+        syncTFClassesSummary();
+        saveTF();
+        renderTFSubjectPicks();
+        renderTFClassList();
         renderTFDerived();
       });
       document.getElementById('tf-teach-during-tests').addEventListener('change', function () {
