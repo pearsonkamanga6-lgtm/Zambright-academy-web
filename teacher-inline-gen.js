@@ -162,7 +162,9 @@
     var pt = (pb !== '' || pg !== '') ? String((Number(pb) || 0) + (Number(pg) || 0)) : '___';
     var materials = Array.isArray(p.materials) ? p.materials.map(function (m) { return typeof m === 'string' ? m : m.item; }).join('; ') : '';
     var ratText = typeof r === 'string' ? r : '<strong>Content:</strong> ' + esc(r.content || '—') + ' · <strong>Value:</strong> ' + esc(r.value || '—') + ' · <strong>Method:</strong> ' + esc(r.method || '—') + ' · <strong>Position:</strong> ' + esc(r.position || '—');
-    var envText = '<strong>Natural:</strong> ' + esc(e.natural || 'Not used') + ' · <strong>Artificial:</strong> ' + esc(e.artificial || 'Classroom') + ' · <strong>Technological:</strong> ' + esc(e.technological || 'Not used');
+    var vidLink = (!isOBC && p.hook) ? extractHookVideoLink(p.hook) : null;
+    var techEnv = (vidLink && (!e.technological || /not used/i.test(e.technological))) ? "Short YouTube hook video played on teacher's phone, laptop, or projector" : (e.technological || 'Not used');
+    var envText = '<strong>Natural:</strong> ' + esc(e.natural || 'Not used') + ' · <strong>Artificial:</strong> ' + esc(e.artificial || 'Classroom') + ' · <strong>Technological:</strong> ' + esc(techEnv);
     var notesHtml = (p.teachingNotes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
     var tipsHtml = (!isOBC && Array.isArray(p.teacherTips) && p.teacherTips.length)
       ? '<div style="margin:10px 0 12px;padding:9px 12px;border-left:4px solid #C89B00;background:#FFFBEB;border-radius:6px;font-size:13px">'
@@ -171,7 +173,6 @@
         + p.teacherTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('')
         + '</ul></div>'
       : '';
-    var vidLink = (!isOBC && p.hook) ? extractHookVideoLink(p.hook) : null;
     var introHookHtml = (!isOBC && p.hook && !/^not applicable/i.test(p.hook))
       ? '<div style="margin:0 0 8px;padding:7px 9px;border-left:3.5px solid #0E6B38;background:#F0FDF4;border-radius:5px;font-size:12.5px;display:flex;flex-direction:column;gap:5px">'
         + '<div><strong style="color:#0E6B38">Opening Hook:</strong> ' + esc(p.hook) + '</div>'
