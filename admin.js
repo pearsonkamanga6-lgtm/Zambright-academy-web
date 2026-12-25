@@ -86,12 +86,18 @@
        .limit(100);
      if(res.error)throw res.error;
      const rows=Array.isArray(res.data)?res.data:[];
+     const pendingRows=rows.filter(r=>r.status==="pending");
+     const approvedRows=rows.filter(r=>r.status==="approved");
+     const totalEarned=approvedRows.reduce((sum,r)=>sum+Number(r.amount_zmw||0),0);
+     const elPend=$("zb-pay-pending"),elApp=$("zb-pay-approved"),elTot=$("zb-pay-total");
+     if(elPend)elPend.textContent=String(pendingRows.length);
+     if(elApp)elApp.textContent=String(approvedRows.length);
+     if(elTot)elTot.textContent="K"+totalEarned.toFixed(0);
      if(!rows.length){
        status.textContent="No payment submissions yet.";
        return;
      }
-     const pending=rows.filter(r=>r.status==="pending").length;
-     status.textContent=rows.length+" submission"+(rows.length===1?"":"s")+" ("+pending+" pending).";
+     status.textContent=rows.length+" submission"+(rows.length===1?"":"s")+" ("+pendingRows.length+" pending).";
      rows.forEach(r=>{
        const card=document.createElement("div");
        card.className="entry";
@@ -258,6 +264,7 @@
      signOut.classList.remove("hidden");
      showTab(window.location.hash==="#upload"?"materials":"analytics");
      loadToday();
+     loadPayments();
      notify("Owner access verified. Today’s website activity is shown above.","ok");
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.mount(client,()=>loadRecords("materials"));
      const prepare=$("zb-prepare-edubridge");

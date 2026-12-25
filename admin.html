@@ -70,7 +70,7 @@
   <script defer src="pdf-year-reader.js"></script>
   <script defer src="site-config.js"></script>
   <script defer src="bulk-upload.js?v=2.6-20261212-paper4"></script>
-  <script defer src="admin.js?v=8.9-20261225-payments"></script>
+  <script defer src="admin.js?v=9.0-20261225-payments-home"></script>
   <script defer src="question-admin.js?v=3-20261119-a"></script>
 </head>
 <body>
@@ -88,7 +88,32 @@
     </section>
     <div id="message" role="status" aria-live="polite" class="status hidden"></div>
     <section id="dashboard" class="hidden">
-      <div class="panel"><strong>Signed in as:</strong> <span id="admin-email"></span><p class="hint">Only approved, published materials are shown on the public site. Your draft PDFs are private. Paid downloads are not automatically enabled until a verified Mobile Money checkout is connected.</p></div>
+      <div class="panel" style="padding:14px 18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><strong>Owner:</strong> <span id="admin-email"></span></div>
+        <a href="app.html" class="button secondary" style="text-decoration:none;padding:8px 14px;min-height:36px;font-size:13px">← Back to App</a>
+      </div>
+
+      <!-- PRIMARY CLEAN VIEW: Pamphlet Payments & Earnings -->
+      <section id="owner-payments-home" class="panel" style="border:2px solid #0E6B38;padding:20px">
+        <div class="toolbar">
+          <div>
+            <h2 style="margin:0;color:#0E6B38;font-size:23px">💳 Pamphlet Payments</h2>
+            <p class="hint" style="margin:4px 0 0">Confirm Airtel Money / MTN MoMo payments, view screenshots, and approve or reject in one tap.</p>
+          </div>
+          <button class="button gold" type="button" id="zb-payments-refresh">Refresh payments</button>
+        </div>
+        <div class="zb-today-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0">
+          <div class="zb-today-stat" style="background:#FFF8E7;border-color:#F1C96A"><span>Pending approval</span><strong id="zb-pay-pending">—</strong></div>
+          <div class="zb-today-stat" style="background:#E8F8EE;border-color:#9AD3B2"><span>Approved buyers</span><strong id="zb-pay-approved">—</strong></div>
+          <div class="zb-today-stat" style="background:#EEF4FF;border-color:#B8CEEE"><span>Total earned (K)</span><strong id="zb-pay-total">—</strong></div>
+        </div>
+        <p id="zb-payments-status" role="status" aria-live="polite" class="hint" style="margin:8px 0">Loading submitted payment proofs…</p>
+        <div id="zb-payments-list"></div>
+      </section>
+
+      <details class="panel" style="padding:14px 18px">
+        <summary style="font-weight:700;color:var(--navy);cursor:pointer">Other dashboard tools (PDF uploads, Question Bank, visitor analytics)</summary>
+        <div style="margin-top:14px">
       <div class="dashboard-hero"><h2>Welcome to your ZamBright Academy workspace</h2><p>You can now upload PDFs, keep them private for review, and publish them into the public library.</p></div><section class="panel"><h2>Paper Reconstruction Studio</h2><p>Upload original PDFs into a private queue, compare reconstructed drafts page by page, request corrections, and publish only after explicit review. Automatic processing connection is being developed; the review workspace is available as a pilot.</p><a class="button gold" style="display:inline-block;text-decoration:none" href="paper-studio.html">Open Paper Studio</a> <a class="button secondary" style="display:inline-block;text-decoration:none" href="/digital-learning-practice?review=1">Review past-paper answers</a></section>
       <section class="panel zb-today-panel" aria-labelledby="zb-today-title"><div class="zb-today-header"><div><h2 id="zb-today-title">Today's website activity</h2><p class="hint">Zambia time · Your recognised owner-browser activity is excluded.</p></div><button class="button gold" type="button" id="zb-today-refresh">Refresh numbers</button></div><div class="zb-today-grid" id="zb-today-grid" aria-live="polite"><div class="zb-today-stat"><span>New unique browsers</span><strong id="zb-today-sessions">—</strong></div><div class="zb-today-stat"><span>Distinct page visits</span><strong id="zb-today-views">—</strong></div><div class="zb-today-stat"><span>New Facebook browsers</span><strong id="zb-today-facebook">—</strong></div><div class="zb-today-stat"><span>Unique provider clicks</span><strong id="zb-today-referral_clicks">—</strong></div><div class="zb-today-stat"><span>WhatsApp group invite clicks</span><strong id="zb-today-whatsapp_group_clicks">—</strong></div><div class="zb-today-stat"><span>WhatsApp enquiry clicks</span><strong id="zb-today-whatsapp_clicks">—</strong></div><div class="zb-today-stat"><span>PDF download starts</span><strong id="zb-today-pdf_downloads">—</strong></div></div><p id="zb-today-status" role="status" class="hint">Sign in to load today's counts.</p><button type="button" class="button secondary" data-go-tab="analytics">View full visitor analytics →</button><p class="hint">Fresh counting began on 28 November 2026. Each interacting browser is counted once since reset; each provider or destination is counted once per browser. Repeat visits are not new visitors. Group clicks do not confirm membership. A different device/browser or cleared site data may count again. Zero means no recorded events; a dash means data is unavailable.</p></section><div class="upload-callout">
         <div><h2>📤 Upload a PDF paper</h2><p>Choose a Science Paper 1 or Paper 2 upload. Once approved and published, it appears automatically in the matching Science collection for visitors to open and download.</p></div>
@@ -106,21 +131,7 @@
         <button type="button" class="tab" data-tab="posts" aria-selected="false">✍️ Articles & blog</button>
         <button type="button" class="tab" data-tab="links" aria-selected="false">🔗 Affiliate links</button>
         <button type="button" class="tab" data-tab="analytics" aria-selected="false">📊 Visitor analytics</button>
-        <button type="button" class="tab" data-tab="payments" aria-selected="false">💳 Payments</button>
       </div>
-      <section id="tab-payments" class="tab-page hidden">
-        <div class="panel">
-          <div class="toolbar">
-            <div>
-              <h2 style="margin:0">Pamphlet Payments</h2>
-              <p class="hint" style="margin:4px 0 0">Review Airtel Money / MTN MoMo payment proofs, open screenshots, and approve or reject in one tap.</p>
-            </div>
-            <button class="button gold" type="button" id="zb-payments-refresh">Refresh payments</button>
-          </div>
-          <p id="zb-payments-status" role="status" aria-live="polite" class="hint" style="margin-top:12px">Select this tab to load submitted payment proofs.</p>
-          <div id="zb-payments-list"></div>
-        </div>
-      </section>
       <section id="tab-analytics" class="tab-page hidden"><p class="hint"><strong>Owner traffic excluded:</strong> visits and clicks from signed-in owners and browsers previously recognised as owner browsers are not counted. Sign into this dashboard once on each of your personal browsers to exclude it. Clearing site data or using a new private browser removes that recognition.</p>
         <div class="panel"><h2>Visitor &amp; Referral Analytics</h2><p class="hint">Approximate activity from this website only, not completed loan applications. Dates use Zambia time. No names, loan details or application outcomes are collected.</p>
           <div class="fields"><label>Report period<select id="zb-analytics-period"><option value="1" selected>Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select></label></div><button class="button gold" id="zb-analytics-refresh" type="button">Refresh analytics</button>
@@ -306,6 +317,8 @@
         </div>
         <div class="panel"><div class="toolbar"><h2>Saved links</h2><button class="button secondary" type="button" data-refresh="links">Refresh</button></div><div id="link-list"></div></div>
       </section>
+        </div>
+      </details>
     </section>
   </main>
 </body>
