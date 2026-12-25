@@ -8,6 +8,8 @@
   var lastHtml = '';
   var lastKind = 'lesson';
   var busy = false;
+  var hookBusy = false;
+  var seenHooks = [];
 
   function $(id) { return document.getElementById(id); }
   function esc(v) {
@@ -60,6 +62,7 @@
     var schemeMode = isSchemeMode();
     $('tig-lesson-fields').hidden = schemeMode;
     $('tig-scheme-fields').hidden = !schemeMode;
+    if ($('tig-hook-wrap')) $('tig-hook-wrap').hidden = schemeMode || getCurriculum() === 'obc';
     $('btn-plan-go').textContent = schemeMode ? 'Generate Scheme of Work' : 'Generate Lesson Plan';
 
     loadBank().then(function () {
@@ -160,8 +163,10 @@
         + '</ul></div>'
       : '';
     var hookHtml = (!isOBC && p.hook && !/^not applicable/i.test(p.hook))
-      ? '<div style="margin:8px 0 10px;padding:9px 12px;border-left:4px solid #0E6B38;background:#F0FDF4;border-radius:6px;font-size:13.5px">'
-        + '<strong style="color:#0E6B38">Hook / Opening Scenario (CBC):</strong> ' + esc(p.hook) + '</div>'
+      ? '<div style="margin:8px 0 10px;padding:9px 12px;border-left:4px solid #0E6B38;background:#F0FDF4;border-radius:6px;font-size:13.5px;display:flex;flex-direction:column;gap:6px">'
+        + '<div><strong style="color:#0E6B38">Hook / Opening Scenario (CBC):</strong> ' + esc(p.hook) + '</div>'
+        + '<div><button type="button" id="tig-change-hook-inline" style="padding:4px 10px;border:1px solid #0E6B38;border-radius:7px;background:#fff;color:#0E6B38;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Try another Hook</button></div>'
+        + '</div>'
       : '';
     var rowsHtml = (p.stages || []).map(function (st) {
       return '<tr><th style="text-align:left;background:#F3F6FB;border:1px solid #BDC9D9;padding:7px;vertical-align:top;width:19%">' + esc(st.name) + ' (' + esc(st.minutes) + ' min)</th>'
@@ -274,7 +279,8 @@
           activityIndex: actIdx,
           duration: dur,
           classSize: (eb + eg) > 0 ? (eb + eg) : 45,
-          term: $('tig-term').value || 'Term 1'
+          term: $('tig-term').value || 'Term 1',
+          selectedHook: (getCurriculum() === 'cbc' && $('tig-hook-input')) ? ($('tig-hook-input').value || '').trim() : ''
         };
       }
 
@@ -289,6 +295,17 @@
       lastKind = schemeMode ? 'scheme' : 'lesson';
       lastHtml = schemeMode ? renderSchemeHTML(d) : renderLessonHTML(d);
       out.innerHTML = lastHtml;
+      if (!schemeMode && d.curriculum === 'cbc' && d.plan && d.plan.hook && seenHooks.indexOf(d.plan.hook) === -1) {
+        seenHooks.push(d.plan.hook);
+      }
+      var inlineHookBtn = $('tig-change-hook-inline');
+      if (inlineHookBtn) {
+        inlineHookBtn.addEventListener('click', function () {
+          var wrap = $('tig-hook-wrap');
+          if (wrap) { wrap.hidden = false; wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+          fetchHooks();
+        });
+      }
       outWrap.hidden = false;
       status.style.color = '#0E6B38';
       status.textContent = (schemeMode ? 'Scheme of Work ready!' : (getCurriculum() === 'obc' ? 'OBC Lesson Plan ready!' : 'CBC Hook-based Lesson Plan ready!')) + ' Review before teaching.';
@@ -299,6 +316,71 @@
     } finally {
       busy = false;
       $('btn-plan-go').disabled = false;
+    }
+  }
+
+  async function fetchHooks() {
+    if (hookBusy) return;
+    var btn = $('tig-suggest-hooks');
+    var hStatus = $('tig-hooks-status');
+    var hList = $('tig-hooks-list');
+    var hInput = $('tig-hook-input');
+    var subj = ($('plan-subject') && $('plan-subject').value) || 'Physics';
+    var doc = getDoc(subj);
+    var rowId = $('tig-competence') && $('tig-competence').value;
+    var actIdx = Number(($('tig-activity') && $('tig-activity').value) || 0);
+    if (!doc || !rowId) {
+      hStatus.hidden = false;
+      hStatus.style.color = '#991B1B';
+      hStatus.textContent = 'Select a subject, form, and specific competence first.';
+      return;
+    }
+    hookBusy = true;
+    btn.disabled = true;
+    hStatus.hidden = false;
+    hStatus.style.color = '#0E6B38';
+    hStatus.textContent = seenHooks.length ? 'Generating 3 fresh CBC hooks…' : 'Generating 3 CBC hook options…';
+    try {
+      var res = await fetch('/api/teacher-lesson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          task: 'hooks',
+          docId: doc.id,
+          id: rowId,
+          form: getFormNumber(),
+          activityIndex: actIdx,
+          previousHooks: seenHooks.slice(-9)
+        })
+      });
+      var d = await res.json();
+      if (!res.ok) throw Error(d.error || 'Could not load hooks.');
+      hList.innerHTML = '';
+      (d.hooks || []).forEach(function (h) {
+        if (h.text && seenHooks.indexOf(h.text) === -1) seenHooks.push(h.text);
+        var card = document.createElement('button');
+        card.type = 'button';
+        card.style.cssText = 'text-align:left;padding:9px 10px;border:1.2px solid #86EFAC;border-radius:10px;background:#fff;cursor:pointer;font:inherit;font-size:12.5px;color:#0F172A;line-height:1.4';
+        card.innerHTML = '<div style="font-weight:700;color:#0E6B38;font-size:11.5px;margin-bottom:2px">' + esc(h.style) + ' — ' + esc(h.title) + '</div><div>' + esc(h.text) + '</div>';
+        card.addEventListener('click', function () {
+          hInput.value = h.text;
+          Array.prototype.forEach.call(hList.children, function (el) { el.style.borderColor = '#86EFAC'; el.style.background = '#fff'; });
+          card.style.borderColor = '#0E6B38';
+          card.style.background = '#DCFCE7';
+          hStatus.style.color = '#0E6B38';
+          hStatus.textContent = 'Hook selected! Click "Generate Lesson Plan" to build the lesson around it.';
+        });
+        hList.appendChild(card);
+      });
+      hList.hidden = false;
+      hStatus.textContent = 'Tap any hook to use it, or click "Try 3 more hooks" for fresh options.';
+      btn.textContent = 'Try 3 more hooks';
+    } catch (e) {
+      hStatus.style.color = '#991B1B';
+      hStatus.textContent = e.message || 'Could not generate hooks right now.';
+    } finally {
+      hookBusy = false;
+      btn.disabled = false;
     }
   }
 
@@ -315,9 +397,19 @@
       }
     } catch (e) {}
 
-    $('tig-topic').addEventListener('change', fillSubtopics);
-    $('tig-subtopic').addEventListener('change', fillCompetences);
-    $('tig-competence').addEventListener('change', fillActivities);
+    function resetHooks() {
+      seenHooks = [];
+      if ($('tig-hook-input')) $('tig-hook-input').value = '';
+      if ($('tig-hooks-list')) { $('tig-hooks-list').innerHTML = ''; $('tig-hooks-list').hidden = true; }
+      if ($('tig-hooks-status')) $('tig-hooks-status').hidden = true;
+      if ($('tig-suggest-hooks')) $('tig-suggest-hooks').textContent = 'Suggest 3 AI Hooks';
+    }
+
+    $('tig-topic').addEventListener('change', function () { resetHooks(); fillSubtopics(); });
+    $('tig-subtopic').addEventListener('change', function () { resetHooks(); fillCompetences(); });
+    $('tig-competence').addEventListener('change', function () { resetHooks(); fillActivities(); });
+    $('tig-activity').addEventListener('change', resetHooks);
+    if ($('tig-suggest-hooks')) $('tig-suggest-hooks').addEventListener('click', fetchHooks);
     $('plan-grade').addEventListener('change', populateSelectors);
     $('plan-subject').addEventListener('change', populateSelectors);
     $('plan-curr-cbc').addEventListener('click', function () { setTimeout(populateSelectors, 30); });

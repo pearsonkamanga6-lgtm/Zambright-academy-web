@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v24-cbc-hook";
+const VERSION = "cdc-official-v25-cbc-hooks";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -83,6 +83,14 @@ const skimSchema = obj({
   summary: str,
   points: arr(str),
   limitations: arr(str)
+});
+
+const hooksSchema = obj({
+  hooks: arr(obj({
+    style: str,
+    title: str,
+    text: str
+  }))
 });
 
 function buildSystemPrompt(curriculum) {
@@ -350,6 +358,7 @@ function parseProviderJson(value, format) {
 }
 
 function formatPrompt(system, format) {
+  if (format === hooksSchema) return system + "\nReturn JSON only: {hooks:[{style:string,title:string,text:string}]}. Provide EXACTLY 3 distinct hooks.";
   if (format === schemeSchema) return system + "\nReturn JSON only: {rows:[{id,resources,assessment,environment,teacherNotes}]}. Include every supplied row ID exactly once.";
   if (format === skimSchema) return system + "\nReturn JSON only: {summary:string,points:[string],limitations:[string]}. Use only facts from the supplied source extract.";
   if (format === schema) return system + "\nOutput exactly ONE JSON object matching these exact keys and types (replace values with real lesson content, using the exact 5 stage names and minutes from input): " + JSON.stringify(planShape);
@@ -580,7 +589,7 @@ export async function onRequest({ request, env }) {
       version: VERSION,
       stages: STAGES,
       curricula: ["cbc", "obc"],
-      tasks: ["lesson", "scheme", "skim", "test-providers"]
+      tasks: ["lesson", "hooks", "scheme", "skim", "test-providers"]
     });
   }
   if (request.method !== "POST") return reply({ error: "Use POST." }, 405);
@@ -594,6 +603,7 @@ export async function onRequest({ request, env }) {
     return reply({ error: "Invalid request." }, 400);
   }
   if (b?.task === "test-providers") return testConfiguredProviders(env, reply);
+  if (b?.task === "hooks") return hooksTask(b, env, request, reply);
   if (b?.task === "scheme" || b?.task === "skim") return curriculumTask(b, env, request, reply);
 
   const curriculum = b?.curriculum === "obc" ? "obc" : "cbc";
@@ -640,12 +650,15 @@ export async function onRequest({ request, env }) {
     focus: clean(b.focus, 180),
     environment: clean(b.environment, 120),
     materials: clean(b.materials, 700),
-    priorKnowledge: clean(b.prior, 180)
+    priorKnowledge: clean(b.prior, 180),
+    selectedHook: curriculum === "cbc" ? clean(b.selectedHook, 600) : ""
   };
 
   const candidates = providerCandidates(env);
   const caller = createRateAwareCaller((system, input, format, max, cid) => callProvider(env, system, input, format, max, candidates.find(c => c.id === cid)), { candidates });
-  const sysPrompt = buildSystemPrompt(curriculum);
+  const sysPrompt = buildSystemPrompt(curriculum) + (curriculum === "cbc" && context.selectedHook
+    ? "\nIMPORTANT: The teacher has chosen this exact opening Hook. Use 'context.selectedHook' VERBATIM as the 'hook' field and build Stage 1 (Introduction) directly around it."
+    : "");
 
   let plan = null, issues = [], genModel = MODEL;
   try {

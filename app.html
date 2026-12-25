@@ -572,6 +572,15 @@
             <label for="tig-activity" style="display:block;font-weight:700;font-size:13px;margin-bottom:4px">7. Syllabus Learning Activity</label>
             <select id="tig-activity" style="width:100%;padding:10px;border:1.2px solid var(--line-strong);border-radius:10px;font:inherit;background:#fff;color:var(--ink)"></select>
           </div>
+          <div id="tig-hook-wrap" style="border:1.2px solid #BBF7D0;background:#F0FDF4;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <label for="tig-hook-input" style="font-weight:700;font-size:13px;color:#0E6B38;margin:0">Opening Hook (CBC — optional)</label>
+              <button type="button" id="tig-suggest-hooks" style="padding:6px 10px;border:1.2px solid #0E6B38;border-radius:8px;background:#fff;color:#0E6B38;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer">Suggest 3 AI Hooks</button>
+            </div>
+            <textarea id="tig-hook-input" rows="2" placeholder="Leave blank for AI to pick a Zambian hook, type your own, or click 'Suggest 3 AI Hooks' to choose." style="width:100%;padding:8px 10px;border:1.2px solid #86EFAC;border-radius:9px;font:inherit;font-size:13px;background:#fff;color:var(--ink);resize:vertical;box-sizing:border-box"></textarea>
+            <div id="tig-hooks-status" style="font-size:12px;color:#0E6B38" hidden></div>
+            <div id="tig-hooks-list" style="display:flex;flex-direction:column;gap:6px" hidden></div>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
             <div>
               <label for="tig-duration" style="display:block;font-weight:700;font-size:12.5px;margin-bottom:4px">Duration</label>
