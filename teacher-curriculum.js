@@ -318,8 +318,9 @@ function initialize(data){
  dataset=data;
  const formBefore=$("formChoice").value,subjectBefore=$("subjectChoice").value;
  options($("formChoice"),[1,2,3,4,5,6].map(n=>[String(n),"Form "+n]),formBefore);
- const params=new URLSearchParams(location.search);const requestedMode=(params.get("tool")||params.get("mode")||"").toLowerCase();const requestedSubject=(params.get("subject")||"").trim();let initialSubject=subjectBefore;if(requestedSubject){const exact=dataset.documents.filter(d=>d.subject===requestedSubject);const ci=exact.length?exact:dataset.documents.filter(d=>d.subject.toLowerCase()===requestedSubject.toLowerCase());if(ci.length){const inCurrent=ci.find(d=>d.level===level());const pick=inCurrent||ci[0];if(!inCurrent)$("formChoice").value=pick.level==="alevel"?"5":"1";initialSubject=pick.subject}}
+ const params=new URLSearchParams(location.search);const requestedMode=(params.get("tool")||params.get("mode")||"").toLowerCase();const requestedSubject=(params.get("subject")||"").trim();const requestedForm=(params.get("form")||"").trim();const requestedImprovise=params.get("improvise")==="1";if(/^[1-6]$/.test(requestedForm))$("formChoice").value=requestedForm;let initialSubject=subjectBefore;if(requestedSubject){const exact=dataset.documents.filter(d=>d.subject===requestedSubject);const ci=exact.length?exact:dataset.documents.filter(d=>d.subject.toLowerCase()===requestedSubject.toLowerCase());if(ci.length){const inCurrent=ci.find(d=>d.level===level());const pick=inCurrent||ci[0];if(!inCurrent&&!/^[1-6]$/.test(requestedForm))$("formChoice").value=pick.level==="alevel"?"5":"1";initialSubject=pick.subject}}
  setSubjectOptions(initialSubject);
+ if(requestedImprovise&&$("resourcePreference"))$("resourcePreference").value="both";
  $("formChoice").onchange=()=>{setSubjectOptions($("subjectChoice").value);renderSubject(false)};
  $("subjectChoice").onchange=()=>renderSubject(false);
  $("term").onchange=()=>renderSubject(true);

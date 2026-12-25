@@ -515,6 +515,60 @@
       <div id="pamphlet-groups"></div>
     </section>
 
+    <!-- SCREEN 5: Teacher Plan Setup (Curriculum -> Grade/Form -> Improvised Materials) -->
+    <section id="screen-teacher-plan" hidden>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-plan-back">← Back</button></p>
+      <div class="meta-pill" id="plan-badge">Teacher · Lesson Plan</div>
+      <h1 id="plan-title">Generate Lesson Plan</h1>
+      <p class="subtitle" id="plan-sub">Choose your curriculum and grade so objectives load automatically.</p>
+
+      <div class="field" style="margin-bottom:16px">
+        <label style="display:block;font-weight:700;font-size:14px;margin-bottom:8px">1. Choose curriculum</label>
+        <div class="auth-tabs" role="tablist" aria-label="Choose curriculum" style="width:100%;display:grid;grid-template-columns:1fr 1fr">
+          <button type="button" class="auth-tab" id="plan-curr-cbc" data-curr="cbc" role="tab" aria-selected="true">Competence-Based (CBC)</button>
+          <button type="button" class="auth-tab" id="plan-curr-obc" data-curr="obc" role="tab" aria-selected="false">Outcome-Based (OBC)</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:14px">
+        <label for="plan-grade" style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">2. Choose grade / form</label>
+        <select id="plan-grade" style="width:100%;padding:12px;border:1.4px solid var(--line-strong);border-radius:12px;font:inherit;background:#fff;color:var(--ink)"></select>
+      </div>
+
+      <div class="field" style="margin-bottom:14px">
+        <label for="plan-subject" style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">3. Subject</label>
+        <select id="plan-subject" style="width:100%;padding:12px;border:1.4px solid var(--line-strong);border-radius:12px;font:inherit;background:#fff;color:var(--ink)"></select>
+      </div>
+
+      <label id="plan-improvise-wrap" style="display:flex;align-items:flex-start;gap:10px;padding:14px;border:1.2px solid var(--line);border-radius:14px;background:#fff;margin-bottom:18px;cursor:pointer">
+        <input id="plan-improvise" type="checkbox" checked style="margin-top:4px;width:18px;height:18px;accent-color:var(--navy)">
+        <span>
+          <strong style="display:block;font-size:14.5px;color:var(--navy)">Suggest locally improvised materials</strong>
+          <small style="display:block;font-size:13px;color:var(--muted);margin-top:2px">Get low-cost classroom alternatives — e.g. soft clay balls &amp; connecting sticks for chemical bonding, bottle caps for atomic shells, or cardboard scales.</small>
+        </span>
+      </label>
+
+      <button type="button" id="btn-plan-go" class="pill-btn primary">Continue to Generator →</button>
+    </section>
+
+    <!-- SCREEN 6: Teacher Teaching File Builder -->
+    <section id="screen-teacher-teaching-file" hidden>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-tf-back">← Back</button></p>
+      <div class="meta-pill">Teacher · Teaching File</div>
+      <h1>Create a Teaching File</h1>
+      <p class="subtitle">Build every core section of your termly teaching file in one place.</p>
+      <div class="shelf-grid" id="tf-cards"></div>
+    </section>
+
+    <!-- SCREEN 7: Teacher Other Services -->
+    <section id="screen-teacher-other" hidden>
+      <p style="margin:0 0 12px"><button type="button" class="text-link" id="btn-other-back">← Back</button></p>
+      <div class="meta-pill">Teacher · Other Services</div>
+      <h1>Other Services</h1>
+      <p class="subtitle">Download official syllabuses, modules, CBC guidelines, and exam resources.</p>
+      <div class="shelf-grid" id="other-cards"></div>
+    </section>
+
     <footer class="foot-note">
       <a href="index.html?classic=1">Classic website</a> · <a href="admin.html">Admin</a> · ZamBright Academy
     </footer>
@@ -622,7 +676,7 @@
       }
 
       function showScreen(id) {
-        ['screen-auth', 'screen-subjects', 'screen-home', 'screen-pamphlets'].forEach(function (s) {
+        ['screen-auth', 'screen-subjects', 'screen-home', 'screen-pamphlets', 'screen-teacher-plan', 'screen-teacher-teaching-file', 'screen-teacher-other'].forEach(function (s) {
           document.getElementById(s).hidden = (s !== id);
         });
         renderTopbar(id);
@@ -761,46 +815,149 @@
           }));
         } else {
           cards.appendChild(makeCard({
-            icon: '📄',
-            title: 'Syllabus',
-            sub: 'Free ' + activeSubj + ' syllabus download',
-            href: 'index.html?service=library&category=syllabuses' + subjParam
-          }));
-          cards.appendChild(makeCard({
-            icon: '📅',
-            title: isCBC ? 'AI Scheme of Work' : 'Schemes of Work',
-            sub: isCBC ? 'Generate a ' + activeSubj + ' scheme with AI' : 'Termly schemes & weekly forecasts for ' + activeSubj,
-            href: isCBC ? 'teacher-studio.html?mode=scheme&subject=' + encodeURIComponent(activeSubj) : 'index.html?service=library&category=schemes' + subjParam
+            icon: '🗂️',
+            title: 'Create a Teaching File',
+            sub: 'Cover details, syllabus, schemes, lesson plans & SBA in one file',
+            onClick: function () { renderTeachingFile(); showScreen('screen-teacher-teaching-file'); }
           }));
           cards.appendChild(makeCard({
             icon: '📝',
-            title: isCBC ? 'AI Lesson Plan' : 'Lesson Plans',
-            sub: isCBC ? 'Generate a classroom-ready ' + activeSubj + ' lesson plan' : 'Classroom-ready ' + activeSubj + ' lesson plans',
-            href: isCBC ? 'teacher-studio.html?mode=lesson&subject=' + encodeURIComponent(activeSubj) : 'index.html?service=library&category=lessons' + subjParam
+            title: 'Generate Lesson Plans',
+            sub: 'Choose CBC or OBC, pick grade — objectives & local materials auto-fill',
+            onClick: function () { openTeacherPlan('lesson'); }
           }));
           cards.appendChild(makeCard({
-            icon: '📚',
-            title: 'Past Papers & Marking Keys',
-            sub: activeSubj + ' exam papers, SBA & marking guides',
-            href: 'index.html?service=library&category=papers' + subjParam
+            icon: '📅',
+            title: 'Generate Schemes of Work',
+            sub: 'Termly schemes aligned to CBC or OBC with editable weeks',
+            onClick: function () { openTeacherPlan('scheme'); }
           }));
-          if (hasChemPamphlets) {
-            cards.appendChild(makeCard({
-              icon: '📒',
-              title: 'Topical Pamphlets',
-              sub: '1 free sample · K20 each or K100 full pack (11 PDFs)',
-              onClick: function () { renderPamphlets(); showScreen('screen-pamphlets'); }
-            }));
-          }
-          if (isCBC) {
-            cards.appendChild(makeCard({
-              icon: '✨',
-              title: 'CBC Teacher Studio',
-              sub: 'All tools: schemes, lesson plans, tests & checker',
-              href: 'teacher-studio.html?subject=' + encodeURIComponent(activeSubj)
-            }));
-          }
+          cards.appendChild(makeCard({
+            icon: '📦',
+            title: 'Other Services',
+            sub: 'Download syllabuses, modules, CBC guidelines & past papers',
+            onClick: function () { renderTeacherOther(); showScreen('screen-teacher-other'); }
+          }));
         }
+      }
+
+      var planTool = 'lesson';
+      var planCurr = 'cbc';
+
+      function openTeacherPlan(tool) {
+        planTool = tool === 'scheme' ? 'scheme' : 'lesson';
+        planCurr = state.level === 'ecz_10_12' ? 'obc' : 'cbc';
+        document.getElementById('plan-badge').textContent = 'Teacher · ' + (planTool === 'scheme' ? 'Scheme of Work' : 'Lesson Plan');
+        document.getElementById('plan-title').textContent = planTool === 'scheme' ? 'Generate Scheme of Work' : 'Generate Lesson Plan';
+        renderPlanForm();
+        showScreen('screen-teacher-plan');
+      }
+
+      function renderPlanForm() {
+        var cbcTab = document.getElementById('plan-curr-cbc');
+        var obcTab = document.getElementById('plan-curr-obc');
+        cbcTab.setAttribute('aria-selected', String(planCurr === 'cbc'));
+        obcTab.setAttribute('aria-selected', String(planCurr === 'obc'));
+
+        var gradeSel = document.getElementById('plan-grade');
+        gradeSel.textContent = '';
+        var grades = planCurr === 'cbc'
+          ? [['1', 'Form 1'], ['2', 'Form 2'], ['3', 'Form 3'], ['4', 'Form 4'], ['5', 'Form 5'], ['6', 'Form 6']]
+          : [['10', 'Grade 10'], ['11', 'Grade 11'], ['12', 'Grade 12']];
+        grades.forEach(function (g) {
+          var o = document.createElement('option');
+          o.value = g[0];
+          o.textContent = g[1];
+          gradeSel.appendChild(o);
+        });
+
+        var subjSel = document.getElementById('plan-subject');
+        subjSel.textContent = '';
+        var list = planCurr === 'cbc' ? SUBJECTS.cbc_1_6 : SUBJECTS.ecz_10_12;
+        var activeSubj = state.subjects[0] || 'Chemistry';
+        list.forEach(function (name) {
+          var o = document.createElement('option');
+          o.value = name;
+          o.textContent = name;
+          if (name === activeSubj) o.selected = true;
+          subjSel.appendChild(o);
+        });
+
+        var impWrap = document.getElementById('plan-improvise-wrap');
+        impWrap.hidden = (planTool === 'scheme');
+        document.getElementById('plan-sub').textContent = planCurr === 'cbc'
+          ? 'CBC objectives and competences auto-load for your selected Form and subject.'
+          : 'Browse or download Outcome-Based (ECZ) ' + (planTool === 'scheme' ? 'schemes of work' : 'lesson plans') + ' for Grades 10–12.';
+        document.getElementById('btn-plan-go').textContent = planCurr === 'cbc'
+          ? 'Open AI Generator →'
+          : 'Open ECZ Resources →';
+      }
+
+      function renderTeachingFile() {
+        var activeSubj = state.subjects[0] || 'Chemistry';
+        var host = document.getElementById('tf-cards');
+        host.textContent = '';
+        host.appendChild(makeCard({
+          icon: '📄',
+          title: '1. Official Syllabus',
+          sub: 'Download the ' + activeSubj + ' syllabus for your file',
+          href: 'syllabuses.html?subject=' + encodeURIComponent(activeSubj)
+        }));
+        host.appendChild(makeCard({
+          icon: '📅',
+          title: '2. Scheme of Work',
+          sub: 'Generate an editable termly scheme with weekly pacing',
+          onClick: function () { openTeacherPlan('scheme'); }
+        }));
+        host.appendChild(makeCard({
+          icon: '📝',
+          title: '3. Lesson Plans',
+          sub: 'Generate lesson plans with objectives & local improvised materials',
+          onClick: function () { openTeacherPlan('lesson'); }
+        }));
+        host.appendChild(makeCard({
+          icon: '🧪',
+          title: '4. Assessment & SBA Items',
+          sub: 'Build context-based test items & marking guides',
+          href: 'teacher-studio.html?tool=assessment&subject=' + encodeURIComponent(activeSubj)
+        }));
+        host.appendChild(makeCard({
+          icon: '✅',
+          title: '5. Quality Checker',
+          sub: 'Check your lesson plan structure before printing',
+          href: 'teacher-studio.html?tool=check&subject=' + encodeURIComponent(activeSubj)
+        }));
+      }
+
+      function renderTeacherOther() {
+        var activeSubj = state.subjects[0] || 'Chemistry';
+        var subjParam = '&subject=' + encodeURIComponent(activeSubj);
+        var host = document.getElementById('other-cards');
+        host.textContent = '';
+        host.appendChild(makeCard({
+          icon: '📄',
+          title: 'Download Syllabuses',
+          sub: 'Official primary & secondary syllabuses',
+          href: 'syllabuses.html'
+        }));
+        host.appendChild(makeCard({
+          icon: '📘',
+          title: 'Download Teaching Modules',
+          sub: 'Official CBC teaching modules by subject',
+          href: 'modules.html'
+        }));
+        host.appendChild(makeCard({
+          icon: '🧭',
+          title: 'CBC Guidelines & SBA Notes',
+          sub: 'Competence-based curriculum guides & School-Based Assessment',
+          href: 'cbc.html'
+        }));
+        host.appendChild(makeCard({
+          icon: '📚',
+          title: 'Past Papers & Marking Keys',
+          sub: activeSubj + ' exam papers & marking guides',
+          href: 'index.html?service=library&category=papers' + subjParam
+        }));
       }
 
       function renderPamphlets() {
@@ -992,6 +1149,44 @@
         document.getElementById('pamphlet-unlock-box').hidden = true;
         renderHome();
         showScreen('screen-home');
+      });
+
+      document.getElementById('btn-plan-back').addEventListener('click', function () {
+        renderHome();
+        showScreen('screen-home');
+      });
+      document.getElementById('btn-tf-back').addEventListener('click', function () {
+        renderHome();
+        showScreen('screen-home');
+      });
+      document.getElementById('btn-other-back').addEventListener('click', function () {
+        renderHome();
+        showScreen('screen-home');
+      });
+      document.getElementById('plan-curr-cbc').addEventListener('click', function () {
+        planCurr = 'cbc';
+        renderPlanForm();
+      });
+      document.getElementById('plan-curr-obc').addEventListener('click', function () {
+        planCurr = 'obc';
+        renderPlanForm();
+      });
+      document.getElementById('btn-plan-go').addEventListener('click', function () {
+        var grade = document.getElementById('plan-grade').value;
+        var subj = document.getElementById('plan-subject').value;
+        var imp = document.getElementById('plan-improvise').checked ? '1' : '0';
+        state.subjects = [subj];
+        saveLocal();
+        if (planCurr === 'cbc') {
+          var url = 'teacher-studio.html?tool=' + encodeURIComponent(planTool)
+            + '&form=' + encodeURIComponent(grade)
+            + '&subject=' + encodeURIComponent(subj)
+            + (planTool === 'lesson' ? '&improvise=' + imp : '');
+          location.href = url;
+        } else {
+          var cat = planTool === 'scheme' ? 'schemes' : 'lessons';
+          location.href = 'index.html?service=library&category=' + cat + '&subject=' + encodeURIComponent(subj);
+        }
       });
 
       document.getElementById('btn-unlock-pack').addEventListener('click', function () {
