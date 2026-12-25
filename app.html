@@ -587,7 +587,7 @@
               <span style="width:40px;height:28px;border-radius:999px;border:2px solid #111827;background:#FFCC00;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:10px;letter-spacing:.03em;color:#111827">MTN</span>
               <span>
                 <strong style="display:block;font-size:14px;color:#111827;line-height:1.15">MTN MoMo</strong>
-                <small style="font-size:11.5px;color:#1f2937">Dial *303#</small>
+                <small style="font-size:11.5px;color:#1f2937">Dial *115#</small>
               </span>
             </button>
           </div>
@@ -2304,14 +2304,14 @@
         document.getElementById('pay-number-val').textContent = num || 'Payment number being added';
         document.getElementById('pay-name-val').textContent = nm;
         var dial = document.getElementById('btn-pay-dial');
-        dial.href = isAirtel ? 'tel:*115%23' : 'tel:*303%23';
-        dial.textContent = isAirtel ? '*115# Dial' : '*303# Dial';
+        dial.href = 'tel:*115%23';
+        dial.textContent = '*115# Dial';
         dial.style.background = isAirtel ? '#E40000' : '#FFCC00';
         dial.style.color = isAirtel ? '#FFFFFF' : '#111827';
         dial.style.borderColor = isAirtel ? '#E40000' : '#E6B800';
         var stepsBox = document.getElementById('pay-how-to-steps');
         if (stepsBox) {
-          var code = isAirtel ? '*115#' : '*303#';
+          var code = '*115#';
           stepsBox.textContent = '';
           var titleEl = document.createElement('strong');
           titleEl.style.cssText = 'display:block;color:var(--navy);margin-bottom:6px;font-size:14px';
