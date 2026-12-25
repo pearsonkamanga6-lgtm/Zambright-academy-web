@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v25-cbc-hooks";
+const VERSION = "cdc-official-v26-cbc-intro-hook";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -562,7 +562,7 @@ async function hooksTask(b, env, request, reply) {
     "Give EXACTLY 3 different angles:",
     "1. style: 'Everyday Zambian Scenario' — relatable local Zambian home/school/market/community situation.",
     "2. style: 'Problem / Dilemma' — a tricky decision, mistake, or urgent challenge learners must think through.",
-    "3. style: 'Observation / Phenomenon' — a surprising real-world observation or short demonstration that sparks curiosity.",
+    "3. style: 'Video / YouTube Hook' — a short 1–3 minute video clip the teacher plays to open the Introduction so learners observe and unlock key ideas. Include the exact phrase: YouTube search: \"<short accurate search query>\" followed by what learners watch for and an open-ended discussion question. Do NOT invent fake YouTube URLs.",
     "Each 'text' must be 2–3 sentences ending with an open-ended thinking question (NOT a recall definition question).",
     "Keep every hook STRICTLY locked to the selected SUBJECT and TOPIC (e.g. in Physics, NEVER mention mixing acids — use physical apparatus/electricity/motion/heat/water/light).",
     "Use 'learners' (never 'students' or 'pupils'). Do NOT give away the answer or lecture definitions.",

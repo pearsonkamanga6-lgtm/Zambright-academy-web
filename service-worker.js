@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zambright-pwa-v40';
+const CACHE_NAME = 'zambright-pwa-v41';
 const HOME_URL = new URL('./', self.registration.scope);
 const APP_URL = new URL('./app.html', self.registration.scope);
 const APP_SHELL = [
@@ -60,12 +60,34 @@ self.addEventListener('fetch', function(event){
     return;
   }
 
-  var isAsset = ['script','style','image','font'].indexOf(request.destination) !== -1 ||
-    /\.(?:css|js|png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname);
+  var isCode = ['script','style'].indexOf(request.destination) !== -1 || /\.(?:css|js)$/i.test(url.pathname);
+  if(isCode){
+    event.respondWith(networkFirstAsset(request));
+    return;
+  }
+
+  var isAsset = ['image','font'].indexOf(request.destination) !== -1 ||
+    /\.(?:png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname);
   if(!isAsset) return;
 
   event.respondWith(cacheFirstAsset(request));
 });
+
+async function networkFirstAsset(request){
+  try {
+    var response = await fetch(request, {cache:'no-cache'});
+    if(response && response.ok){
+      var copy = response.clone();
+      caches.open(CACHE_NAME).then(function(cache){ return cache.put(request, copy); })
+        .catch(function(){ /* Asset caching is optional. */ });
+    }
+    return response;
+  } catch (err) {
+    var cached = await caches.match(request, {cacheName:CACHE_NAME, ignoreSearch:true});
+    if(cached) return cached;
+    throw err;
+  }
+}
 
 async function networkFirstDocument(event){
   // Keep the requested URL and redirect mode. Fetching /index.html here follows

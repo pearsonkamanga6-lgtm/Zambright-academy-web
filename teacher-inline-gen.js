@@ -136,6 +136,15 @@
     }).join('');
   }
 
+  function extractHookVideoLink(text) {
+    var s = String(text || '');
+    var urlMatch = s.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=[^\s)"']+|youtu\.be\/[^\s)"']+|youtube\.com\/shorts\/[^\s)"']+)/i);
+    if (urlMatch) return { url: urlMatch[0], label: 'Watch YouTube Hook ↗' };
+    var searchMatch = s.match(/YouTube search:\s*["']([^"']{3,90})["']/i);
+    if (searchMatch) return { url: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(searchMatch[1]), label: 'Find Video on YouTube ↗' };
+    return null;
+  }
+
   function renderLessonHTML(d) {
     var p = d.plan, s = d.source, e = p.learningEnvironment || {}, r = p.rationale || {};
     var isOBC = d.curriculum === 'obc';
@@ -162,15 +171,20 @@
         + p.teacherTips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('')
         + '</ul></div>'
       : '';
-    var hookHtml = (!isOBC && p.hook && !/^not applicable/i.test(p.hook))
-      ? '<div style="margin:8px 0 10px;padding:9px 12px;border-left:4px solid #0E6B38;background:#F0FDF4;border-radius:6px;font-size:13.5px;display:flex;flex-direction:column;gap:6px">'
-        + '<div><strong style="color:#0E6B38">Hook / Opening Scenario (CBC):</strong> ' + esc(p.hook) + '</div>'
-        + '<div><button type="button" id="tig-change-hook-inline" style="padding:4px 10px;border:1px solid #0E6B38;border-radius:7px;background:#fff;color:#0E6B38;font:inherit;font-size:12px;font-weight:700;cursor:pointer">Try another Hook</button></div>'
-        + '</div>'
+    var vidLink = (!isOBC && p.hook) ? extractHookVideoLink(p.hook) : null;
+    var introHookHtml = (!isOBC && p.hook && !/^not applicable/i.test(p.hook))
+      ? '<div style="margin:0 0 8px;padding:7px 9px;border-left:3.5px solid #0E6B38;background:#F0FDF4;border-radius:5px;font-size:12.5px;display:flex;flex-direction:column;gap:5px">'
+        + '<div><strong style="color:#0E6B38">Opening Hook:</strong> ' + esc(p.hook) + '</div>'
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+        + (vidLink ? '<a href="' + esc(vidLink.url) + '" target="_blank" rel="noopener" style="padding:3px 9px;border-radius:6px;background:#0E6B38;color:#fff;font-size:11.5px;font-weight:700;text-decoration:none">' + esc(vidLink.label) + '</a>' : '')
+        + '<button type="button" id="tig-change-hook-inline" style="padding:3px 9px;border:1px solid #0E6B38;border-radius:6px;background:#fff;color:#0E6B38;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">Try another Hook</button>'
+        + '</div></div>'
       : '';
-    var rowsHtml = (p.stages || []).map(function (st) {
+    var rowsHtml = (p.stages || []).map(function (st, idx) {
+      var isIntro = idx === 0 || /^intro/i.test(st.name || '');
+      var teacherCell = (isIntro ? introHookHtml : '') + '<div>' + esc(st.teacher) + '</div>';
       return '<tr><th style="text-align:left;background:#F3F6FB;border:1px solid #BDC9D9;padding:7px;vertical-align:top;width:19%">' + esc(st.name) + ' (' + esc(st.minutes) + ' min)</th>'
-        + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.teacher) + '</td>'
+        + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + teacherCell + '</td>'
         + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.learners) + '</td>'
         + '<td style="border:1px solid #BDC9D9;padding:7px;vertical-align:top">' + esc(st.criteria) + '</td></tr>';
     }).join('');
@@ -186,7 +200,6 @@
       + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Specific Outcome(s) (L.S.B.A.T.)' : 'Specific Competence(s)') + ':</strong> ' + esc(s.code + ' — ' + s.competence) + '</p>'
       + '<p style="margin:3px 0"><strong>General Competences:</strong> ' + esc((p.generalCompetences || []).join(', ')) + '</p>'
       + '<p style="margin:3px 0"><strong>Lesson Goal:</strong> ' + esc(p.goal) + '</p>'
-      + hookHtml
       + '<p style="margin:3px 0"><strong>Methodology:</strong> ' + esc(p.methodology) + '</p>'
       + '<p style="margin:3px 0"><strong>Rationale:</strong> ' + ratText + '</p>'
       + '<p style="margin:3px 0"><strong>' + (isOBC ? 'Pre-requisite Knowledge / Skills' : 'Prior Knowledge') + ':</strong> ' + esc(p.priorKnowledge) + '</p>'
@@ -361,7 +374,10 @@
         var card = document.createElement('button');
         card.type = 'button';
         card.style.cssText = 'text-align:left;padding:9px 10px;border:1.2px solid #86EFAC;border-radius:10px;background:#fff;cursor:pointer;font:inherit;font-size:12.5px;color:#0F172A;line-height:1.4';
-        card.innerHTML = '<div style="font-weight:700;color:#0E6B38;font-size:11.5px;margin-bottom:2px">' + esc(h.style) + ' — ' + esc(h.title) + '</div><div>' + esc(h.text) + '</div>';
+        var vLink = extractHookVideoLink(h.text);
+        card.innerHTML = '<div style="font-weight:700;color:#0E6B38;font-size:11.5px;margin-bottom:2px">' + esc(h.style) + ' — ' + esc(h.title) + '</div>'
+          + '<div>' + esc(h.text) + '</div>'
+          + (vLink ? '<div style="margin-top:4px"><a href="' + esc(vLink.url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:#0E6B38;font-weight:700;font-size:11.5px;text-decoration:underline">' + esc(vLink.label) + '</a></div>' : '');
         card.addEventListener('click', function () {
           hInput.value = h.text;
           Array.prototype.forEach.call(hList.children, function (el) { el.style.borderColor = '#86EFAC'; el.style.background = '#fff'; });
