@@ -210,7 +210,12 @@
     var ratText = typeof r === 'string' ? r : '<strong>Content:</strong> ' + esc(r.content || '—') + ' · <strong>Value:</strong> ' + esc(r.value || '—') + ' · <strong>Method:</strong> ' + esc(r.method || '—') + ' · <strong>Position:</strong> ' + esc(r.position || '—');
     var vidLink = (!isOBC && p.hook) ? extractHookVideoLink(p.hook) : null;
     var techEnv = (vidLink && (!e.technological || /not used/i.test(e.technological))) ? "Short YouTube hook video played on teacher's phone, laptop, or projector" : (e.technological || 'Not used');
-    var envText = '<strong>Natural:</strong> ' + esc(e.natural || 'Not used') + ' · <strong>Artificial:</strong> ' + esc(e.artificial || 'Classroom') + ' · <strong>Technological:</strong> ' + esc(techEnv);
+    var envParts = [];
+    var isUsed = function (v) { return v && !/^\s*(not used|not applicable|none|n\/a|-)\b/i.test(String(v).trim()); };
+    if (isUsed(e.natural)) envParts.push('<strong>Natural</strong> (' + esc(String(e.natural).trim()) + ')');
+    if (isUsed(e.artificial)) envParts.push('<strong>Artificial</strong> (' + esc(String(e.artificial).trim()) + ')');
+    if (isUsed(techEnv)) envParts.push('<strong>Technological</strong> (' + esc(String(techEnv).trim()) + ')');
+    var envText = envParts.length ? envParts.join(' / ') : '<strong>Artificial</strong>';
     var notesHtml = (p.teachingNotes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
     var tipsHtml = (!isOBC && Array.isArray(p.teacherTips) && p.teacherTips.length)
       ? '<div style="margin:10px 0 12px;padding:9px 12px;border-left:4px solid #C89B00;background:#FFFBEB;border-radius:6px;font-size:13px">'

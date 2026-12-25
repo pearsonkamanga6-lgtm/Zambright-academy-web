@@ -3,7 +3,7 @@
 // No personal names, school names, student records, or API keys are sent to AI providers.
 const MODEL = "openai/gpt-oss-120b";
 const BACKUP = "openai/gpt-oss-20b";
-const VERSION = "cdc-official-v29-obc-g10-12";
+const VERSION = "cdc-official-v30-clean-env";
 
 const str = { type: "string" }, integer = { type: "integer" };
 const arr = items => ({ type: "array", items });
@@ -127,7 +127,7 @@ function buildSystemPrompt(curriculum) {
     "For 'generalCompetences', list 2–4 relevant CBC general competences (e.g. Critical thinking, Communication, Collaboration, Problem solving, Analytical thinking, Creativity and innovation).",
     "For 'rationale', give 1 short sentence each for: content (what learners explore), value (real-life Zambian relevance), method (learner-centred facilitation approach), position (sequence in the sub-topic).",
     "For 'priorKnowledge', state briefly what everyday experiences or prior concepts learners bring.",
-    "For 'learningEnvironment', select ONLY the category or categories actually used in this lesson (one, two, or all three — do NOT force 'technological' onto every lesson). Use 'natural' when learners explore outdoors or handle natural specimens; use 'artificial' for indoor classroom/lab setups, desks, chalkboard, or improvised models; use 'technological' ONLY when internet, video/YouTube clips, audio, simulations, or digital devices are actually used (e.g., playing a YouTube hook video inside the classroom uses BOTH 'artificial' and 'technological'). Write 'Not used in this lesson' for any category not used.",
+    "For 'learningEnvironment', select ONLY the category or categories actually used in this lesson (one, two, or all three — do NOT force 'technological' onto every lesson). Use 'natural' when learners explore outdoors or handle natural specimens; use 'artificial' for indoor classroom/lab setups, desks, chalkboard, or improvised models; use 'technological' ONLY when internet, video/YouTube clips, audio, simulations, or digital devices are actually used (e.g., playing a YouTube hook video inside the classroom uses BOTH 'artificial' and 'technological'). Leave unused categories as an empty string '' (do NOT write 'Not used in this lesson'). Only populate the 1, 2, or 3 categories actually used in this lesson.",
     "For 'materials', list 2–6 realistic, locally available materials, tagging them as Natural vs. Artificial/Improvised where appropriate (e.g., 'Natural: water, stones/leaves; Artificial: shallow tray, cardboard, chalk, stopwatch').",
     "For 'methodology', give a concise CBC learner-centred phrase (e.g., 'Inquiry-based learning, problem-posing scenario, collaborative group task, role-play, guided discovery'). Do NOT default to 'Question and answer'.",
     "STAGE 1 — Introduction: Open directly with the 'hook' (NO front-loading definitions, NO lecturing, NO 'Today we will learn... state the goal and ask Why is X important?'). Invite learners to observe, predict, brainstorm, or discuss the scenario in pairs/groups.",
@@ -225,7 +225,7 @@ export function validatePlan(p, duration) {
   if (!plain(p.rationale) || !["content", "value", "method", "position"].every(k => isText(p.rationale[k], 5))) {
     errors.push("Incomplete rationale (content, value, method, position required)");
   }
-  if (!plain(p.learningEnvironment) || !["natural", "artificial", "technological"].every(k => isText(p.learningEnvironment[k], 3))) {
+  if (!plain(p.learningEnvironment) || !["natural", "artificial", "technological"].some(k => isText(p.learningEnvironment[k], 3))) {
     errors.push("Incomplete learning environment");
   }
   if (!list(p.materials, 1, 12, x => isText(x, 2))) errors.push("Missing teaching and learning materials");
