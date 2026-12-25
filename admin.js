@@ -548,14 +548,20 @@
      if(r.error){sayError(r.error);return;}
      if(window.ZamBrightBulkUploader)window.ZamBrightBulkUploader.unmount();
      dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");signOut.classList.add("hidden");
-     clearToday();analyticsRequest++;$("zb-analytics-results").replaceChildren();$("zb-analytics-status").textContent="Sign in to view reports.";
+     clearToday();analyticsRequest++;
+     const ar=$("zb-analytics-results"),ast=$("zb-analytics-status");
+     if(ar)ar.replaceChildren();
+     if(ast)ast.textContent="Sign in to view reports.";
      notify("Signed out.");
    });
    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
-   $("zb-today-refresh").addEventListener("click",()=>{loadToday();if(!$("tab-analytics").classList.contains("hidden"))loadAnalytics();});
-   $("zb-analytics-refresh").addEventListener("click",()=>{loadToday();loadAnalytics();});
-   window.addEventListener("focus",()=>{if(!dashboard.classList.contains("hidden"))loadToday();});
-   $("zb-analytics-period").addEventListener("change",loadAnalytics);
+   const trBtn=$("zb-today-refresh");
+   if(trBtn)trBtn.addEventListener("click",()=>{loadToday();const ta=$("tab-analytics");if(ta&&!ta.classList.contains("hidden"))loadAnalytics();});
+   const arBtn=$("zb-analytics-refresh");
+   if(arBtn)arBtn.addEventListener("click",()=>{loadToday();loadAnalytics();});
+   window.addEventListener("focus",()=>{if(!dashboard.classList.contains("hidden"))loadPayments();});
+   const apSel=$("zb-analytics-period");
+   if(apSel)apSel.addEventListener("change",loadAnalytics);
    document.querySelectorAll("[data-go-tab]").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.goTab);window.scrollTo({top:0,behavior:"smooth"});}));
    const pdfInput=$("pdf-file"), uploadedStatus=$("chosen-pdf"), uploadPanel=$("upload-panel");
    let latestSelection=0;
