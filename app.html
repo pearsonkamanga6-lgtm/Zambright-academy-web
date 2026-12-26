@@ -2065,9 +2065,10 @@
 
       function logPamphletDownload(title, action) {
         if (!sb) return;
+        if (isCurrentOwner()) return;
         try {
           var refs = getSavedPayRefs();
-          var email = getSavedPayEmail();
+          var email = (currentUser && currentUser.email ? currentUser.email : '') || getSavedPayEmail();
           sb.from('zambright_download_events').insert([{
             paper_title: String(title || 'Pamphlet'),
             category: 'chemistry-pamphlet',

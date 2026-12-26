@@ -84,9 +84,13 @@
        .select("paper_title,action,user_email,reference,created_at")
        .order("created_at",{ascending:false})
        .limit(500);
-     if(res.error)throw res.error;
-     const rows=Array.isArray(res.data)?res.data:[];
-     if(elCount)elCount.textContent=String(rows.length);
+    if(res.error)throw res.error;
+    const owners=new Set((Array.isArray(window.ZAMBRIGHT_OWNERS)?window.ZAMBRIGHT_OWNERS:[]).map(e=>String(e||"").trim().toLowerCase()).filter(Boolean));
+    const rows=(Array.isArray(res.data)?res.data:[]).filter(r=>{
+      const em=String(r.user_email||"").trim().toLowerCase();
+      return !em||!owners.has(em);
+    });
+    if(elCount)elCount.textContent=String(rows.length);
      if(summary){
        summary.replaceChildren();
        if(!rows.length){
