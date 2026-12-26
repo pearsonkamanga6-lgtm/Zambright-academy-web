@@ -103,10 +103,26 @@
          byTitle[t]=(byTitle[t]||0)+1;
        });
        const items=Object.entries(byTitle).sort((a,b)=>b[1]-a[1]).slice(0,8);
-       const label=document.createElement("strong");
-       label.textContent="Recent downloads: ";
-       summary.append(label);
-       summary.append(document.createTextNode(items.map(([t,c])=>t+" ("+c+")").join(" · ")));
+      const label=document.createElement("strong");
+      label.textContent="Recent downloads: ";
+      summary.append(label);
+      summary.append(document.createTextNode(items.map(([t,c])=>t+" ("+c+")").join(" · ")));
+      const list=document.createElement("div");
+      list.style.cssText="margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;padding:6px 10px";
+      rows.slice(0,20).forEach((r,idx)=>{
+        const row=document.createElement("div");
+        row.style.cssText="padding:5px 0;font-size:12px;line-height:1.4;color:#334155"+(idx>0?";border-top:1px solid #e2e8f0":"");
+        const who=String(r.user_email||"").trim()||"Guest / not signed in";
+        const ref=String(r.reference||"").trim();
+        const act=r.action==="open"?"Opened":"Downloaded";
+        const when=r.created_at?new Date(r.created_at).toLocaleString():"";
+        const strong=document.createElement("strong");
+        strong.textContent=(r.paper_title||"Pamphlet");
+        row.append(strong);
+        row.append(document.createTextNode(" · "+act+" · "+who+(ref?" · Ref: "+ref:"")+(when?" · "+when:"")));
+        list.append(row);
+      });
+      summary.append(list);
      }
    }catch(e){
      if(elCount)elCount.textContent="0";
