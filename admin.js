@@ -88,7 +88,7 @@
     const owners=new Set((Array.isArray(window.ZAMBRIGHT_OWNERS)?window.ZAMBRIGHT_OWNERS:[]).map(e=>String(e||"").trim().toLowerCase()).filter(Boolean));
     const rows=(Array.isArray(res.data)?res.data:[]).filter(r=>{
       const em=String(r.user_email||"").trim().toLowerCase();
-      return !em||(!owners.has(em)&&!/tionekamang?a/.test(em));
+      return !em||(!owners.has(em)&&em!=="tionekamanga28@gmail.com");
     });
     if(elCount)elCount.textContent=String(rows.length);
      if(summary){

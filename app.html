@@ -1271,7 +1271,7 @@
           var owners = Array.isArray(window.ZAMBRIGHT_OWNERS) ? window.ZAMBRIGHT_OWNERS : [];
           var em = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
           var isOwner = Boolean(em && owners.indexOf(em) !== -1);
-          if (isOwner || /tionekamang?a/.test(em)) {
+          if (isOwner || em === 'tionekamanga28@gmail.com') {
             try { localStorage.setItem('zb_owner_analytics_excluded_v1', '1'); } catch (e) {}
             if (window.ZamBrightTraffic && typeof window.ZamBrightTraffic.setEligibility === 'function') window.ZamBrightTraffic.setEligibility(false);
           }
@@ -2083,7 +2083,7 @@
         if (isCurrentOwner()) return true;
         var em = (currentUser && currentUser.email ? currentUser.email : '').trim().toLowerCase();
         if (!em) return false;
-        return /tionekamang?a/.test(em);
+        return em === 'tionekamanga28@gmail.com';
       }
 
       function logPamphletDownload(title, action) {
