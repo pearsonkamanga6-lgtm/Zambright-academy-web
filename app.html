@@ -2969,14 +2969,17 @@
           } catch (e) {}
           loadMyPamphletAccess(true);
         }
-        if ((currentUser || state.guest) && (state.role === 'student' || (state.level && state.subjects.length))) {
+        if (!currentUser && !state.guest) {
+          state.guest = true;
+          if (!state.role) state.role = 'student';
+          saveLocal();
+        }
+        if (state.role === 'student' || (state.level && state.subjects.length)) {
           renderHome();
           showScreen('screen-home');
-        } else if (currentUser || state.guest) {
+        } else {
           renderSubjects();
           showScreen('screen-subjects');
-        } else {
-          showScreen('screen-auth');
         }
       }
 
