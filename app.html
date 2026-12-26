@@ -518,7 +518,7 @@
 
       <!-- Step C: Topical list -->
       <div id="pamphlet-topical-wrap" hidden>
-        <div class="notice ok" style="margin-bottom:16px">
+        <div id="pamphlet-pack-banner" class="notice ok" style="margin-bottom:16px">
           <strong>Full Chemistry Pamphlet (All 11 Topics): K70.00</strong> — save K40 compared to K10.00 each.
           <div style="margin-top:8px"><button type="button" class="btn-sm solid" id="btn-unlock-pack">Unlock Full Pamphlet (K70)</button></div>
         </div>
@@ -1962,6 +1962,16 @@
         return out;
       }
 
+      function isCurrentOwner() {
+        var owners = Array.isArray(window.ZAMBRIGHT_OWNERS) ? window.ZAMBRIGHT_OWNERS : [];
+        var em = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
+        if (!em) return false;
+        for (var i = 0; i < owners.length; i++) {
+          if (String(owners[i] || '').toLowerCase() === em) return true;
+        }
+        return false;
+      }
+
       var myPayAccess = { fullApproved: false, fullPending: false, approvedTitles: {}, pendingTitles: {} };
       var myPayLoading = false;
 
@@ -2007,6 +2017,15 @@
       }
 
       async function loadMyPamphletAccess(rerender) {
+        if (isCurrentOwner()) {
+          var oChanged = !myPayAccess.fullApproved;
+          myPayAccess = { fullApproved: true, fullPending: false, approvedTitles: {}, pendingTitles: {} };
+          if (rerender && oChanged) {
+            if (pamphletNav === 'chemistry-topical') renderPamphlets();
+            else if (pamphletNav === 'chemistry-mode') openChemistryModes();
+          }
+          return;
+        }
         if (!sb || myPayLoading) return;
         var refs = getSavedPayRefs();
         var email = getSavedPayEmail();
@@ -2134,14 +2153,18 @@
             : '1 free sample · K10.00 each (11 Grades 10–12 topics)',
           onClick: function () { renderPamphlets(); }
         }));
+        var ownerModeNow = isCurrentOwner();
+        var fullModeOk = ownerModeNow || myPayAccess.fullApproved;
         mv.appendChild(makeCard({
-          icon: myPayAccess.fullApproved ? '✅' : (myPayAccess.fullPending ? '⏳' : '📘'),
-          title: myPayAccess.fullApproved ? 'Full Chemistry Pamphlet (Unlocked)' : (myPayAccess.fullPending ? 'Full Chemistry Pamphlet (Pending approval)' : 'Full Chemistry Pamphlet'),
-          sub: myPayAccess.fullApproved
-            ? 'Approved! Tap to open & download the 453-page booklet + all 11 topics'
-            : (myPayAccess.fullPending ? 'Payment submitted — waiting for owner approval' : 'Complete 453-page booklet + all 11 topics · K70.00'),
+          icon: fullModeOk ? '✅' : (myPayAccess.fullPending ? '⏳' : '📘'),
+          title: ownerModeNow ? 'Full Chemistry Pamphlet (Owner Access)' : (myPayAccess.fullApproved ? 'Full Chemistry Pamphlet (Unlocked)' : (myPayAccess.fullPending ? 'Full Chemistry Pamphlet (Pending approval)' : 'Full Chemistry Pamphlet')),
+          sub: ownerModeNow
+            ? 'Owner mode — tap to view & download the 453-page booklet + all 11 topics'
+            : (myPayAccess.fullApproved
+                ? 'Approved! Tap to open & download the 453-page booklet + all 11 topics'
+                : (myPayAccess.fullPending ? 'Payment submitted — waiting for owner approval' : 'Complete 453-page booklet + all 11 topics · K70.00')),
           onClick: function () {
-            if (myPayAccess.fullApproved || myPayAccess.fullPending) renderPamphlets();
+            if (fullModeOk || myPayAccess.fullPending) renderPamphlets();
             else openPamphletUnlock('Full Chemistry Pamphlet (All 11 Topics)', 'full', 70);
           }
         }));
@@ -2155,9 +2178,15 @@
         document.getElementById('pamphlet-unlock-box').hidden = true;
         document.getElementById('pamphlets-badge').textContent = 'Chemistry · Science Paper 2 (5124/2)';
         document.getElementById('pamphlets-title').textContent = 'Chemistry Topical Pamphlets';
-        document.getElementById('pamphlets-sub').textContent = myPayAccess.fullApproved
-          ? 'Unlocked! Open or download any of the 11 Chemistry pamphlets below.'
-          : 'Start with 1 free sample. Unlock extra topics for K10.00 each, or all 11 for K70.00.';
+        var ownerMode = isCurrentOwner();
+        var fullOk = ownerMode || myPayAccess.fullApproved;
+        document.getElementById('pamphlets-sub').textContent = ownerMode
+          ? 'Owner mode — all PDFs (Complete 2009–2026 Booklet + all 11 topics) are unlocked to view and download.'
+          : (myPayAccess.fullApproved
+              ? 'Unlocked! Open or download the Complete 2009–2026 Booklet and all 11 Chemistry pamphlets below.'
+              : 'Start with 1 free sample. Unlock extra topics for K10.00 each, or all 11 + the 453-page booklet for K70.00.');
+        var packBanner = document.getElementById('pamphlet-pack-banner');
+        if (packBanner) packBanner.hidden = fullOk;
         document.getElementById('pamphlet-subjects-view').hidden = true;
         document.getElementById('pamphlet-mode-view').hidden = true;
         document.getElementById('pamphlet-topical-wrap').hidden = false;
@@ -2172,7 +2201,7 @@
           list.className = 'pamphlet-list';
           CHEMISTRY_PAMPHLETS.filter(function (p) { return p.grade === g; }).forEach(function (p) {
             var isFree = (p.title === 'Atomic Structure & Bonding');
-            var isApproved = !!(myPayAccess.fullApproved || myPayAccess.approvedTitles[p.title]);
+            var isApproved = !!(ownerMode || myPayAccess.fullApproved || myPayAccess.approvedTitles[p.title]);
             var isPending = !isFree && !isApproved && !!(myPayAccess.fullPending || myPayAccess.pendingTitles[p.title]);
             var canOpen = isFree || isApproved;
             var item = document.createElement('div');
@@ -2186,7 +2215,7 @@
             if (canOpen) {
               b.style.background = '#E8F8EE';
               b.style.color = '#0E6B38';
-              b.textContent = isFree ? 'FREE SAMPLE' : 'UNLOCKED';
+              b.textContent = ownerMode ? 'OWNER ACCESS' : (isFree ? 'FREE SAMPLE' : 'UNLOCKED');
             } else if (isPending) {
               b.style.background = '#FEF6E0';
               b.style.color = '#7A4F00';
