@@ -5,7 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ZamBright Academy</title>
   <meta http-equiv="refresh" content="0; url=app.html">
-  <script>window.location.replace("app.html");</script>
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search || "");
+      if (!p.get("utm_source") && document.referrer) {
+        try {
+          var h = new URL(document.referrer).hostname.toLowerCase();
+          if (/(^|\.)facebook\.com$|(^|\.)fb\.com$/.test(h)) p.set("utm_source", "facebook");
+          else if (/(^|\.)instagram\.com$/.test(h)) p.set("utm_source", "instagram");
+          else if (/(^|\.)whatsapp\.com$/.test(h)) p.set("utm_source", "whatsapp");
+          else if (/(^|\.)google\.[a-z.]+$/.test(h)) p.set("utm_source", "google");
+        } catch (e) {}
+      }
+      var qs = p.toString();
+      window.location.replace("app.html" + (qs ? "?" + qs : "") + (window.location.hash || ""));
+    })();
+  </script>
 </head>
 <body style="font-family:Arial,sans-serif;text-align:center;padding:40px;color:#082d73">
   <p>Opening ZamBright Academy…</p>

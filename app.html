@@ -1050,6 +1050,18 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script defer src="site-config.js"></script>
+  <script defer src="traffic.js?v=5.2-20261226"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      if (window.ZamBrightTraffic && typeof window.ZamBrightTraffic.setEligibility === 'function') {
+        try {
+          window.ZamBrightTraffic.setEligibility(localStorage.getItem('zb_owner_analytics_excluded_v1') !== '1');
+        } catch (e) {
+          window.ZamBrightTraffic.setEligibility(true);
+        }
+      }
+    });
+  </script>
   <script>
     (function () {
       'use strict';
@@ -1259,6 +1271,10 @@
           var owners = Array.isArray(window.ZAMBRIGHT_OWNERS) ? window.ZAMBRIGHT_OWNERS : [];
           var em = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
           var isOwner = Boolean(em && owners.indexOf(em) !== -1);
+          if (isOwner) {
+            try { localStorage.setItem('zb_owner_analytics_excluded_v1', '1'); } catch (e) {}
+            if (window.ZamBrightTraffic && typeof window.ZamBrightTraffic.setEligibility === 'function') window.ZamBrightTraffic.setEligibility(false);
+          }
           ownerBar.hidden = !isOwner;
           ownerBar.style.display = isOwner ? 'flex' : 'none';
         }
