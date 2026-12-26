@@ -116,6 +116,24 @@
         <div id="zb-payments-list"></div>
       </section>
 
+      <!-- DEDICATED FACEBOOK AD & WEBSITE VISIT STATS -->
+      <section id="owner-ad-stats-panel" class="panel" style="border:2px solid #1877F2;padding:20px">
+        <div class="toolbar">
+          <div>
+            <h2 style="margin:0;color:#1877F2;font-size:20px">📣 Facebook Ad &amp; Website Visits</h2>
+            <p class="hint" style="margin:4px 0 0">Live count of non-owner visitors arriving at your site (tracked from your Facebook ad &amp; all sources).</p>
+          </div>
+          <button class="button secondary" type="button" id="zb-ad-stats-refresh">Refresh visits</button>
+        </div>
+        <div class="zb-today-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0">
+          <div class="zb-today-stat" style="background:#EEF4FF;border-color:#93C5FD"><span>From Facebook (Today)</span><strong id="zb-ad-fb-today">—</strong></div>
+          <div class="zb-today-stat" style="background:#EEF4FF;border-color:#93C5FD"><span>From Facebook (7 days)</span><strong id="zb-ad-fb-7d">—</strong></div>
+          <div class="zb-today-stat" style="background:#F8FAFC;border-color:#CBD5E1"><span>All visits (Today)</span><strong id="zb-ad-all-today">—</strong></div>
+          <div class="zb-today-stat" style="background:#F8FAFC;border-color:#CBD5E1"><span>All visits (7 days)</span><strong id="zb-ad-all-7d">—</strong></div>
+        </div>
+        <p id="zb-ad-stats-status" class="hint" role="status" aria-live="polite" style="margin:4px 0 0">Loading live visit counts…</p>
+      </section>
+
       <!-- CUSTOMER REQUESTS, COMMENTS & PAYMENT HELP -->
       <section id="owner-requests-panel" class="panel" style="border:1px solid #C9BBEF;padding:20px">
         <div class="toolbar">

@@ -513,7 +513,29 @@
    headers.forEach(h=>{const cell=renderTag("th",h);cell.scope="col";head.append(cell);});thead.append(head);table.append(thead);
    rows.forEach(row=>{const tr=renderTag("tr");row.forEach(value=>tr.append(renderTag("td",value)));body.append(tr);});table.append(body);section.append(table);root.append(section);
  }
- let todayRequest=0;
+ async function loadAdStats(){
+  const status=$("zb-ad-stats-status");
+  if(!status||!client||dashboard.classList.contains("hidden"))return;
+  status.textContent="Updating Facebook ad & website visits…";
+  try{
+    const [r1,r7]=await Promise.all([
+      client.rpc("zambright_traffic_report",{p_days:1}),
+      client.rpc("zambright_traffic_report",{p_days:7})
+    ]);
+    if(r1.error)throw r1.error;
+    if(r7.error)throw r7.error;
+    const d1=r1.data||{},d7=r7.data||{};
+    const set=(id,val)=>{const el=$(id);if(el)el.textContent=val==null?"—":Number(val).toLocaleString("en-ZM");};
+    set("zb-ad-fb-today",d1.facebook_sessions);
+    set("zb-ad-fb-7d",d7.facebook_sessions);
+    set("zb-ad-all-today",d1.sessions);
+    set("zb-ad-all-7d",d7.sessions);
+    status.textContent="Updated "+new Date().toLocaleString("en-ZM",{timeZone:"Africa/Lusaka"})+" CAT (owner visits excluded).";
+  }catch(err){
+    status.textContent="Unable to load visit counts: "+(err.message||"Please refresh.");
+  }
+}
+let todayRequest=0;
  function clearToday(){todayRequest++;for(const key of ["sessions","views","facebook","referral_clicks","whatsapp_group_clicks","whatsapp_clicks","pdf_downloads"]){const node=$("zb-today-"+key);if(node)node.textContent="—";}const status=$("zb-today-status");if(status)status.textContent="Sign in to load today's counts.";}
  async function loadToday(){
    const status=$("zb-today-status");if(!status||!client||dashboard.classList.contains("hidden"))return;
@@ -640,8 +662,9 @@
      dashboard.classList.remove("hidden");
      signOut.classList.remove("hidden");
      showTab(window.location.hash==="#upload"?"materials":"analytics");
-     loadToday();
-     loadPayments();
+      loadToday();
+      loadAdStats();
+      loadPayments();
      const teamForm=$("zb-team-form");
      if(teamForm && !teamForm.dataset.bound){
        teamForm.dataset.bound="yes";
@@ -953,9 +976,11 @@
      notify("Signed out.");
    });
    document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
-   const trBtn=$("zb-today-refresh");
-   if(trBtn)trBtn.addEventListener("click",()=>{loadToday();const ta=$("tab-analytics");if(ta&&!ta.classList.contains("hidden"))loadAnalytics();});
-   const arBtn=$("zb-analytics-refresh");
+    const trBtn=$("zb-today-refresh");
+    if(trBtn)trBtn.addEventListener("click",()=>{loadToday();const ta=$("tab-analytics");if(ta&&!ta.classList.contains("hidden"))loadAnalytics();});
+    const adStatsBtn=$("zb-ad-stats-refresh");
+    if(adStatsBtn)adStatsBtn.addEventListener("click",()=>loadAdStats());
+    const arBtn=$("zb-analytics-refresh");
    if(arBtn)arBtn.addEventListener("click",()=>{loadToday();loadAnalytics();});
    window.addEventListener("focus",()=>{if(!dashboard.classList.contains("hidden"))loadPayments();});
    const apSel=$("zb-analytics-period");
