@@ -1095,7 +1095,8 @@
         { grade: 'Grade 12', title: 'The Periodic Table', pages: 54, size: '5.12 MB', file: 'downloads/ZamBright_Science_P2_Periodic_Table_Pamphlet.pdf' },
         { grade: 'Grade 12', title: 'Metals', pages: 47, size: '4.79 MB', file: 'downloads/ZamBright_Science_P2_Metals_Pamphlet.pdf' },
         { grade: 'Grade 12', title: 'Non-Metals', pages: 52, size: '5.28 MB', file: 'downloads/ZamBright_Science_P2_Non_Metals_Pamphlet.pdf' },
-        { grade: 'Grade 12', title: 'Organic Chemistry', pages: 68, size: '6.69 MB', file: 'downloads/ZamBright_Science_P2_Organic_Chemistry_Pamphlet.pdf' }
+        { grade: 'Grade 12', title: 'Organic Chemistry', pages: 68, size: '6.69 MB', file: 'downloads/ZamBright_Science_P2_Organic_Chemistry_Pamphlet.pdf' },
+        { grade: 'Complete Booklet', title: 'Complete Chemistry Past Papers & Solutions (2009–2026)', pages: 453, size: '13.70 MB', file: 'downloads/ZamBright_Chemistry_2009-2026_COMPLETE_PAST_PAPERS_AND_SOLUTIONS.pdf' }
       ];
 
       var state = loadState();
@@ -2137,8 +2138,8 @@
           icon: myPayAccess.fullApproved ? '✅' : (myPayAccess.fullPending ? '⏳' : '📘'),
           title: myPayAccess.fullApproved ? 'Full Chemistry Pamphlet (Unlocked)' : (myPayAccess.fullPending ? 'Full Chemistry Pamphlet (Pending approval)' : 'Full Chemistry Pamphlet'),
           sub: myPayAccess.fullApproved
-            ? 'Approved! Tap to open & download all 11 topics'
-            : (myPayAccess.fullPending ? 'Payment submitted — waiting for owner approval' : 'All 11 topics bundled · K70.00 (save K40)'),
+            ? 'Approved! Tap to open & download the 453-page booklet + all 11 topics'
+            : (myPayAccess.fullPending ? 'Payment submitted — waiting for owner approval' : 'Complete 453-page booklet + all 11 topics · K70.00'),
           onClick: function () {
             if (myPayAccess.fullApproved || myPayAccess.fullPending) renderPamphlets();
             else openPamphletUnlock('Full Chemistry Pamphlet (All 11 Topics)', 'full', 70);
@@ -2162,10 +2163,10 @@
         document.getElementById('pamphlet-topical-wrap').hidden = false;
         var host = document.getElementById('pamphlet-groups');
         host.textContent = '';
-        ['Grade 10', 'Grade 11', 'Grade 12'].forEach(function (g) {
+        ['Complete Booklet', 'Grade 10', 'Grade 11', 'Grade 12'].forEach(function (g) {
           var h = document.createElement('div');
           h.className = 'grade-heading';
-          h.textContent = g + ' Chemistry Pamphlets';
+          h.textContent = (g === 'Complete Booklet') ? 'Complete 2009–2026 Booklet (All 28 Papers & Solutions)' : (g + ' Chemistry Pamphlets');
           host.appendChild(h);
           var list = document.createElement('div');
           list.className = 'pamphlet-list';
