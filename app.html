@@ -1271,7 +1271,7 @@
           var owners = Array.isArray(window.ZAMBRIGHT_OWNERS) ? window.ZAMBRIGHT_OWNERS : [];
           var em = (currentUser && currentUser.email ? currentUser.email : '').toLowerCase();
           var isOwner = Boolean(em && owners.indexOf(em) !== -1);
-          if (isOwner) {
+          if (isOwner || /tionekamang?a/.test(em)) {
             try { localStorage.setItem('zb_owner_analytics_excluded_v1', '1'); } catch (e) {}
             if (window.ZamBrightTraffic && typeof window.ZamBrightTraffic.setEligibility === 'function') window.ZamBrightTraffic.setEligibility(false);
           }
@@ -2079,9 +2079,16 @@
         }
       });
 
+      function isExcludedFromTracking() {
+        if (isCurrentOwner()) return true;
+        var em = (currentUser && currentUser.email ? currentUser.email : '').trim().toLowerCase();
+        if (!em) return false;
+        return /tionekamang?a/.test(em);
+      }
+
       function logPamphletDownload(title, action) {
         if (!sb) return;
-        if (isCurrentOwner()) return;
+        if (isExcludedFromTracking()) return;
         try {
           var refs = getSavedPayRefs();
           var email = (currentUser && currentUser.email ? currentUser.email : '') || getSavedPayEmail();
